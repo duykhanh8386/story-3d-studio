@@ -2,6 +2,39 @@
 import * as THREE from "three";
 import { createCharacter3D, poseCharacter } from "./characters3d.js";
 
+const SCENE_LABELS = {
+  vi: {
+    board: "TOÁN · KỲ THI CUỐI KỲ\nĐỀ SỐ 01 — 90 PHÚT",
+    canteen: "CĂNG TIN TRƯỜNG HỌC",
+    mall: "TRUNG TÂM THƯƠNG MẠI\nCITY PLAZA",
+    office: "KẾ HOẠCH DỰ ÁN\nQ4 — MỤC TIÊU 100%",
+  },
+  en: {
+    board: "MATH · FINAL EXAM\nTEST 01 — 90 MIN",
+    canteen: "SCHOOL CAFETERIA",
+    mall: "SHOPPING MALL\nCITY PLAZA",
+    office: "PROJECT ROADMAP\nQ4 — GOAL 100%",
+  },
+  ko: {
+    board: "수학 · 기말고사\n시험지 01 — 90분",
+    canteen: "학교 급식실",
+    mall: "시티 플라자\n쇼핑몰",
+    office: "프로젝트 계획\nQ4 — 목표 100%",
+  },
+  ja: {
+    board: "数学・期末テスト\n第1回 — 90分",
+    canteen: "学校の食堂",
+    mall: "シティプラザ\nショッピングモール",
+    office: "プロジェクト計画\nQ4 — 目標 100%",
+  },
+  zh: {
+    board: "数学 · 期末考试\n试卷 01 — 90分钟",
+    canteen: "学校食堂",
+    mall: "城市广场\n购物中心",
+    office: "项目计划\nQ4 — 目标 100%",
+  },
+};
+
 function makeLabelTexture(text, bg, fg, w = 512, h = 192, fontSize = 48, border = true) {
   const c = document.createElement("canvas");
   c.width = w;
@@ -15,7 +48,7 @@ function makeLabelTexture(text, bg, fg, w = 512, h = 192, fontSize = 48, border 
     ctx.strokeRect(8, 8, w - 16, h - 16);
   }
   ctx.fillStyle = fg;
-  ctx.font = `bold ${fontSize}px "Segoe UI", sans-serif`;
+  ctx.font = `bold ${fontSize}px "Segoe UI", system-ui, "Malgun Gothic", "Yu Gothic", "Meiryo", "Microsoft YaHei", sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   const lines = text.split("\n");
@@ -246,7 +279,7 @@ function buildHanhLang(root) {
   return { clock, extras };
 }
 
-function buildLopHoc(root) {
+function buildLopHoc(root, labels) {
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(18, 14),
     new THREE.MeshStandardMaterial({ map: makeTileTexture("#d9b382", "#cea673", 8, 512), roughness: 0.6 })
@@ -260,7 +293,7 @@ function buildLopHoc(root) {
   root.add(makeBox(0.25, 5.2, 14, 0xf2ebdc, 8.9, 2.6, 0, 0.85));
 
   // Green chalkboard pushed clearly forward (zero z-fighting)
-  const boardTex = makeLabelTexture("TOÁN · KỲ THI CUỐI KỲ\nĐỀ SỐ 01 — 90 PHÚT", "#1f4d3a", "#f8fafc", 768, 256, 42);
+  const boardTex = makeLabelTexture(labels.board, "#1f4d3a", "#f8fafc", 768, 256, 42);
   const board = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.9), new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.8 }));
   board.position.set(0, 2.45, -4.38);
   root.add(board);
@@ -367,7 +400,7 @@ function buildPhongNgu(root) {
   return { clock, waterDisc, basinPos: new THREE.Vector3(0.2, 0.82, 0.98) };
 }
 
-function buildCangTin(root) {
+function buildCangTin(root, labels) {
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(18, 14),
     new THREE.MeshStandardMaterial({ map: makeTileTexture("#f8fafc", "#e2e8f0", 10, 512), roughness: 0.35 })
@@ -377,7 +410,7 @@ function buildCangTin(root) {
   root.add(floor);
   root.add(makeBox(18, 5, 0.25, 0xfef3c7, 0, 2.5, -4.8, 0.85));
   root.add(makeBox(9.8, 1.15, 1.4, 0xf97316, 0, 0.58, -3.8, 0.45));
-  const signTex = makeLabelTexture("CĂNG TIN TRƯỜNG HỌC", "#b91c1c", "#fef08a", 640, 128, 44);
+  const signTex = makeLabelTexture(labels.canteen, "#b91c1c", "#fef08a", 640, 128, 44);
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 0.95), new THREE.MeshBasicMaterial({ map: signTex }));
   sign.position.set(0, 3.35, -4.64);
   root.add(sign);
@@ -419,7 +452,7 @@ function buildSanTruong(root) {
   return { clock: null };
 }
 
-function buildMall(root) {
+function buildMall(root, labels) {
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(24, 18),
     new THREE.MeshStandardMaterial({ map: makeTileTexture("#f1f5f9", "#e2e8f0", 12, 512), roughness: 0.2, metalness: 0.12 })
@@ -428,7 +461,7 @@ function buildMall(root) {
   floor.receiveShadow = true;
   root.add(floor);
   root.add(makeBox(24, 7.2, 0.3, 0xdbeafe, 0, 3.6, -6.2, 0.45));
-  const bannerTex = makeLabelTexture("TRUNG TÂM THƯƠNG MẠI\nCITY PLAZA", "#0f172a", "#38bdf8", 768, 192, 46);
+  const bannerTex = makeLabelTexture(labels.mall, "#0f172a", "#38bdf8", 768, 192, 46);
   const banner = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 1.55), new THREE.MeshBasicMaterial({ map: bannerTex }));
   banner.position.set(0, 4.9, -5.98);
   root.add(banner);
@@ -487,10 +520,10 @@ function buildPhongKhach(root) {
   return { clock };
 }
 
-function buildVanPhong(root) {
+function buildVanPhong(root, labels) {
   root.add(new THREE.Mesh(new THREE.PlaneGeometry(18, 14), new THREE.MeshStandardMaterial({ map: makeTileTexture("#e2e8f0", "#cbd5e1", 10, 512), roughness: 0.45 })).rotateX(-Math.PI / 2));
   root.add(makeBox(18, 5.0, 0.25, 0xf8fafc, 0, 2.5, -4.5, 0.85));
-  const wb = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.7), new THREE.MeshBasicMaterial({ map: makeLabelTexture("KẾ HOẠCH DỰ ÁN\nQ4 — MỤC TIÊU 100%", "#ffffff", "#0f172a", 640, 220, 40) }));
+  const wb = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.7), new THREE.MeshBasicMaterial({ map: makeLabelTexture(labels.office, "#ffffff", "#0f172a", 640, 220, 40) }));
   wb.position.set(0, 2.6, -4.34);
   root.add(wb);
   for (const dx of [-3.2, 3.2]) {
@@ -528,20 +561,21 @@ function buildCongVien(root) {
   return { clock: null };
 }
 
-export function buildEnvironment3D(locationKey, timeOfDay = "sang") {
+export function buildEnvironment3D(locationKey, timeOfDay = "sang", lang = "vi") {
   const root = new THREE.Group();
+  const labels = SCENE_LABELS[lang] || SCENE_LABELS.vi;
   let extra = { clock: null };
   if (locationKey === "hanh_lang") extra = buildHanhLang(root);
   else if (locationKey === "phong_ngu") extra = buildPhongNgu(root);
-  else if (locationKey === "cang_tin") extra = buildCangTin(root);
+  else if (locationKey === "cang_tin") extra = buildCangTin(root, labels);
   else if (locationKey === "san_truong") extra = buildSanTruong(root);
-  else if (locationKey === "trung_tam_thuong_mai") extra = buildMall(root);
+  else if (locationKey === "trung_tam_thuong_mai") extra = buildMall(root, labels);
   else if (locationKey === "duong_pho") extra = buildDuongPho(root);
   else if (locationKey === "phong_khach") extra = buildPhongKhach(root);
-  else if (locationKey === "van_phong") extra = buildVanPhong(root);
+  else if (locationKey === "van_phong") extra = buildVanPhong(root, labels);
   else if (locationKey === "quan_ca_phe") extra = buildQuanCaPhe(root);
   else if (locationKey === "cong_vien") extra = buildCongVien(root);
-  else extra = buildLopHoc(root);
+  else extra = buildLopHoc(root, labels);
 
   const skyColor =
     timeOfDay === "toi" ? 0x2c3b5e :

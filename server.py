@@ -143,6 +143,7 @@ FFMPEG_EXE = ensure_ffmpeg_on_path()
 if str(ENGINE_DIR) not in sys.path:
     sys.path.insert(0, str(ENGINE_DIR))
 import elevenlabs_tts as EL  # noqa: E402
+import translator as TR  # noqa: E402
 
 mimetypes.add_type("application/wasm", ".wasm")
 mimetypes.add_type("text/javascript", ".mjs")
@@ -448,6 +449,15 @@ class Studio3DHandler(BaseHTTPRequestHandler):
             self._serve_file(mp3_p, "audio/mpeg")
             return
 
+        if p == "/api/translate-video":
+            target_lang = str(d.get("target_lang") or "vi").strip().lower()[:2]
+            events = d.get("events") if isinstance(d.get("events"), list) else []
+            title = str(d.get("title") or "")
+            social = d.get("social") if isinstance(d.get("social"), dict) else {}
+            res = TR.translate_timeline_texts(events, title, social, target_lang, cache_dir=TTS_CACHE_DIR)
+            self._json(res)
+            return
+
         if p == "/api/render":
             script = str(d.get("script") or "").strip()
             if len(script) < 20:
@@ -469,10 +479,13 @@ class Studio3DHandler(BaseHTTPRequestHandler):
                 "script": script,
                 "aspect": "9:16" if d.get("aspect") == "9:16" else "16:9",
                 "resolution": "1080p" if d.get("resolution") == "1080p" else "720p",
-                "fps": 30 if int(d.get("fps") or 24) >= 30 else 24,
+                "fps": 30 if int(d.get("fps") or 30) >= 30 else 24,
                 "voice_preset": str(d.get("voice_preset") or "capcut:vi:BV075_streaming"),
                 "cast_voices": d.get("cast_voices") if isinstance(d.get("cast_voices"), dict) else {},
                 "style_mode": "roblox_toon" if d.get("style_mode") == "roblox_toon" else "roblox_pbr",
+                "show_subtitles": d.get("show_subtitles", True) is not False,
+                "target_lang": str(d.get("target_lang") or "vi").strip().lower()[:2] or "vi",
+                "translation": d.get("translation") if isinstance(d.get("translation"), dict) else None,
                 "music": str(d.get("music") or ""),
                 "music_vol": float(d.get("music_vol", 50)),
                 "max_seconds": float(d.get("max_seconds") or 0),

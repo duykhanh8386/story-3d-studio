@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version (e.g. 1.1.0)'
+        description: 'Release version (e.g. 1.2.0)'
         required: false
-        default: '1.1.0'
+        default: '1.2.0'
 
 permissions:
   contents: write
@@ -34,9 +34,9 @@ jobs:
           } elseif ('${{ github.ref }}' -like 'refs/tags/v*') {
             $ver = '${{ github.ref_name }}'.Trim().TrimStart('v')
           } else {
-            $ver = '1.1.0'
+            $ver = '1.2.0'
           }
-          if (-not $ver) { $ver = '1.1.0' }
+          if (-not $ver) { $ver = '1.2.0' }
           "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           Write-Host "Release version: v$ver"
 

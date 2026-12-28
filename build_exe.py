@@ -39,6 +39,7 @@ HIDDEN_IMPORTS = [
     "playwright.sync_api",
     "elevenlabs_tts",
     "audio_engine",
+    "translator",
     "wave",
     "runpy",
     "http.server",

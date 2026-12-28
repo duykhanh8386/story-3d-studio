@@ -717,12 +717,199 @@ export function createCharacter3D(name, roleType = "") {
   };
 }
 
-export function poseCharacter(c, opts = {}) {
+export function computePoseState(c, opts = {}) {
+  const {
+    pose = "idle",
+    t = 0,
+    u = 0.5,
+    mouthOpen = 0,
+    frozen = false,
+  } = opts;
+
+  const ph = (c.name || "").split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0) * 0.7;
+  const animT = frozen ? 0 : t + ph;
+  const breath = frozen ? 0 : Math.sin(animT * 2.4) * 0.018;
+  const sway = frozen ? 0 : Math.sin(animT * 1.35) * 0.032;
+  const weightX = frozen ? 0 : Math.sin(animT * 1.15) * 0.035;
+  const nod = frozen ? 0 : Math.sin(animT * 2.1) * 0.045;
+  const armSway = frozen ? 0 : Math.sin(animT * 1.8) * 0.055;
+
+  const st = {
+    pelvisPos: [weightX, 0.78 + breath, 0],
+    pelvisRot: [0, 0, sway * 0.5],
+    torsoRot: [breath * 0.8, sway * 1.1, -sway * 0.4],
+    headRot: [nod * 0.7, frozen ? 0 : Math.sin(animT * 0.9) * 0.09, frozen ? 0 : Math.sin(animT * 1.4) * 0.03],
+    armL: [armSway, 0, 0.09 + Math.abs(breath) * 1.2],
+    elbowL: [-0.08 - Math.abs(armSway), 0, 0],
+    armR: [-armSway, 0, -0.09 - Math.abs(breath) * 1.2],
+    elbowR: [-0.08 - Math.abs(armSway), 0, 0],
+    legL: [0, 0, 0],
+    kneeL: [0, 0, 0],
+    legR: [0, 0, 0],
+    kneeR: [0, 0, 0],
+  };
+
+  if (pose === "sit") {
+    st.pelvisPos = [0, 0.50 + breath * 0.4, 0];
+    st.legL = [-1.48, 0, 0]; st.kneeL = [1.48, 0, 0];
+    st.legR = [-1.48, 0, 0]; st.kneeR = [1.48, 0, 0];
+    st.armL = [-0.45 + armSway * 0.5, 0, 0.14]; st.elbowL = [-0.65, 0, 0];
+    st.armR = [-0.45 - armSway * 0.5, 0, -0.14]; st.elbowR = [-0.65, 0, 0];
+  } else if (pose === "talk") {
+    const energy = frozen ? 0 : (0.55 + Math.max(0, Math.min(1, mouthOpen)) * 0.95);
+    const g = frozen ? 0 : Math.sin(animT * 6.2) * energy;
+    const g2 = frozen ? 0 : Math.cos(animT * 4.4) * energy;
+    st.torsoRot = [breath * 1.2, g2 * 0.09, -sway * 0.5];
+    st.headRot = [Math.sin(animT * 5.1) * 0.08 * energy, Math.sin(animT * 2.5) * 0.12, Math.sin(animT * 3.1) * 0.05 * energy];
+    st.armR = [-0.72 + g * 0.30, 0, -0.22]; st.elbowR = [-0.88 + g2 * 0.32, 0, 0];
+    st.armL = [-0.48 - g * 0.22, 0, 0.22]; st.elbowL = [-0.62 - g2 * 0.24, 0, 0];
+  } else if (pose === "walk") {
+    const s = Math.sin(animT * 7.8);
+    st.pelvisPos = [0, 0.78 + Math.abs(s) * 0.048, 0];
+    st.pelvisRot = [0, s * 0.06, -s * 0.03];
+    st.torsoRot = [0.06, -s * 0.09, 0];
+    st.legL = [s * 0.58, 0, 0]; st.kneeL = [Math.max(0, -s) * 0.52, 0, 0];
+    st.legR = [-s * 0.58, 0, 0]; st.kneeR = [Math.max(0, s) * 0.52, 0, 0];
+    st.armL = [-s * 0.52, 0, 0.08]; st.elbowL = [-0.28, 0, 0];
+    st.armR = [s * 0.52, 0, -0.08]; st.elbowR = [-0.28, 0, 0];
+  } else if (pose === "run") {
+    const s = Math.sin(animT * 13.0);
+    st.pelvisPos = [0, 0.79 + Math.abs(s) * 0.09, 0];
+    st.torsoRot = [0.26, -s * 0.14, 0];
+    st.legL = [s * 0.90, 0, 0]; st.kneeL = [Math.max(0, -s) * 0.95, 0, 0];
+    st.legR = [-s * 0.90, 0, 0]; st.kneeR = [Math.max(0, s) * 0.95, 0, 0];
+    st.armL = [-s * 0.96, 0, 0.1]; st.elbowL = [-0.92, 0, 0];
+    st.armR = [s * 0.96, 0, -0.1]; st.elbowR = [-0.92, 0, 0];
+  } else if (pose === "hands_on_hips") {
+    st.torsoRot = [-0.05 + breath * 0.8, sway * 1.4, -sway * 0.6];
+    st.armL = [0.15, 0, 0.78]; st.elbowL = [-0.2, 0, -1.25];
+    st.armR = [0.15, 0, -0.78]; st.elbowR = [-0.2, 0, 1.25];
+    st.legL = [0, 0, -0.08]; st.legR = [0, 0, 0.08];
+  } else if (pose === "grab_collar") {
+    const shake = frozen ? 0 : Math.sin(animT * 7.2) * 0.04;
+    st.torsoRot = [0.14 + shake, -0.2 + sway, 0];
+    st.armR = [-1.55 + shake * 2, 0.1, -0.08]; st.elbowR = [-0.15, 0, 0];
+    st.armL = [-0.2, 0, 0.45]; st.elbowL = [-0.6, 0, 0];
+  } else if (pose === "pinned") {
+    const tremble = frozen ? 0 : Math.sin(animT * 9.0) * 0.025;
+    st.torsoRot = [-0.08, tremble, 0];
+    st.armL = [-0.35 + tremble, 0, 0.22]; st.elbowL = [-0.95, 0, 0];
+    st.armR = [-0.35 - tremble, 0, -0.22]; st.elbowR = [-0.95, 0, 0];
+    st.headRot = [0.06, tremble * 2, 0];
+  } else if (pose === "point") {
+    st.armR = [-1.55 + armSway * 0.8, 0, -0.08]; st.elbowR = [-0.08, 0, 0];
+    st.armL = [0.1, 0, 0.55]; st.elbowL = [0, 0, -0.9];
+  } else if (pose === "throw") {
+    if (u < 0.35) {
+      const p = u / 0.35;
+      st.torsoRot = [0, -0.65 * p, 0];
+      st.armR = [-2.45 * p, 0, -0.35]; st.elbowR = [-0.68 * p, 0, 0];
+    } else if (u < 0.58) {
+      const p = (u - 0.35) / 0.23;
+      st.torsoRot = [0.12 * p, -0.65 + 1.15 * p, 0];
+      st.armR = [-2.45 + 1.52 * p, 0, -0.2]; st.elbowR = [-0.68 * (1 - p), 0, 0];
+    } else {
+      st.torsoRot = [0.10, 0.5, 0];
+      st.armR = [-0.92, 0.2, -0.1];
+    }
+  } else if (pose === "gasp") {
+    st.torsoRot = [-0.12, sway * 0.4, 0];
+    st.armL = [-1.1, 0, 0.55]; st.elbowL = [-0.8, 0, 0];
+    st.armR = [-1.1, 0, -0.55]; st.elbowR = [-0.8, 0, 0];
+  } else if (pose === "hold_breath" || pose === "blow_balloon") {
+    const puff = frozen ? 0 : Math.sin(animT * 5.0) * 0.03;
+    st.armL = [-1.15 + puff, 0.35, 0.15]; st.elbowL = [-0.85, 0, 0];
+    st.armR = [-1.15 + puff, -0.35, -0.15]; st.elbowR = [-0.85, 0, 0];
+    st.headRot = [-0.05 + puff * 1.5, 0, 0];
+  } else if (pose === "swim_practice") {
+    const s = Math.sin(animT * 10);
+    st.torsoRot = [0.45, Math.cos(animT * 10) * 0.18, 0];
+    st.armL = [-1.6 + s * 1.4, 0, 0.2];
+    st.armR = [-1.6 - s * 1.4, 0, -0.2];
+    st.legL = [s * 0.3, 0, 0]; st.legR = [-s * 0.3, 0, 0];
+  } else if (pose === "dunk_face") {
+    const dip = frozen ? 0 : Math.sin(animT * 3.5) * 0.06;
+    st.pelvisPos = [0, 0.62, 0];
+    st.torsoRot = [1.05 + dip, 0, 0];
+    st.headRot = [0.35, 0, 0];
+    st.armL = [-0.55, 0, 0.2]; st.armR = [-0.55, 0, -0.2];
+    st.kneeL = [0.45, 0, 0]; st.kneeR = [0.45, 0, 0];
+  } else if (pose === "fall") {
+    st.pelvisPos = [0, 0.24, 0];
+    st.pelvisRot = [-1.48, 0, 0];
+    st.armL = [-2.2, 0, 0.55]; st.armR = [-2.1, 0, -0.5];
+    st.legL = [0.35, 0, 0]; st.legR = [-0.25, 0, 0];
+  } else if (pose === "aim") {
+    st.armR = [-1.55, 0.05, 0]; st.elbowR = [-0.05, 0, 0];
+    st.armL = [-1.35, -0.35, 0.2]; st.elbowL = [-0.35, 0, 0];
+  } else if (pose === "punch") {
+    const ext = Math.sin(Math.min(1, u * 1.8) * Math.PI);
+    st.torsoRot = [0.1, 0.5 * ext, 0];
+    st.armR = [-1.58 * (0.6 + 0.4 * ext), 0, 0];
+    st.armL = [-0.6, 0, 0.45]; st.elbowL = [-1.1, 0, 0];
+  } else if (pose === "swat") {
+    const sw = Math.sin(u * Math.PI);
+    st.torsoRot = [0, -0.45 * sw, 0];
+    st.armR = [-1.45, -0.55 * sw, -0.5]; st.elbowR = [-0.2, 0, 0];
+  } else if (pose === "fight") {
+    const s = Math.sin(animT * 11);
+    st.pelvisPos = [0, 0.78 + Math.abs(s) * 0.04, 0];
+    st.torsoRot = [0.1, s * 0.42, 0];
+    st.armR = [-1.35 + s * 0.62, 0, -0.15]; st.elbowR = [-0.65, 0, 0];
+    st.armL = [-1.35 - s * 0.62, 0, 0.15]; st.elbowL = [-0.65, 0, 0];
+  } else if (pose === "carry") {
+    const bob = frozen ? 0 : Math.sin(animT * 9.0) * 0.05;
+    st.pelvisPos = [0, 0.78 + Math.abs(bob), 0];
+    st.armL = [-1.1, 0.25, 0.2]; st.elbowL = [-0.55, 0, 0];
+    st.armR = [-1.1, -0.25, -0.2]; st.elbowR = [-0.55, 0, 0];
+  } else if (pose === "clap") {
+    const s = Math.abs(Math.sin(animT * 11));
+    st.armL = [-1.1, 0.45 - s * 0.35, 0.1]; st.elbowL = [-0.45, 0, 0];
+    st.armR = [-1.1, -0.45 + s * 0.35, -0.1]; st.elbowR = [-0.45, 0, 0];
+  } else if (pose === "shout") {
+    const sh = frozen ? 0 : Math.sin(animT * 12) * 0.06;
+    st.armL = [-2.35 + sh, 0, 0.45]; st.armR = [-2.35 - sh, 0, -0.45];
+    st.headRot = [-0.18 + sh, 0, 0];
+  } else if (pose === "tied") {
+    st.pelvisPos = [0, 0.28, 0];
+    st.pelvisRot = [-1.25, 0, 0.42];
+    st.armL = [0.3, 0, 0.05]; st.armR = [0.3, 0, -0.05];
+  } else if (pose === "cry") {
+    const sob = frozen ? 0 : Math.sin(animT * 8) * 0.04;
+    st.headRot = [0.22 + sob, 0, 0];
+    st.armL = [-1.85 + sob, 0.35, 0.15]; st.elbowL = [-0.95, 0, 0];
+    st.armR = [-1.85 + sob, -0.35, -0.15]; st.elbowR = [-0.95, 0, 0];
+  } else if (pose === "phone") {
+    st.armR = [-1.15, -0.15, -0.12]; st.elbowR = [-1.1, 0, 0];
+    st.headRot = [0.18 + nod * 0.5, 0, 0];
+  } else if (pose === "read") {
+    st.armL = [-0.95, 0.2, 0.15]; st.elbowL = [-0.8, 0, 0];
+    st.armR = [-0.95, -0.2, -0.15]; st.elbowR = [-0.8, 0, 0];
+    st.headRot = [0.22 + nod * 0.5, 0, 0];
+  } else if (pose === "sweep") {
+    const s = Math.sin(animT * 5.2);
+    st.torsoRot = [0.08, s * 0.24, 0];
+    st.armR = [-0.85, 0, -0.15]; st.elbowR = [-0.5, 0, 0];
+    st.armL = [-1.05, 0.25, 0.15]; st.elbowL = [-0.6, 0, 0];
+  } else if (pose === "laugh") {
+    const lb = frozen ? 0 : Math.sin(animT * 11) * 0.08;
+    st.torsoRot = [-0.08 + lb, sway, 0];
+    st.headRot = [-0.12 + lb, 0, 0];
+    st.armL = [-0.4, 0, 0.35]; st.elbowL = [-0.85, 0, 0];
+    st.armR = [-0.4, 0, -0.35]; st.elbowR = [-0.85, 0, 0];
+  }
+  return st;
+}
+
+function lerpVec(a, b, k) {
+  return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+}
+
+export function applyPoseState(c, st, opts = {}) {
   const {
     pose = "idle",
     emotion = "binh_thuong",
     t = 0,
-    u = 0.5,
     mouthOpen = 0,
     viseme = "closed",
     frozen = false,
@@ -732,214 +919,23 @@ export function poseCharacter(c, opts = {}) {
     lookY = 0,
   } = opts;
 
-  const animT = frozen ? 0 : t;
-  const breath = Math.sin(animT * 2.5) * 0.014;
-
-  // Reset all R15 joints cleanly
-  c.pelvis.position.set(0, 0.78 + breath, 0);
-  c.pelvis.rotation.set(0, 0, 0);
-  c.torso.rotation.set(0, 0, 0);
-  c.headGroup.rotation.set(0, 0, 0);
-  c.armL.rotation.set(0, 0, 0.08);
-  c.elbowL.rotation.set(0, 0, 0);
-  c.armR.rotation.set(0, 0, -0.08);
-  c.elbowR.rotation.set(0, 0, 0);
-  c.legL.rotation.set(0, 0, 0);
-  c.kneeL.rotation.set(0, 0, 0);
-  c.legR.rotation.set(0, 0, 0);
-  c.kneeR.rotation.set(0, 0, 0);
+  c.pelvis.position.set(...st.pelvisPos);
+  c.pelvis.rotation.set(...st.pelvisRot);
+  c.torso.rotation.set(...st.torsoRot);
+  c.headGroup.rotation.set(...st.headRot);
+  c.armL.rotation.set(...st.armL);
+  c.elbowL.rotation.set(...st.elbowL);
+  c.armR.rotation.set(...st.armR);
+  c.elbowR.rotation.set(...st.elbowR);
+  c.legL.rotation.set(...st.legL);
+  c.kneeL.rotation.set(...st.kneeL);
+  c.legR.rotation.set(...st.legR);
+  c.kneeR.rotation.set(...st.kneeR);
 
   if (c.maskMesh) c.maskMesh.visible = maskOn;
   c.ropeGroup.visible = tied;
 
-  // Full-body R15 articulated poses
-  if (pose === "sit") {
-    c.pelvis.position.y = 0.50 + breath * 0.4;
-    c.legL.rotation.x = -1.48;
-    c.kneeL.rotation.x = 1.48;
-    c.legR.rotation.x = -1.48;
-    c.kneeR.rotation.x = 1.48;
-    c.armL.rotation.set(-0.45, 0, 0.14);
-    c.elbowL.rotation.x = -0.65;
-    c.armR.rotation.set(-0.45, 0, -0.14);
-    c.elbowR.rotation.x = -0.65;
-  } else if (pose === "talk") {
-    const g = Math.sin(animT * 6.5);
-    c.headGroup.rotation.x = Math.sin(animT * 4.5) * 0.06;
-    c.headGroup.rotation.y = Math.sin(animT * 2.2) * 0.08;
-    c.armR.rotation.set(-0.75 + g * 0.28, 0, -0.22);
-    c.elbowR.rotation.set(-0.85 + g * 0.25, 0, 0);
-    c.armL.rotation.set(-0.45 - g * 0.18, 0, 0.2);
-    c.elbowL.rotation.set(-0.6 - g * 0.2, 0, 0);
-  } else if (pose === "walk") {
-    const s = Math.sin(animT * 7.8);
-    c.pelvis.position.y = 0.78 + Math.abs(s) * 0.04;
-    c.legL.rotation.x = s * 0.55;
-    c.kneeL.rotation.x = Math.max(0, -s) * 0.45;
-    c.legR.rotation.x = -s * 0.55;
-    c.kneeR.rotation.x = Math.max(0, s) * 0.45;
-    c.armL.rotation.x = -s * 0.50;
-    c.elbowL.rotation.x = -0.25;
-    c.armR.rotation.x = s * 0.50;
-    c.elbowR.rotation.x = -0.25;
-  } else if (pose === "run") {
-    const s = Math.sin(animT * 13.0);
-    c.pelvis.position.y = 0.79 + Math.abs(s) * 0.08;
-    c.torso.rotation.x = 0.24;
-    c.legL.rotation.x = s * 0.88;
-    c.kneeL.rotation.x = Math.max(0, -s) * 0.9;
-    c.legR.rotation.x = -s * 0.88;
-    c.kneeR.rotation.x = Math.max(0, s) * 0.9;
-    c.armL.rotation.x = -s * 0.95;
-    c.elbowL.rotation.x = -0.9;
-    c.armR.rotation.x = s * 0.95;
-    c.elbowR.rotation.x = -0.9;
-  } else if (pose === "hands_on_hips") {
-    c.torso.rotation.x = -0.05;
-    c.armL.rotation.set(0.15, 0, 0.78);
-    c.elbowL.rotation.set(-0.2, 0, -1.25);
-    c.armR.rotation.set(0.15, 0, -0.78);
-    c.elbowR.rotation.set(-0.2, 0, 1.25);
-    c.legL.rotation.z = -0.08;
-    c.legR.rotation.z = 0.08;
-  } else if (pose === "grab_collar") {
-    c.torso.rotation.x = 0.14;
-    c.torso.rotation.y = -0.2;
-    c.armR.rotation.set(-1.55, 0.1, -0.08);
-    c.elbowR.rotation.set(-0.15, 0, 0);
-    c.armL.rotation.set(-0.2, 0, 0.45);
-    c.elbowL.rotation.x = -0.6;
-  } else if (pose === "pinned") {
-    c.torso.rotation.x = -0.08;
-    c.armL.rotation.set(-0.35, 0, 0.22);
-    c.elbowL.rotation.x = -0.95;
-    c.armR.rotation.set(-0.35, 0, -0.22);
-    c.elbowR.rotation.x = -0.95;
-    c.headGroup.rotation.x = 0.06;
-  } else if (pose === "point") {
-    c.armR.rotation.set(-1.55, 0, -0.08);
-    c.elbowR.rotation.x = -0.08;
-    c.armL.rotation.set(0.1, 0, 0.55);
-    c.elbowL.rotation.z = -0.9;
-  } else if (pose === "throw") {
-    if (u < 0.35) {
-      // Wind up
-      const p = u / 0.35;
-      c.torso.rotation.y = -0.6 * p;
-      c.armR.rotation.set(-2.4 * p, 0, -0.35);
-      c.elbowR.rotation.x = -0.65 * p;
-    } else if (u < 0.58) {
-      // Snap release
-      const p = (u - 0.35) / 0.23;
-      c.torso.rotation.y = -0.6 + 1.05 * p;
-      c.armR.rotation.set(-2.4 + 1.45 * p, 0, -0.2);
-      c.elbowR.rotation.x = -0.65 * (1 - p);
-    } else {
-      c.torso.rotation.y = 0.45;
-      c.armR.rotation.set(-0.95, 0.2, -0.1);
-    }
-  } else if (pose === "gasp") {
-    c.torso.rotation.x = -0.12;
-    c.armL.rotation.set(-1.1, 0, 0.55);
-    c.elbowL.rotation.x = -0.8;
-    c.armR.rotation.set(-1.1, 0, -0.55);
-    c.elbowR.rotation.x = -0.8;
-  } else if (pose === "hold_breath" || pose === "blow_balloon") {
-    c.armL.rotation.set(-1.15, 0.35, 0.15);
-    c.elbowL.rotation.x = -0.85;
-    c.armR.rotation.set(-1.15, -0.35, -0.15);
-    c.elbowR.rotation.x = -0.85;
-    c.headGroup.rotation.x = -0.05;
-  } else if (pose === "swim_practice") {
-    const s = Math.sin(animT * 10);
-    c.torso.rotation.x = 0.45;
-    c.armL.rotation.set(-1.6 + s * 1.4, 0, 0.2);
-    c.armR.rotation.set(-1.6 - s * 1.4, 0, -0.2);
-    c.legL.rotation.x = s * 0.3;
-    c.legR.rotation.x = -s * 0.3;
-  } else if (pose === "dunk_face") {
-    c.pelvis.position.y = 0.62;
-    c.torso.rotation.x = 1.05;
-    c.headGroup.rotation.x = 0.35;
-    c.armL.rotation.set(-0.55, 0, 0.2);
-    c.armR.rotation.set(-0.55, 0, -0.2);
-    c.kneeL.rotation.x = 0.45;
-    c.kneeR.rotation.x = 0.45;
-  } else if (pose === "fall") {
-    c.pelvis.position.y = 0.24;
-    c.pelvis.rotation.x = -1.48;
-    c.armL.rotation.set(-2.2, 0, 0.55);
-    c.armR.rotation.set(-2.1, 0, -0.5);
-    c.legL.rotation.x = 0.35;
-    c.legR.rotation.x = -0.25;
-  } else if (pose === "aim") {
-    c.armR.rotation.set(-1.55, 0.05, 0);
-    c.elbowR.rotation.x = -0.05;
-    c.armL.rotation.set(-1.35, -0.35, 0.2);
-    c.elbowL.rotation.x = -0.35;
-  } else if (pose === "punch") {
-    c.torso.rotation.y = 0.5;
-    c.armR.rotation.set(-1.58, 0, 0);
-    c.armL.rotation.set(-0.6, 0, 0.45);
-    c.elbowL.rotation.x = -1.1;
-  } else if (pose === "swat") {
-    c.torso.rotation.y = -0.4;
-    c.armR.rotation.set(-1.45, -0.55, -0.5);
-    c.elbowR.rotation.x = -0.2;
-  } else if (pose === "fight") {
-    const s = Math.sin(animT * 11);
-    c.torso.rotation.y = s * 0.42;
-    c.armR.rotation.set(-1.35 + s * 0.55, 0, -0.15);
-    c.elbowR.rotation.x = -0.65;
-    c.armL.rotation.set(-1.35 - s * 0.55, 0, 0.15);
-    c.elbowL.rotation.x = -0.65;
-  } else if (pose === "carry") {
-    c.armL.rotation.set(-1.1, 0.25, 0.2);
-    c.elbowL.rotation.x = -0.55;
-    c.armR.rotation.set(-1.1, -0.25, -0.2);
-    c.elbowR.rotation.x = -0.55;
-  } else if (pose === "clap") {
-    const s = Math.abs(Math.sin(animT * 11));
-    c.armL.rotation.set(-1.1, 0.45 - s * 0.35, 0.1);
-    c.elbowL.rotation.x = -0.45;
-    c.armR.rotation.set(-1.1, -0.45 + s * 0.35, -0.1);
-    c.elbowR.rotation.x = -0.45;
-  } else if (pose === "shout") {
-    c.armL.rotation.set(-2.35, 0, 0.45);
-    c.armR.rotation.set(-2.35, 0, -0.45);
-    c.headGroup.rotation.x = -0.18;
-  } else if (pose === "tied") {
-    c.pelvis.position.y = 0.28;
-    c.pelvis.rotation.x = -1.25;
-    c.pelvis.rotation.z = 0.42;
-    c.armL.rotation.set(0.3, 0, 0.05);
-    c.armR.rotation.set(0.3, 0, -0.05);
-  } else if (pose === "cry") {
-    c.headGroup.rotation.x = 0.22;
-    c.armL.rotation.set(-1.85, 0.35, 0.15);
-    c.elbowL.rotation.x = -0.95;
-    c.armR.rotation.set(-1.85, -0.35, -0.15);
-    c.elbowR.rotation.x = -0.95;
-  } else if (pose === "phone") {
-    c.armR.rotation.set(-1.15, -0.15, -0.12);
-    c.elbowR.rotation.x = -1.1;
-    c.headGroup.rotation.x = 0.18;
-  } else if (pose === "read") {
-    c.armL.rotation.set(-0.95, 0.2, 0.15);
-    c.elbowL.rotation.x = -0.8;
-    c.armR.rotation.set(-0.95, -0.2, -0.15);
-    c.elbowR.rotation.x = -0.8;
-    c.headGroup.rotation.x = 0.22;
-  } else if (pose === "sweep") {
-    const s = Math.sin(animT * 5.0);
-    c.torso.rotation.y = s * 0.22;
-    c.armR.rotation.set(-0.85, 0, -0.15);
-    c.elbowR.rotation.x = -0.5;
-    c.armL.rotation.set(-1.05, 0.25, 0.15);
-    c.elbowL.rotation.x = -0.6;
-  }
-
-  // Update dynamic 512x256 Roblox face texture (only redraw when state changes!)
+  const animT = frozen ? 0 : t;
   const blink = !frozen && Math.sin(animT * 0.92 + c.name.length) > 0.972;
   const effViseme = pose === "hold_breath" || pose === "blow_balloon" ? "puff" : pose === "shout" ? "shout" : viseme;
   const mRound = Math.round(mouthOpen * 12);
@@ -959,4 +955,18 @@ export function poseCharacter(c, opts = {}) {
     });
     c.faceTex.needsUpdate = true;
   }
+}
+
+export function applyBlendedPose(c, stateA, stateB, blend, opts) {
+  const k = Math.max(0, Math.min(1, blend));
+  const out = {};
+  for (const key of Object.keys(stateB)) {
+    out[key] = lerpVec(stateA[key], stateB[key], k);
+  }
+  applyPoseState(c, out, opts);
+}
+
+export function poseCharacter(c, opts = {}) {
+  const st = computePoseState(c, opts);
+  applyPoseState(c, st, opts);
 }

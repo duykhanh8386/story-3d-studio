@@ -87,24 +87,33 @@ def _extract_lip_sync(y: np.ndarray, fps: int = 30) -> list[list]:
     return out
 
 
-def _default_voice_for_speaker(speaker: str, preset: str, cast_map: dict[str, str]) -> tuple[str, float]:
-    """Return (voice_id, pitch_factor) for a given speaker name."""
+def _default_voice_for_speaker(speaker: str, preset: str, cast_map: dict[str, str], target_lang: str = "vi") -> tuple[str, float]:
+    """Return (voice_id, pitch_factor) for a given speaker name & target language."""
     if speaker in cast_map and cast_map[speaker]:
         return cast_map[speaker], 1.0
     s_low = speaker.lower()
+    is_female = any(k in s_low for k in ("linh", "nữ", "me", "mẹ", "bà", "cô"))
+    if target_lang in ("en", "ko", "ja", "zh") and (not preset or preset.startswith("capcut:vi")):
+        lang_defaults = {
+            "en": ("elevenlabs:adam:pNInz6obpgDQGcFmaJgB", "elevenlabs:en:EXAVITQu4vr4xnSDxMaL"),
+            "ko": ("elevenlabs:ko:ZJCNdZEjYwkOElxugmW2", "elevenlabs:ko:AW5wrnG1jVizOYY7R1Oo"),
+            "ja": ("elevenlabs:ja:3JDquces8E8bkmvbh6Bc", "elevenlabs:ja:j210dv0vWm7fNnyQpbA"),
+            "zh": ("elevenlabs:zh:bhJUNIXWQQ94l8eI2VUf", "elevenlabs:zh:ByWUwXA3MMLREYmGHs32"),
+        }
+        male_v, fem_v = lang_defaults[target_lang]
+        return (fem_v if is_female else male_v), 1.0
     if preset.startswith("capcut:vi") or preset == "vi_default" or not preset:
-        # Distinct pitch characters on free CapCut Vietnamese voices!
-        if any(k in s_low for k in ("linh", "nữ", "me", "mẹ", "bà", "cô")):
+        if is_female:
             return "capcut:vi:BV074_streaming", 1.0
         if any(k in s_low for k in ("bố", "bo", "cha")):
             return "capcut:vi:BV075_streaming", 0.90
         if any(k in s_low for k in ("cướp", "cuop", "trộm")):
             return "capcut:vi:BV075_streaming", 0.85
-        if any(k in s_low for k in ("hùng", "hung")):
+        if any(k in s_low for k in ("hùng", "hung", "khôi", "khoi")):
             return "capcut:vi:BV075_streaming", 0.95
         if speaker == "Người kể":
             return "capcut:vi:BV075_streaming", 1.0
-        return "capcut:vi:BV075_streaming", 1.05  # Bi (younger male)
+        return "capcut:vi:BV075_streaming", 1.05
     return preset, 1.0
 
 
@@ -116,6 +125,7 @@ def synthesize_event_voices(
     cast_voices: dict[str, str],
     ffmpeg: str,
     on_progress: Callable[[int, str], None] | None = None,
+    target_lang: str = "vi",
 ) -> tuple[list[float], list[list[float]], dict[int, np.ndarray]]:
     work_dir.mkdir(parents=True, exist_ok=True)
     cache_dir.mkdir(parents=True, exist_ok=True)
@@ -135,12 +145,12 @@ def synthesize_event_voices(
             lip_syncs.append([])
             continue
 
-        text = str(ev.get("text") or "").strip()
+        text = str(ev.get("displayText") or ev.get("text") or "").strip()
         speaker = str(ev.get("speaker") or "Người kể").strip()
-        voice_id, pitch = _default_voice_for_speaker(speaker, voice_preset, cast_voices or {})
+        voice_id, pitch = _default_voice_for_speaker(speaker, voice_preset, cast_voices or {}, target_lang=target_lang)
         rate = 1.08 if etype == "narrate" else 1.02
 
-        ck = hashlib.sha256(f"{voice_id}|{rate:.2f}|{pitch:.2f}|{text}".encode("utf-8")).hexdigest()[:22]
+        ck = hashlib.sha256(f"{target_lang}|{voice_id}|{rate:.2f}|{pitch:.2f}|{text}".encode("utf-8")).hexdigest()[:22]
         raw_wav = str(cache_dir / f"{ck}_raw.wav")
         final_wav = str(work_dir / f"ev_{i:04d}.wav")
 
@@ -151,6 +161,7 @@ def synthesize_event_voices(
                     voice_id,
                     raw_wav,
                     rate=rate,
+                    lang=target_lang if target_lang != "vi" else "",
                     ffmpeg=ffmpeg,
                     cache_dir=str(cache_dir / "mp3"),
                 )

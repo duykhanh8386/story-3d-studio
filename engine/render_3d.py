@@ -21,6 +21,7 @@ ENGINE_DIR = Path(__file__).resolve().parent
 if str(ENGINE_DIR) not in sys.path:
     sys.path.insert(0, str(ENGINE_DIR))
 import audio_engine as AE  # noqa: E402
+import translator as TR  # noqa: E402
 
 
 def progress(pct: int, msg: str) -> None:
@@ -84,6 +85,9 @@ def main() -> None:
     voice_preset = str(job.get("voice_preset") or "capcut:vi:BV075_streaming")
     cast_voices = job.get("cast_voices") or {}
     style_mode = str(job.get("style_mode") or "roblox_pbr")
+    show_subtitles = job.get("show_subtitles", True) is not False
+    target_lang = str(job.get("target_lang") or "vi").strip().lower()[:2] or "vi"
+    translation = job.get("translation") if isinstance(job.get("translation"), dict) else None
     music_style = str(job.get("music") or "")
     music_vol = float(job.get("music_vol", 50))
     max_seconds = float(job.get("max_seconds") or 0)
@@ -107,8 +111,8 @@ def main() -> None:
 
         page.goto(f"{server_url}/render.html", wait_until="networkidle")
         summary = page.evaluate(
-            "async ({script, w, h, styleMode}) => await window.initRender(script, w, h, styleMode)",
-            {"script": script, "w": w, "h": h, "styleMode": style_mode},
+            "async ({script, w, h, styleMode, showSub, lang}) => { const s = await window.initRender(script, w, h, styleMode); window.Studio3D.setShowSubtitles(showSub); window.Studio3D.setLanguage(lang, null); return s; }",
+            {"script": script, "w": w, "h": h, "styleMode": style_mode, "showSub": show_subtitles, "lang": target_lang},
         )
 
         events = summary.get("events", [])
@@ -117,8 +121,25 @@ def main() -> None:
         if not events:
             raise RuntimeError("Kịch bản không có cảnh nào để render.")
 
+        # Auto-translate display text, signs & spoken lines if target_lang != "vi"
+        if target_lang != "vi":
+            if not translation or translation.get("lang") != target_lang:
+                progress(4, f"Đang dịch toàn bộ lời thoại & chữ trên màn hình sang ({target_lang})...")
+                translation = TR.translate_timeline_texts(
+                    events=summary.get("events", []),
+                    title=summary.get("title") or "",
+                    social=summary.get("social") or {},
+                    target_lang=target_lang,
+                    cache_dir=cache_dir,
+                )
+            tr_map = {te["id"]: te for te in (translation.get("events") or [])}
+            for ev in events:
+                te = tr_map.get(ev.get("id"))
+                if te and te.get("text"):
+                    ev["displayText"] = te["text"]
+
         effective_music = music_style or summary.get("music") or "kich_tinh"
-        progress(5, f"Đã phân tích {len(events)} nhịp cảnh. Bắt đầu tạo giọng đọc...")
+        progress(5, f"Đã phân tích {len(events)} nhịp cảnh ({target_lang}). Bắt đầu tạo giọng đọc...")
 
         durations, lip_syncs, audio_map = AE.synthesize_event_voices(
             events=events,
@@ -128,14 +149,20 @@ def main() -> None:
             cast_voices=cast_voices,
             ffmpeg=ffmpeg,
             on_progress=progress,
+            target_lang=target_lang,
         )
 
-        # Reload timeline with exact TTS durations & lip-sync envelopes
+        # Reload timeline with exact TTS durations & lip-sync envelopes + localized text & subtitle toggle
         full_durations = durations if max_beats <= 0 else (durations + [0.1] * max(0, len(summary.get("events", [])) - len(durations)))
         full_lips = lip_syncs if max_beats <= 0 else (lip_syncs + [[] for _ in range(max(0, len(summary.get("events", [])) - len(lip_syncs)))])
         tl = page.evaluate(
-            "async ({script, durs, lips}) => await window.Studio3D.loadScript(script, durs, lips)",
-            {"script": script, "durs": full_durations, "lips": full_lips},
+            """async ({script, durs, lips, showSub, lang, tr}) => {
+                await window.Studio3D.loadScript(script, durs, lips);
+                window.Studio3D.setShowSubtitles(showSub);
+                window.Studio3D.setLanguage(lang, tr);
+                return window.Studio3D.getTimelineSummary();
+            }""",
+            {"script": script, "durs": full_durations, "lips": full_lips, "showSub": show_subtitles, "lang": target_lang, "tr": translation},
         )
 
         tl_events = tl["events"][: len(events)]

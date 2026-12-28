@@ -122,10 +122,21 @@
     </div>
 
     <div class="card">
-      <h2>2. Giọng đọc (ElevenLabs &amp; CapCut)</h2>
+      <h2>2. Giọng đọc &amp; Ngôn ngữ video</h2>
+      <label for="langSel">Ngôn ngữ video &amp; chữ trên màn hình (tự dịch sub + bảng biển 3D)</label>
+      <div class="row">
+        <select id="langSel" onchange="onLangChange(this.value)" style="flex:1">
+          <option value="vi">🇻🇳 Tiếng Việt (Gốc)</option>
+          <option value="en">🇺🇸 English (Tiếng Anh)</option>
+          <option value="ko">🇰🇷 한국어 (Tiếng Hàn)</option>
+          <option value="ja">🇯🇵 日本語 (Tiếng Nhật)</option>
+          <option value="zh">🇨🇳 中文 (Tiếng Trung)</option>
+        </select>
+        <span class="muted" id="langStatus"></span>
+      </div>
       <label for="voicePreset">Bộ giọng đọc chính</label>
       <div class="row">
-        <select id="voicePreset" style="flex:1"></select>
+        <select id="voicePreset" style="flex:1" onchange="onVoicePresetChange(this.value)"></select>
         <button class="sm" id="btnTestVoice" onclick="testSelectedVoice()">▶ Nghe thử</button>
       </div>
       <audio id="voicePreviewAudio" controls class="hidden" style="width:100%;margin-top:6px;height:34px;"></audio>
@@ -181,11 +192,15 @@
         <div>
           <label for="fpsSel">FPS</label>
           <select id="fpsSel">
+            <option value="30" selected>30 fps (Mượt)</option>
             <option value="24">24 fps</option>
-            <option value="30">30 fps</option>
           </select>
         </div>
       </div>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--text);cursor:pointer;">
+        <input type="checkbox" id="chkSub" checked onchange="onSubToggle(this.checked)" style="width:18px;height:18px;accent-color:var(--accent);">
+        <span>Hiển thị phụ đề lời thoại (Sub) trên video</span>
+      </label>
       <div style="margin-top:12px;">
         <button class="primary" id="btnRender" onclick="startRender()">🎬 Render Video MP4 Hoàn Chỉnh</button>
       </div>
@@ -216,6 +231,7 @@
           <button class="amber" id="btnPlay" onclick="togglePlay()">▶ Xem trước 3D</button>
           <button class="sm" onclick="jumpBy(-5)">⏪ -5s</button>
           <button class="sm" onclick="jumpBy(5)">+5s ⏩</button>
+          <button class="sm" id="btnSubQuick" onclick="toggleSubQuick()">💬 Sub: BẬT</button>
         </div>
         <span class="muted" id="curBeatInfo">Sẵn sàng</span>
       </div>
@@ -259,6 +275,9 @@ let curTime = 0;
 let voiceCatalog = null;
 let castVoices = {};
 let pollTimer = null;
+let curLang = "vi";
+let curTranslation = null;
+let showSubtitles = true;
 
 const $ = (id) => document.getElementById(id);
 const fmtTime = (s) => {
@@ -329,6 +348,73 @@ $("scrubber").addEventListener("input", (e) => {
 
 window.onStyleChange = () => {
   engine.setStyleMode($("styleSel").value);
+};
+
+window.onSubToggle = (on) => {
+  showSubtitles = Boolean(on);
+  $("chkSub").checked = showSubtitles;
+  $("btnSubQuick").textContent = showSubtitles ? "💬 Sub: BẬT" : "🚫 Sub: TẮT";
+  engine.setShowSubtitles(showSubtitles);
+};
+
+window.toggleSubQuick = () => {
+  window.onSubToggle(!showSubtitles);
+};
+
+const LANG_DEFAULT_VOICE = {
+  vi: "capcut:vi:BV075_streaming",
+  en: "elevenlabs:adam:pNInz6obpgDQGcFmaJgB",
+  ko: "elevenlabs:ko:ZJCNdZEjYwkOElxugmW2",
+  ja: "elevenlabs:ja:3JDquces8E8bkmvbh6Bc",
+  zh: "elevenlabs:zh:bhJUNIXWQQ94l8eI2VUf",
+};
+
+window.onVoicePresetChange = (val) => {
+  if (!val) return;
+  const parts = String(val).split(":");
+  const maybeLang = parts[1] === "adam" ? "en" : parts[1];
+  if (["en", "ko", "ja", "zh", "vi"].includes(maybeLang) && maybeLang !== curLang) {
+    $("langSel").value = maybeLang;
+    window.onLangChange(maybeLang, false);
+  }
+};
+
+window.onLangChange = async (lang, syncVoice = true) => {
+  curLang = lang || "vi";
+  if (syncVoice && LANG_DEFAULT_VOICE[curLang]) {
+    const sel = $("voicePreset");
+    if ([...sel.options].some((o) => o.value === LANG_DEFAULT_VOICE[curLang])) {
+      sel.value = LANG_DEFAULT_VOICE[curLang];
+    }
+  }
+  if (curLang === "vi") {
+    curTranslation = null;
+    $("langStatus").textContent = "";
+    engine.setLanguage("vi", null);
+    renderSocialUI();
+    return;
+  }
+  if (!summary) return;
+  $("langStatus").textContent = `Đang dịch (${curLang.toUpperCase()})…`;
+  try {
+    const r = await fetch("/api/translate-video", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        target_lang: curLang,
+        title: summary.title,
+        events: summary.events,
+        social: summary.social,
+      }),
+    });
+    const tr = await r.json();
+    curTranslation = tr;
+    engine.setLanguage(curLang, tr);
+    $("langStatus").textContent = `✓ Đã đổi (${curLang.toUpperCase()})`;
+    renderSocialUI();
+  } catch (e) {
+    $("langStatus").textContent = "Lỗi dịch";
+  }
 };
 
 window.loadHallwaySample = async () => {
@@ -436,7 +522,7 @@ function renderSceneChips() {
 }
 
 function renderSocialUI() {
-  const s = (summary && summary.social) || {};
+  const s = (curTranslation && curLang !== "vi" && curTranslation.social) || (summary && summary.social) || {};
   const blocks = [
     ["Chữ ảnh bìa", s.coverText],
     ["Bài đăng Facebook", s.facebook],
@@ -511,6 +597,12 @@ window.applyPreview = async () => {
   $("statsText").textContent = "Đang biên dịch đạo cụ 3D từ Sculta WASM…";
   summary = await engine.loadScript(txt);
   curTime = 0;
+  if (curLang !== "vi") {
+    await window.onLangChange(curLang, false);
+  } else {
+    curTranslation = null;
+    engine.setLanguage("vi", null);
+  }
   $("parseSummary").textContent = `Đã đọc: ${summary.chapters.length} chương · ${summary.scenes.length} cảnh · ${summary.spokenCount} câu thoại/kể · ước tính ~${fmtTime(summary.totalDuration)}`;
   $("statsText").textContent = `Sẵn sàng (${summary.propStats.filter((x) => x.loadedVia === "sculta-wasm").length} đạo cụ 3D Rust)`;
   renderCastUI();
@@ -572,6 +664,9 @@ window.startRender = async () => {
         resolution: $("resSel").value,
         fps: Number($("fpsSel").value),
         style_mode: $("styleSel").value,
+        show_subtitles: showSubtitles,
+        target_lang: curLang,
+        translation: curTranslation,
         voice_preset: $("voicePreset").value,
         cast_voices: castVoices,
         music: $("musicSelect").value,
