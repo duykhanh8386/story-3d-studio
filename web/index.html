@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Story Video Studio — Sculta Rust WASM + Three.js</title>
+<style>
+  :root {
+    --bg: #0b0e17;
+    --panel: #131827;
+    --panel-2: #192033;
+    --border: #26314c;
+    --text: #eef2ff;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --amber: #f59e0b;
+    --danger: #ef4444;
+    --ok: #22c55e;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font-family: "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 14px; }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 20px; border-bottom: 1px solid var(--border); background: #0f1422;
+    position: sticky; top: 0; z-index: 20;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; }
+  .pill { font-size: 11px; padding: 3px 9px; border-radius: 99px; background: rgba(56,189,248,.14); color: var(--accent); border: 1px solid rgba(56,189,248,.35); font-weight: 700; }
+  .pill.ok { background: rgba(34,197,94,.14); color: var(--ok); border-color: rgba(34,197,94,.35); }
+  .layout { display: grid; grid-template-columns: 440px 1fr; gap: 16px; padding: 16px; max-width: 1680px; margin: 0 auto; }
+  @media (max-width: 1080px) { .layout { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+  .card h2 { margin: 0 0 10px; font-size: 15px; display: flex; align-items: center; justify-content: space-between; }
+  textarea, select, input[type=text], input[type=number] {
+    width: 100%; background: #0b0f1b; color: var(--text); border: 1px solid var(--border);
+    border-radius: 9px; padding: 8px 10px; font: inherit; outline: none;
+  }
+  textarea:focus, select:focus, input:focus { border-color: var(--accent); }
+  #scriptInput { min-height: 280px; font-family: "Consolas", "Segoe UI", monospace; font-size: 12.5px; line-height: 1.48; resize: vertical; }
+  button {
+    font: inherit; font-weight: 700; border: 1px solid var(--border); background: var(--panel-2);
+    color: var(--text); border-radius: 9px; padding: 8px 12px; cursor: pointer; transition: .15s;
+  }
+  button:hover { border-color: var(--accent); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  button.primary { background: linear-gradient(135deg, #0284c7, #2563eb); border: 0; color: #fff; padding: 11px 16px; font-size: 14.5px; width: 100%; }
+  button.amber { background: linear-gradient(135deg, #f59e0b, #ea580c); border: 0; color: #fff; }
+  button.sm { padding: 5px 9px; font-size: 12px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 4px; font-weight: 600; }
+  .stage-wrap {
+    background: #05070d; border: 1px solid var(--border); border-radius: 14px; overflow: hidden;
+    display: flex; align-items: center; justify-content: center; aspect-ratio: 16 / 9; position: relative;
+  }
+  .stage-wrap.portrait { aspect-ratio: 9 / 16; max-height: 560px; margin: 0 auto; }
+  #stage { width: 100%; height: 100%; display: block; object-fit: contain; }
+  .scrubber { width: 100%; accent-color: var(--accent); margin: 10px 0 6px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .chip {
+    font-size: 11.5px; padding: 4px 9px; border-radius: 99px; background: var(--panel-2);
+    border: 1px solid var(--border); color: var(--text); cursor: pointer;
+  }
+  .chip:hover { border-color: var(--amber); color: var(--amber); }
+  .cast-row { display: grid; grid-template-columns: 95px 1fr; gap: 8px; align-items: center; margin-top: 6px; }
+  .prog-bar { height: 10px; background: #0a0e1a; border-radius: 99px; overflow: hidden; border: 1px solid var(--border); margin: 8px 0; }
+  .prog-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #22c55e); transition: width .25s; }
+  .log-box { background: #080b12; border: 1px solid var(--border); border-radius: 8px; padding: 8px; font-family: Consolas, monospace; font-size: 11.5px; color: #cbd5e1; max-height: 110px; overflow-y: auto; white-space: pre-wrap; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+  .tabs button.active { background: var(--accent); color: #05121d; border-color: var(--accent); }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+  .job-item { display: grid; grid-template-columns: 160px 1fr; gap: 12px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; background: var(--panel-2); }
+  .job-item img { width: 160px; aspect-ratio: 16/9; object-fit: cover; border-radius: 7px; background: #000; }
+  .job-item video { width: 100%; max-height: 300px; border-radius: 8px; margin-top: 8px; background: #000; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .prop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+  .prop-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 9px; padding: 9px; font-size: 12px; }
+  code { background: #0b1120; padding: 2px 5px; border-radius: 4px; color: #7dd3fc; font-size: 11.5px; }
+  .social-box { margin-bottom: 10px; }
+  .social-box textarea { font-size: 12.5px; min-height: 76px; }
+  .hidden { display: none !important; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "/vendor/three/three.module.min.js",
+    "three/addons/": "/vendor/three/addons/"
+  }
+}
+</script>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span>🎬 3D Story Video Studio</span>
+    <span class="pill" id="scultaBadge">Sculta Rust WASM…</span>
+    <span class="pill ok" id="ffBadge">FFmpeg OK</span>
+  </div>
+  <div class="row">
+    <span class="muted" id="statsText">Đang khởi tạo engine 3D…</span>
+    <button class="sm" onclick="openRendersFolder()">📂 Mở thư mục video</button>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- LEFT COLUMN: SCRIPT + VOICE + RENDER -->
+  <div>
+    <div class="card">
+      <h2>
+        <span>1. Kịch bản 3D</span>
+        <span class="row">
+          <button class="sm" onclick="loadSample()">Nạp mẫu</button>
+          <button class="sm" onclick="copyAiPrompt()">Chép prompt AI</button>
+          <button class="sm" onclick="applyPreview()">⟳ Cập nhật 3D</button>
+        </span>
+      </h2>
+      <textarea id="scriptInput" spellcheck="false" placeholder="Dán kịch bản 3D vào đây…"></textarea>
+      <div class="muted" id="parseSummary" style="margin-top:6px;">Đang nạp kịch bản mẫu…</div>
+    </div>
+
+    <div class="card">
+      <h2>2. Giọng đọc (ElevenLabs &amp; CapCut)</h2>
+      <label for="voicePreset">Bộ giọng đọc chính</label>
+      <div class="row">
+        <select id="voicePreset" style="flex:1"></select>
+        <button class="sm" id="btnTestVoice" onclick="testSelectedVoice()">▶ Nghe thử</button>
+      </div>
+      <audio id="voicePreviewAudio" controls class="hidden" style="width:100%;margin-top:6px;height:34px;"></audio>
+
+      <label style="margin-top:10px;">Phân giọng từng nhân vật (tự tách cao độ nếu dùng CapCut VI)</label>
+      <div id="castList"></div>
+
+      <div class="grid2" style="margin-top:8px;">
+        <div>
+          <label for="musicSelect">Nhạc nền</label>
+          <select id="musicSelect">
+            <option value="">Theo kịch bản</option>
+            <option value="kich_tinh">Kịch tính (tự tắt khi đóng băng!)</option>
+            <option value="tram">Trầm lắng</option>
+            <option value="nhe">Nhẹ nhàng</option>
+            <option value="tuoi">Tươi sáng</option>
+            <option value="tat">Không nhạc</option>
+          </select>
+        </div>
+        <div>
+          <label for="musicVol">Âm lượng nhạc nền: <span id="volLbl">45</span>%</label>
+          <input type="range" id="musicVol" min="0" max="100" value="45" style="width:100%;margin-top:8px;accent-color:var(--accent);" oninput="volLbl.textContent=this.value">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. Xuất video MP4 (GPU WebGL2 + FFmpeg)</h2>
+      <div class="grid3">
+        <div>
+          <label for="aspectSel">Tỉ lệ</label>
+          <select id="aspectSel" onchange="onFormatChange()">
+            <option value="16:9">16:9 Ngang</option>
+            <option value="9:16">9:16 Dọc</option>
+          </select>
+        </div>
+        <div>
+          <label for="resSel">Độ nét</label>
+          <select id="resSel">
+            <option value="720p">720p (Nhanh)</option>
+            <option value="1080p">1080p Full HD</option>
+          </select>
+        </div>
+        <div>
+          <label for="fpsSel">FPS</label>
+          <select id="fpsSel">
+            <option value="24">24 fps</option>
+            <option value="30">30 fps</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:12px;">
+        <button class="primary" id="btnRender" onclick="startRender()">🎬 Render Video MP4 Hoàn Chỉnh</button>
+      </div>
+      <div id="renderStatusWrap" class="hidden" style="margin-top:10px;">
+        <div class="row" style="justify-content:space-between;">
+          <b id="renderMsg" style="font-size:12.5px;">Đang chuẩn bị…</b>
+          <span id="renderPct" class="pill">0%</span>
+        </div>
+        <div class="prog-bar"><div class="prog-fill" id="renderFill"></div></div>
+        <div class="log-box" id="renderLog"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT COLUMN: LIVE 3D VIEWPORT + TABS -->
+  <div>
+    <div class="card">
+      <h2>
+        <span>Xem trước 3D trực tiếp (Sculta WASM + Three.js WebGL2)</span>
+        <span class="muted" id="curBeatBadge">00:00 / 00:00</span>
+      </h2>
+      <div class="stage-wrap" id="stageWrap">
+        <canvas id="stage" width="1280" height="720"></canvas>
+      </div>
+      <input type="range" class="scrubber" id="scrubber" min="0" max="1000" value="0">
+      <div class="row" style="justify-content:space-between;">
+        <div class="row">
+          <button class="amber" id="btnPlay" onclick="togglePlay()">▶ Xem trước 3D</button>
+          <button class="sm" onclick="jumpBy(-5)">⏪ -5s</button>
+          <button class="sm" onclick="jumpBy(5)">+5s ⏩</button>
+        </div>
+        <span class="muted" id="curBeatInfo">Sẵn sàng</span>
+      </div>
+      <div class="chips" id="sceneChips"></div>
+    </div>
+
+    <div class="card">
+      <div class="tabs">
+        <button class="active" data-tab="jobs" onclick="switchTab('jobs')">🎬 Video đã render</button>
+        <button data-tab="social" onclick="switchTab('social')">📱 Bài đăng &amp; Ảnh bìa</button>
+        <button data-tab="props" onclick="switchTab('props')">🧊 Đạo cụ 3D (Sculta Rust)</button>
+      </div>
+
+      <div class="tab-pane active" id="tab-jobs">
+        <div id="jobsList" class="muted">Chưa có video nào được render.</div>
+      </div>
+
+      <div class="tab-pane" id="tab-social">
+        <div id="socialContent" class="muted">Nội dung bài đăng Facebook / TikTok / YouTube sẽ tự trích từ kịch bản.</div>
+      </div>
+
+      <div class="tab-pane" id="tab-props">
+        <p class="muted" style="margin-top:0;">Tất cả đạo cụ dưới đây được biên dịch trực tiếp từ ngôn ngữ <code>Sculta-Pipe</code> sang <code>.glb</code> bằng nhân Rust <code>sculta.wasm</code> ngay trong trình duyệt. Bạn có thể tự thêm đạo cụ mới bằng khối <code>MÔ HÌNH tên_vật:</code> trong kịch bản.</p>
+        <div class="prop-grid" id="propGrid"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { Studio3DEngine } from "/js/studio3d_engine.js";
+
+const engine = new Studio3DEngine();
+window.Studio3D = engine;
+
+let summary = null;
+let playing = false;
+let rafId = 0;
+let lastTs = 0;
+let curTime = 0;
+let voiceCatalog = null;
+let castVoices = {};
+let pollTimer = null;
+
+const $ = (id) => document.getElementById(id);
+const fmtTime = (s) => {
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+};
+const esc = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function updateTimeUI() {
+  if (!summary) return;
+  const total = summary.totalDuration || 1;
+  $("curBeatBadge").textContent = `${fmtTime(curTime)} / ${fmtTime(total)}`;
+  $("scrubber").value = String(Math.round((curTime / total) * 1000));
+  const ev = summary.events.find((e) => curTime >= e.t0 && curTime < e.t1) || summary.events[summary.events.length - 1];
+  if (ev) {
+    const modeTag = ev.timeMode === "freeze" ? " • ⏸ ĐÓNG BĂNG" : ev.timeMode === "rewind" ? " • ⏪ TUA NGƯỢC" : "";
+    $("curBeatInfo").textContent = `${ev.locationRaw} • ${ev.speaker || ev.type}${modeTag}`;
+  }
+}
+
+function tick(ts) {
+  if (!playing) return;
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min(0.1, (ts - lastTs) / 1000);
+  lastTs = ts;
+  curTime += dt;
+  if (summary && curTime >= summary.totalDuration) {
+    curTime = 0;
+    playing = false;
+    $("btnPlay").textContent = "▶ Xem trước 3D";
+  }
+  engine.seek(curTime);
+  updateTimeUI();
+  if (playing) rafId = requestAnimationFrame(tick);
+}
+
+window.togglePlay = () => {
+  playing = !playing;
+  $("btnPlay").textContent = playing ? "⏸ Tạm dừng" : "▶ Xem trước 3D";
+  if (playing) {
+    lastTs = 0;
+    rafId = requestAnimationFrame(tick);
+  } else {
+    cancelAnimationFrame(rafId);
+  }
+};
+
+window.jumpBy = (delta) => {
+  if (!summary) return;
+  curTime = Math.max(0, Math.min(summary.totalDuration - 0.05, curTime + delta));
+  engine.seek(curTime);
+  updateTimeUI();
+};
+
+window.jumpTo = (t) => {
+  curTime = Math.max(0, t);
+  engine.seek(curTime);
+  updateTimeUI();
+};
+
+$("scrubber").addEventListener("input", (e) => {
+  if (!summary) return;
+  curTime = (Number(e.target.value) / 1000) * summary.totalDuration;
+  engine.seek(curTime);
+  updateTimeUI();
+});
+
+window.onFormatChange = () => {
+  const aspect = $("aspectSel").value;
+  const wrap = $("stageWrap");
+  if (aspect === "9:16") {
+    wrap.classList.add("portrait");
+    engine.setFormat(720, 1280);
+  } else {
+    wrap.classList.remove("portrait");
+    engine.setFormat(1280, 720);
+  }
+};
+
+window.switchTab = (name) => {
+  document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".tab-pane").forEach((p) => p.classList.toggle("active", p.id === `tab-${name}`));
+};
+
+function renderVoiceOptions(selected = "") {
+  let html = `<option value="capcut:vi:BV075_streaming"${selected === "capcut:vi:BV075_streaming" || !selected ? " selected" : ""}>🇻🇳 Tiếng Việt — CapCut (Tự chia nam/nữ/bố/cướp)</option>`;
+  html += `<option value="capcut:vi:BV074_streaming"${selected === "capcut:vi:BV074_streaming" ? " selected" : ""}>🇻🇳 Tiếng Việt — Cô Gái Hoạt Ngôn (CapCut VI)</option>`;
+  html += `<option value="elevenlabs:adam:pNInz6obpgDQGcFmaJgB">🇺🇸 Adam — Kể chuyện Mỹ (ElevenLabs EN)</option>`;
+  html += `<option value="elevenlabs:ko:ZJCNdZEjYwkOElxugmW2">🇰🇷 Chang wook — Kể chuyện Hàn (ElevenLabs KO)</option>`;
+  html += `<option value="elevenlabs:ko:v1jVu1Ky28piIPEJqRrm">🇰🇷 KKC RADIO — Bản tin Hàn (ElevenLabs KO)</option>`;
+  html += `<option value="elevenlabs:ja:3JDquces8E8bkmvbh6Bc">🇯🇵 Otani — Kể chuyện Nhật (ElevenLabs JA)</option>`;
+  if (voiceCatalog && Array.isArray(voiceCatalog.presets)) {
+    html += `<optgroup label="Tự phân vai đa ngôn ngữ">` + voiceCatalog.presets.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("") + `</optgroup>`;
+  }
+  return html;
+}
+
+function renderCastUI() {
+  if (!summary) return;
+  const speakers = ["Người kể", ...Object.keys(summary.roles || {})];
+  const uniq = [...new Set(speakers)];
+  $("castList").innerHTML = uniq.map((name) => {
+    const val = castVoices[name] || "";
+    return `<div class="cast-row"><b>${esc(name)}</b><select data-char="${esc(name)}"><option value="">Tự động theo bộ giọng</option>${renderVoiceOptions(val).replace('selected', '')}</select></div>`;
+  }).join("");
+  document.querySelectorAll("#castList select").forEach((sel) => {
+    const ch = sel.dataset.char;
+    if (castVoices[ch]) sel.value = castVoices[ch];
+    sel.onchange = () => { castVoices[ch] = sel.value; };
+  });
+}
+
+function renderSceneChips() {
+  if (!summary) return;
+  const seen = new Set();
+  const chips = [];
+  for (const ev of summary.events) {
+    if (ev.type === "chapter") {
+      chips.push({ label: `📖 ${ev.text}`, t: ev.t0 });
+    } else if (ev.choreo && !seen.has(ev.choreo)) {
+      const labels = {
+        throw_eraser: "Ném cục tẩy",
+        eraser_freeze: "⏸ Cục tẩy dừng",
+        training: "Luyện phổi",
+        exam_walk: "Thi 10 điểm",
+        cafeteria_tie: "Buộc dây giày",
+        cafeteria_fall: "Hùng ngã",
+        flowerpot_rescue: "Cứu chậu hoa",
+        robber_reveal: "Tháo mặt nạ",
+        frozen_fight: "Đánh nhau tĩnh lặng",
+        bullet_freeze: "Viên đạn dừng",
+        dad_swat_bullet: "Bố cầm chổi",
+        bomb_countdown: "💣 Bom 3 giây",
+        bomb_rewind: "⏪ Tua ngược",
+        robbers_tied: "Trói băng cướp",
+      };
+      if (labels[ev.choreo]) {
+        seen.add(ev.choreo);
+        chips.push({ label: labels[ev.choreo], t: ev.t0 });
+      }
+    }
+  }
+  $("sceneChips").innerHTML = chips.map((c) => `<span class="chip" onclick="jumpTo(${c.t})">${esc(c.label)}</span>`).join("");
+}
+
+function renderSocialUI() {
+  const s = (summary && summary.social) || {};
+  const blocks = [
+    ["Chữ ảnh bìa", s.coverText],
+    ["Bài đăng Facebook", s.facebook],
+    ["Bài đăng TikTok", s.tiktok],
+    ["Mô tả YouTube", s.youtube],
+    ["Bình luận ghim", s.pinnedComment],
+    ["Nguồn / Lưu ý", s.source],
+  ].filter((x) => x[1]);
+  if (!blocks.length) {
+    $("socialContent").innerHTML = `<span class="muted">Không có mục bài đăng trong kịch bản.</span>`;
+    return;
+  }
+  $("socialContent").innerHTML = blocks.map(([title, val], i) => `
+    <div class="social-box">
+      <div class="row" style="justify-content:space-between;margin-bottom:4px;">
+        <b>${esc(title)}</b>
+        <button class="sm" onclick="copyText('soc_${i}')">📋 Chép</button>
+      </div>
+      <textarea id="soc_${i}" readonly>${esc(val)}</textarea>
+    </div>
+  `).join("");
+}
+
+function renderPropsUI() {
+  if (!summary) return;
+  const statsMap = Object.fromEntries((summary.propStats || []).map((x) => [x.key, x]));
+  const recipes = summary.recipeList || [];
+  const wasmCount = (summary.propStats || []).filter((x) => x.loadedVia === "sculta-wasm").length;
+  $("scultaBadge").textContent = `Sculta Rust WASM: ${wasmCount}/${recipes.length} .glb`;
+  $("scultaBadge").classList.toggle("ok", wasmCount > 0);
+  $("propGrid").innerHTML = recipes.map((r) => {
+    const st = statsMap[r.key] || {};
+    return `<div class="prop-card">
+      <div class="row" style="justify-content:space-between;">
+        <b>${esc(r.label)}</b>
+        <span class="pill ${st.loadedVia === "sculta-wasm" ? "ok" : ""}">${esc(st.loadedVia || "chờ")}</span>
+      </div>
+      <div class="muted" style="margin-top:4px;">Mã: <code>${esc(r.key)}</code> · ${st.triCount || 0} tam giác · ${st.buildMs || 0} ms</div>
+    </div>`;
+  }).join("");
+}
+
+window.copyText = async (elId) => {
+  await navigator.clipboard.writeText($(elId).value);
+};
+
+window.copyAiPrompt = async () => {
+  const p = `Viết kịch bản video hoạt hình 3D theo đúng định dạng sau:
+TÊN: ...
+NHẠC: kịch tính
+GIỌNG KỂ: Quốc Tuấn
+VAI: Bi = bạn nam
+VAI: Linh = bạn nữ
+
+PHẦN: Tên chương
+CẢNH: lớp học | phòng ngủ | căng tin | sân trường | trung tâm thương mại, sáng | trưa | chiều | tối | Bi, Linh
+[Bi: ngồi | đi bộ | chạy tới | ném đồ | ngã | cười]
+KỂ: Lời dẫn ngắn gọn, *từ khóa nổi bật*.
+CẬN: cục tẩy | dây giày | mặt nạ | cây chổi | đồng hồ bom | tia lửa | chậu hoa | súng | viên đạn | khay cơm | bài thi
+NGHĨ (Bi): Suy nghĩ ngắn gọn
+Bi (cười / giận / ngạc nhiên / lo / khóc / chốt): Lời thoại
+MỐC:
+* Tuần 1 = ...
+KẾT: Vế 1 | Vế 2 | Câu hỏi tương tác?`;
+  await navigator.clipboard.writeText(p);
+  alert("Đã chép prompt mẫu viết kịch bản 3D!");
+};
+
+window.applyPreview = async () => {
+  const txt = $("scriptInput").value;
+  if (!txt.trim()) return;
+  $("statsText").textContent = "Đang biên dịch đạo cụ 3D từ Sculta WASM…";
+  summary = await engine.loadScript(txt);
+  curTime = 0;
+  $("parseSummary").textContent = `Đã đọc: ${summary.chapters.length} chương · ${summary.scenes.length} cảnh · ${summary.spokenCount} câu thoại/kể · ước tính ~${fmtTime(summary.totalDuration)}`;
+  $("statsText").textContent = `Sẵn sàng (${summary.propStats.filter((x) => x.loadedVia === "sculta-wasm").length} đạo cụ 3D Rust)`;
+  renderCastUI();
+  renderSceneChips();
+  renderSocialUI();
+  renderPropsUI();
+  updateTimeUI();
+};
+
+window.loadSample = async () => {
+  const r = await fetch("/api/sample");
+  const d = await r.json();
+  $("scriptInput").value = d.script || "";
+  await applyPreview();
+};
+
+window.testSelectedVoice = async () => {
+  const btn = $("btnTestVoice");
+  btn.disabled = true;
+  btn.textContent = "Đang tạo…";
+  try {
+    const r = await fetch("/api/tts/preview", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        voice: $("voicePreset").value,
+        text: "Cho đến sáng hôm đó, khi thằng Hùng đầu gấu ném cục tẩy thẳng vào đầu tôi. Và rồi cả thế giới tắt tiếng!",
+      }),
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const blob = await r.blob();
+    const audio = $("voicePreviewAudio");
+    audio.src = URL.createObjectURL(blob);
+    audio.classList.remove("hidden");
+    await audio.play();
+  } catch (e) {
+    alert("Lỗi nghe thử giọng: " + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "▶ Nghe thử";
+  }
+};
+
+window.startRender = async () => {
+  const script = $("scriptInput").value.trim();
+  if (script.length < 20) return alert("Kịch bản quá ngắn.");
+  $("btnRender").disabled = true;
+  $("renderStatusWrap").classList.remove("hidden");
+  $("renderMsg").textContent = "Đang gửi tác vụ render…";
+  $("renderPct").textContent = "0%";
+  $("renderFill").style.width = "0%";
+  try {
+    const r = await fetch("/api/render", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        script,
+        aspect: $("aspectSel").value,
+        resolution: $("resSel").value,
+        fps: Number($("fpsSel").value),
+        voice_preset: $("voicePreset").value,
+        cast_voices: castVoices,
+        music: $("musicSelect").value,
+        music_vol: Number($("musicVol").value),
+      }),
+    });
+    const d = await r.json();
+    if (!r.ok || !d.id) throw new Error(d.error || "Không tạo được tác vụ render");
+    watchJob(d.id);
+  } catch (e) {
+    $("renderMsg").textContent = "Lỗi: " + e.message;
+    $("btnRender").disabled = false;
+  }
+};
+
+function watchJob(id) {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(async () => {
+    try {
+      const r = await fetch(`/api/jobs/${id}`);
+      const j = await r.json();
+      $("renderPct").textContent = `${j.progress || 0}%`;
+      $("renderFill").style.width = `${j.progress || 0}%`;
+      $("renderMsg").textContent = j.state === "error" ? j.error : j.message || j.state;
+      $("renderLog").textContent = (j.logs || []).slice(-12).join("\n");
+      if (j.state === "done" || j.state === "error") {
+        clearInterval(pollTimer);
+        pollTimer = null;
+        $("btnRender").disabled = false;
+        await refreshJobs();
+      }
+    } catch (_) {}
+  }, 1500);
+}
+
+window.refreshJobs = async () => {
+  const r = await fetch("/api/jobs");
+  const d = await r.json();
+  const jobs = d.jobs || [];
+  if (!jobs.length) {
+    $("jobsList").innerHTML = `<span class="muted">Chưa có video nào được render.</span>`;
+    return;
+  }
+  $("jobsList").innerHTML = jobs.map((j) => {
+    const info = j.info || {};
+    if (j.state === "done") {
+      return `<div class="job-item">
+        <img src="/api/jobs/${esc(j.id)}/thumb" alt="">
+        <div>
+          <b>${esc(info.title || j.id)}</b>
+          <div class="muted">${info.width || 0}x${info.height || 0} · ${info.fps || 24}fps · ${info.duration || 0}s · ${info.size_mb || 0} MB (render ${info.elapsed_sec || 0}s)</div>
+          <div class="row" style="margin-top:6px;">
+            <button class="sm" onclick="toggleInlineVideo('${esc(j.id)}')">▶ Xem ngay</button>
+            <a href="/api/jobs/${esc(j.id)}/download"><button class="sm">⬇ Tải MP4</button></a>
+            <button class="sm" onclick="deleteJob('${esc(j.id)}')">🗑 Xóa</button>
+          </div>
+          <video id="vid_${esc(j.id)}" class="hidden" controls preload="metadata" src="/api/jobs/${esc(j.id)}/video"></video>
+        </div>
+      </div>`;
+    }
+    return `<div class="job-item"><div class="muted">${esc(j.state)}</div><div><b>${esc(j.id)}</b><div class="muted">${esc(j.error || j.message)}</div></div></div>`;
+  }).join("");
+};
+
+window.toggleInlineVideo = (id) => {
+  const v = $(`vid_${id}`);
+  if (v) v.classList.toggle("hidden");
+};
+
+window.deleteJob = async (id) => {
+  await fetch(`/api/jobs/${id}/delete`, { method: "POST" });
+  await refreshJobs();
+};
+
+window.openRendersFolder = async () => {
+  await fetch("/api/open-folder", { method: "POST" });
+};
+
+async function boot() {
+  const [infoR, voicesR] = await Promise.all([fetch("/api/info"), fetch("/api/voices")]);
+  const info = await infoR.json();
+  voiceCatalog = await voicesR.json();
+  $("ffBadge").textContent = info.ffmpeg ? "FFmpeg OK" : "Thiếu FFmpeg";
+  $("voicePreset").innerHTML = renderVoiceOptions();
+
+  await engine.init($("stage"), { width: 1280, height: 720, wasmUrl: "/vendor/sculta/sculta.wasm" });
+  await loadSample();
+  await refreshJobs();
+}
+
+boot().catch((e) => {
+  $("statsText").textContent = "Lỗi khởi tạo: " + e.message;
+  console.error(e);
+});
+</script>
+</body>
+</html>

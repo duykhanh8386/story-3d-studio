@@ -1,0 +1,162 @@
+TÊN: Sẽ ra sao nếu tôi có thể ngưng đọng thời gian nhưng chỉ khi nín thở
+NHẠC: kịch tính
+GIỌNG KỂ: Quốc Tuấn
+VAI: Bi = bạn nam, giọng Quốc Tuấn
+VAI: Hùng = đầu gấu
+VAI: Linh = bạn nữ
+VAI: Bố = bố
+VAI: Cướp = tên cướp, giọng Thanh Bình
+
+PHẦN: Mười tám giây đứng yên
+CẢNH: lớp học, sáng | Bi, Hùng
+[Bi: ngồi]
+KỂ: Tôi tên Bi. Cả trường gọi tôi là *thằng yếu ớt nhất khối*.
+KỂ: Cho đến sáng hôm đó, khi thằng Hùng đầu gấu ném cục tẩy thẳng vào đầu tôi.
+[Hùng: ném đồ]
+Hùng (cười): Tránh ra xem nào, đồ rùa bò!
+KỂ: Tôi giật mình, hít một hơi thật sâu để hét lên. Và rồi *cả thế giới tắt tiếng*.
+CẬN: cục tẩy
+KỂ: Cục tẩy lơ lửng cách mũi tôi đúng một phân. Cả lớp hóa *trắng đen*.
+NGHĨ (Bi): Chuyện gì thế này? Mọi người đóng băng hết rồi à?
+KỂ: Tôi vừa thở hắt ra một cái, cục tẩy lập tức bay sượt qua tai.
+NGHĨ (Bi): Khoan đã. Mỗi khi mình *nín thở*, thời gian sẽ dừng lại!
+
+CẢNH: phòng ngủ, tối | Bi
+[Bi: ngồi]
+KỂ: Tôi có siêu năng lực. Nhưng có một vấn đề rất lớn.
+KỂ: Thể lực tôi quá tệ. Tôi chỉ nín thở được đúng *mười tám giây*.
+NGHĨ (Bi): Mười tám giây thì làm được gì? Phải luyện phổi thôi!
+KỂ: Suốt một tháng trời, tôi tập bơi, thổi bóng bay, ngâm mặt vào chậu nước.
+MỐC:
+
+* Tuần thứ nhất = nín thở được ba mươi giây
+* Tuần thứ hai = nín thở được hai phút
+* Tuần thứ tư = nín thở được ba phút ba mươi giây
+KỂ: Ba phút rưỡi trong thế giới đứng yên. Giờ thì *tôi là vị thần*.
+
+PHẦN: Vị thần của trường học
+CẢNH: lớp học, sáng | Bi
+[Bi: đi lại]
+KỂ: Hôm thi cuối kỳ, tôi hít một hơi sâu, đứng dậy đi dạo một vòng xem bài lớp trưởng.
+KỂ: Quay về chỗ ngồi, thở phào. Kết quả: *mười điểm tuyệt đối*.
+
+CẢNH: căng tin, trưa | Bi, Hùng
+[Hùng: đi tới]
+Hùng (cười): Đi đứng kiểu gì đấy? Muốn ăn đòn à?
+KỂ: Nó định ngáng chân tôi. Tôi lập tức *nín thở*.
+CẬN: dây giày
+KỂ: Tôi thản nhiên đổi khay canh sang tay nó, buộc hai dây giày của nó vào nhau, rồi lùi lại thở ra.
+[Hùng: ngã]
+Hùng (giận): Á! Cái quái gì thế này?!
+KỂ: Cả căng tin cười ồ lên. Cảm giác trả đũa thật sự *rất đã*.
+
+CẢNH: sân trường, chiều | Bi, Linh
+[Linh: đi bộ]
+KỂ: Đỉnh cao là chiều hôm ấy. Một chậu hoa rơi từ tầng ba thẳng xuống đầu Linh, người tôi thích.
+KỂ: Tôi nín thở, chạy hết tốc lực, bế Linh sang một bên rồi giả vờ như mình có phản xạ siêu nhân.
+Linh (ngạc nhiên): Cậu nhanh quá! Cảm ơn cậu nhiều lắm, Bi!
+Bi (cười): Có gì đâu, chuyện nhỏ ấy mà.
+KỂ: Tôi cứ nghĩ không ai chạm vào mình được nữa. Cho đến *chủ nhật tuần đó*.
+
+PHẦN: Kẻ lạ trong thế giới tĩnh lặng
+CẢNH: trung tâm thương mại, chiều | Bi, Linh, Cướp
+[Cướp: đi vào]
+KỂ: Tôi đang đi cùng Linh thì một băng cướp đeo mặt nạ xông vào.
+Cướp (giận): Nằm hết xuống! Ai cử động tao bắn!
+KỂ: Một tên chĩa thẳng súng vào Linh. Tôi lập tức hít một hơi thật sâu, *nín thở*.
+KỂ: Cả tòa nhà đóng băng. Khói từ nòng súng đứng yên giữa không trung.
+[Bi: chạy tới]
+KỂ: Tôi lao tới định giật khẩu súng. Nhưng ngay khi tay tôi vừa chạm vào nòng súng...
+CẬN: mặt nạ
+KỂ: Một tên cướp áo đen ở góc phòng *từ từ quay đầu lại*.
+NGHĨ (Bi): Không thể nào! Sao hắn cử động được?!
+[Cướp: cười]
+KỂ: Hắn tháo mặt nạ, giơ ngón tay lên miệng ra hiệu im lặng. Hắn *cũng đang nín thở*.
+[Cướp: lao tới]
+KỂ: Một trận đánh nhau không tiếng động nổ ra giữa thế giới trắng đen.
+KỂ: Hắn có võ, tôi thì không. Phổi tôi bắt đầu *cháy rát*.
+NGHĨ (Bi): Ba phút mười giây rồi. Không chịu nổi nữa!
+KỂ: Tôi buộc phải thở ra để không ngất. Thời gian chạy lại.
+Cướp (cười, chốt): Nhóc con, hết hơi rồi à?
+[Cướp: bóp cò]
+
+PHẦN: Bí mật của người bố cầm chổi
+CẢNH: trung tâm thương mại, chiều | Bi, Cướp, Bố
+KỂ: Viên đạn vừa bay khỏi nòng hướng thẳng vào tôi. Thì đột nhiên... *thời gian lại đóng băng*.
+NGHĨ (Bi): Khoan đã! Mình đang thở hổn hển cơ mà. Ai vừa dừng thời gian?!
+[Bố: đi vào]
+KỂ: Từ sau quầy thu ngân, một người đàn ông mặc tạp dề cũ, tay cầm cây chổi lau nhà bước ra.
+KỂ: Ông ung dung dùng tay *gạt viên đạn* sang một bên, rồi tung một cú đấm hạ gục tên cướp.
+CẬN: cây chổi
+KỂ: Người đàn ông quay lại, mỉm cười hiền hậu rồi thở phào. Thời gian chạy lại, tên cướp ngã lăn bất tỉnh.
+Bi (ngạc nhiên): Bố?! Sao bố lại ở đây?!
+Bố (bình thường): Bố làm bảo vệ kiêm tạp vụ ở đây mà. Con quên rồi à?
+Bi (ngạc nhiên): Nhưng... bố cũng có năng lực dừng thời gian á?!
+Bố (cười): Con tưởng năng lực đó tự nhiên rơi xuống đầu con à? *Di truyền* đấy con trai.
+NGHĨ (Bi): Hóa ra ông bố lù đù suốt ngày lau nhà của mình lại là cao thủ!
+Bố (cười): Mà tiện thể, lần chậu hoa rơi ở trường, con chạy chậm quá sắp hết hơi, bố phải lén đẩy lệch chậu hoa đấy.
+Bi (ngạc nhiên): Thế còn bài thi mười điểm của con?
+Bố (cười, chốt): Con chép nhầm mã đề. Bố phải nín thở vào sửa lại cho con khỏi bị không điểm.
+KỂ: Tôi chưa kịp hoàn hồn thì tên cướp dưới sàn cười khẩy, bấm một cái nút đỏ trên tay.
+CẬN: đồng hồ bom
+KỂ: Dưới sàn phát ra tiếng bíp dồn dập. Một quả bom hẹn giờ. Chỉ còn *ba giây*.
+
+PHẦN: Phổi rỗng và cú lội ngược dòng
+CẢNH: trung tâm thương mại, chiều | Bi, Bố
+[Bi: chạy tới]
+KỂ: Hai bố con lập tức hít hơi dừng thời gian. Nhưng quả bom bị khóa trong hộp kính chống đạn.
+Bố (lo): Chân bố bị trật lúc đánh nhau rồi. Con chạy đi, nhanh lên!
+Bi (khóc): Không! Con không bỏ bố lại đâu!
+KỂ: Cả hai cùng hết hơi. Đồng hồ nhảy về *một giây*.
+KỂ: Quả bom phát nổ một tia sáng chói lòa.
+[Bi: hét lên]
+KỂ: Trong cơn tuyệt vọng, tôi không hít vào nữa. Tôi *thở hắt toàn bộ không khí trong phổi ra ngoài* đến cạn kiệt.
+NGHĨ (Bi): Làm ơn! Dừng lại đi!
+CẬN: tia lửa
+KỂ: Kỳ tích xảy ra. Tia lửa từ vụ nổ đột nhiên *chạy ngược lại vào trong quả bom*.
+KỂ: Khói thu về. Đồng hồ nhảy ngược: một giây, năm giây, mười lăm giây, một phút!
+NGHĨ (Bi): Hít đầy phổi là dừng thời gian. Còn *thở cạn phổi* là tua ngược thời gian!
+KỂ: Phổi rỗng đau như bị xé, tôi chỉ chịu được hai mươi giây. Nhưng thế là quá đủ.
+KỂ: Tôi tua ngược về đúng lúc băng cướp vừa bước qua cửa.
+
+CẢNH: trung tâm thương mại, chiều | Bi, Bố, Linh, Cướp
+KỂ: Thời gian chạy lại bình thường. Tôi và bố nhìn nhau gật đầu.
+Bi (cười): Sẵn sàng chưa bố?
+Bố (cười): Lên thôi con trai.
+KỂ: Hai bố con cùng hít một hơi thật sâu. Khi thời gian chạy lại, cả băng cướp đã bị trói gọn thành một đống.
+[Linh: chạy tới]
+Linh (cười): Bi ơi, cậu đỉnh quá!
+KỂ: Mọi người vỗ tay rần rần. Bố tôi lặng lẽ cầm cây chổi đi ra ngoài.
+Bố (cười, chốt): Tối nay về nhà, bố sẽ huấn luyện con thật sự.
+KỂ: Hóa ra tôi không phải người duy nhất có siêu năng lực. Và cuộc đời tôi mới chỉ *bắt đầu*.
+
+KẾT: Đừng bao giờ đánh giá thấp | người im lặng bên cạnh bạn. | Nếu có năng lực tua ngược thời gian 20 giây, bạn sẽ sửa lại khoảnh khắc nào?
+
+CHỮ BÌA: Nín thở = Dừng thời gian | Bí mật của người bố
+
+BÀI FACEBOOK:
+Sẽ ra sao nếu bạn có thể ngưng đọng thời gian... nhưng chỉ khi nín thở?
+
+Tôi cứ tưởng mình là vị thần duy nhất của trường học. Chép bài, trả đũa đầu gấu, ghi điểm với crush. Cho đến ngày gặp một tên cướp cũng cử động được trong thế giới đứng yên.
+
+Và cú sốc lớn nhất lại đến từ ông bố suốt ngày cầm chổi lau nhà của tôi...
+
+Nếu có năng lực tua ngược thời gian 20 giây, bạn sẽ sửa lại khoảnh khắc nào?
+
+#hoathinh #sieuNangLuc #dungthoigian #plottwist #truyenngan
+
+BÀI TIKTOK:
+Tưởng chỉ mình có năng lực nín thở dừng thời gian, ai ngờ gặp ngay tên cướp và bí mật của bố... #hoathinh #sieunangluc #plottwist #dungthoigian
+
+BÀI YOUTUBE:
+TIÊU ĐỀ: Sẽ ra sao nếu BẠN có thể NGƯNG ĐỌNG THỜI GIAN... nhưng chỉ khi NÍN THỞ?
+
+Từ cậu học sinh yếu ớt chỉ nín thở được 18 giây đến cuộc đối đầu sinh tử trong thế giới đứng yên. Ba cú twist liên hoàn về năng lực thực sự của việc nín thở và danh tính thật của người bố.
+
+Câu chuyện hoàn toàn hư cấu mang tính giải trí.
+
+#hoathinh #sieunangluc #dungthoigian #serasao #plottwist
+
+BÌNH LUẬN GHIM: Bạn có thể nín thở tối đa bao nhiêu giây? Thử ngay rồi bình luận bên dưới nhé!
+
+NGUỒN: Kịch bản hư cấu giải trí. Không khuyến khích nín thở quá sức ngoài đời thực.

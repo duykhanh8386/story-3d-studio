@@ -1,0 +1,1278 @@
+{
+ "languages": [
+  {
+   "id": "vi",
+   "name": "Tiếng Việt",
+   "badge": "🇻🇳 Tiếng Việt",
+   "xmlLang": "vi-VN",
+   "sampleText": "Xin chào các bạn, chào mừng đến với xưởng tạo video tự động đa ngôn ngữ."
+  },
+  {
+   "id": "en",
+   "name": "Tiếng Anh (English)",
+   "badge": "🇺🇸 English",
+   "xmlLang": "en-US",
+   "sampleText": "Welcome back! Today's special story is about to begin."
+  },
+  {
+   "id": "ko",
+   "name": "Tiếng Hàn (한국어)",
+   "badge": "🇰🇷 한국어",
+   "xmlLang": "ko-KR",
+   "sampleText": "여러분 안녕하세요! 오늘의 특별한 이야기를 시작합니다."
+  },
+  {
+   "id": "ja",
+   "name": "Tiếng Nhật (日本語)",
+   "badge": "🇯🇵 日本語",
+   "xmlLang": "ja-JP",
+   "sampleText": "みなさんこんにちは！本日の特別なストーリーをお届けします。"
+  },
+  {
+   "id": "zh",
+   "name": "Tiếng Trung (中文)",
+   "badge": "🇨🇳 中文",
+   "xmlLang": "zh-CN",
+   "sampleText": "大家好，欢迎收看今天的精彩故事。"
+  }
+ ],
+ "presets": [
+  {
+   "id": "auto_11labs:en",
+   "language": "en",
+   "name": "🇺🇸 ElevenLabs Tiếng Anh · Tự phân giọng Nam/Nữ (Adam + Đa vai)"
+  },
+  {
+   "id": "auto_11labs:ko",
+   "language": "ko",
+   "name": "🇰🇷 ElevenLabs Tiếng Hàn · Tự phân giọng Nam/Nữ (Chang wook + Đa vai)"
+  },
+  {
+   "id": "auto_11labs:ja",
+   "language": "ja",
+   "name": "🇯🇵 ElevenLabs Tiếng Nhật · Tự phân giọng Nam/Nữ (Otani + Đa vai)"
+  },
+  {
+   "id": "auto_11labs:vi",
+   "language": "vi",
+   "name": "🇻🇳 CapCut/ElevenLabs Tiếng Việt · Tự phân giọng Nam/Nữ (Nhanh)"
+  },
+  {
+   "id": "auto_11labs:zh",
+   "language": "zh",
+   "name": "🇨🇳 ElevenLabs Tiếng Trung · Tự phân giọng Nam/Nữ"
+  }
+ ],
+ "voices": [
+  {
+   "id": "elevenlabs:adam:pNInz6obpgDQGcFmaJgB",
+   "name": "Adam · Kể chuyện Mỹ chuẩn (ElevenLabs EN - Khuyên dùng)",
+   "providerVoiceId": "pNInz6obpgDQGcFmaJgB",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "en",
+   "gender": "male",
+   "recommended": true
+  },
+  {
+   "id": "elevenlabs:adam:IRHApOXLvnW57QJPQH2P",
+   "name": "Adam · American (ElevenLabs EN)",
+   "providerVoiceId": "IRHApOXLvnW57QJPQH2P",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "en",
+   "gender": "male",
+   "recommended": true
+  },
+  {
+   "id": "elevenlabs:adam:auq43ws1oslv0tO4BDa7",
+   "name": "Adam Stone · British (ElevenLabs EN)",
+   "providerVoiceId": "auq43ws1oslv0tO4BDa7",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "en",
+   "gender": "male",
+   "recommended": true
+  },
+  {
+   "id": "elevenlabs:en:UgBBYS2sOqTuMpoF3BR0",
+   "name": "Mark · American (ElevenLabs EN)",
+   "providerVoiceId": "UgBBYS2sOqTuMpoF3BR0",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "en",
+   "gender": "male",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:en:NOpBlnGInO9m6vDvFkFC",
+   "name": "Grandpa Spuds Oxley · American (ElevenLabs EN)",
+   "providerVoiceId": "NOpBlnGInO9m6vDvFkFC",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "en",
+   "gender": "male",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:en:EkK5I93UQWFDigLMpZcX",
+   "name": "JM · American (ElevenLabs EN)",
+   "providerVoiceId": "EkK5I93UQWFDigLMpZcX",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "en",
+   "gender": "male",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:en:uju3wxzG5OhpWcoi3SMy",
+   "name": "Michael C. Vincent · American (ElevenLabs EN)",
+   "providerVoiceId": "uju3wxzG5OhpWcoi3SMy",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "en",
+   "gender": "male",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:en:ZthjuvLPty3kTMaNKVKb",
+   "name": "Jackson · American (ElevenLabs EN)",
+   "providerVoiceId": "ZthjuvLPty3kTMaNKVKb",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "en",
+   "gender": "male",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:en:G17SuINrv2H9FC6nvetn",
+   "name": "Christopher · British (ElevenLabs EN)",
+   "providerVoiceId": "G17SuINrv2H9FC6nvetn",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "en",
+   "gender": "male",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:en:wBXNqKUATyqu0RtYt25i",
+   "name": "Adam · American (ElevenLabs EN)",
+   "providerVoiceId": "wBXNqKUATyqu0RtYt25i",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "en",
+   "gender": "male",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:en:56AoDkrOh6qfVPDXZ7Pt",
+   "name": "Cassidy · American (ElevenLabs EN)",
+   "providerVoiceId": "56AoDkrOh6qfVPDXZ7Pt",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "en",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:en:Z3R5wn05IrDiVCyEkUrK",
+   "name": "Arabella · American (ElevenLabs EN)",
+   "providerVoiceId": "Z3R5wn05IrDiVCyEkUrK",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "en",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:en:lxYfHSkYm1EzQzGhdbfc",
+   "name": "Jessica Anne Bogart ... · American (ElevenLabs EN)",
+   "providerVoiceId": "lxYfHSkYm1EzQzGhdbfc",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "en",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:en:alFofuDn3cOwyoz1i44T",
+   "name": "Dallin · American (ElevenLabs EN)",
+   "providerVoiceId": "alFofuDn3cOwyoz1i44T",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "en",
+   "gender": "male",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:en:MFZUKuGQUsGJPQjTS4wC",
+   "name": "Jon · American (ElevenLabs EN)",
+   "providerVoiceId": "MFZUKuGQUsGJPQjTS4wC",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "en",
+   "gender": "male",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:en:ZF6FPAbjXT4488VcRRnw",
+   "name": "Amelia · British (ElevenLabs EN)",
+   "providerVoiceId": "ZF6FPAbjXT4488VcRRnw",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "en",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:en:RILOU7YmBhvwJGDGjNmP",
+   "name": "Jeanette · British (ElevenLabs EN)",
+   "providerVoiceId": "RILOU7YmBhvwJGDGjNmP",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "en",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:en:aMSt68OGf4xUZAnLpTU8",
+   "name": "Juniper · American (ElevenLabs EN)",
+   "providerVoiceId": "aMSt68OGf4xUZAnLpTU8",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "en",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:en:yj30vwTGJxSHezdAGsv9",
+   "name": "Jessa · American (ElevenLabs EN)",
+   "providerVoiceId": "yj30vwTGJxSHezdAGsv9",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "en",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:en:flHkNRp1BlvT73UL6gyz",
+   "name": "Jessica Anne Bogart ... · American (ElevenLabs EN)",
+   "providerVoiceId": "flHkNRp1BlvT73UL6gyz",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "en",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:en:KoVIHoyLDrQyd4pGalbs",
+   "name": "Autumn Veil:  Warm. ... · American (ElevenLabs EN)",
+   "providerVoiceId": "KoVIHoyLDrQyd4pGalbs",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "en",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:en:pjcYQlDFKMbcOUp6F5GD",
+   "name": "Brittney · American (ElevenLabs EN)",
+   "providerVoiceId": "pjcYQlDFKMbcOUp6F5GD",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "en",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ko:ZJCNdZEjYwkOElxugmW2",
+   "name": "Chang wook · Standard · Kể chuyện Hàn chuẩn (ElevenLabs Hàn - Khuyên dùng)",
+   "providerVoiceId": "ZJCNdZEjYwkOElxugmW2",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ko",
+   "gender": "male",
+   "recommended": true
+  },
+  {
+   "id": "elevenlabs:ko:v1jVu1Ky28piIPEJqRrm",
+   "name": "KKC RADIO · Standard · Bản tin Radio (ElevenLabs Hàn - Khuyên dùng)",
+   "providerVoiceId": "v1jVu1Ky28piIPEJqRrm",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ko",
+   "gender": "male",
+   "recommended": true
+  },
+  {
+   "id": "elevenlabs:ko:s07IwTCOrCDCaETjUVjx",
+   "name": "Hyun Bin · Seoul (ElevenLabs Hàn)",
+   "providerVoiceId": "s07IwTCOrCDCaETjUVjx",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ko",
+   "gender": "male",
+   "recommended": true
+  },
+  {
+   "id": "elevenlabs:ko:uyVNoMrnUku1dZyVEXwD",
+   "name": "Anna Kim · Seoul (ElevenLabs Hàn)",
+   "providerVoiceId": "uyVNoMrnUku1dZyVEXwD",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ko",
+   "gender": "female",
+   "recommended": true
+  },
+  {
+   "id": "elevenlabs:ko:jB1Cifc2UQbq1gR3wnb0",
+   "name": "Bin · Standard (ElevenLabs Hàn)",
+   "providerVoiceId": "jB1Cifc2UQbq1gR3wnb0",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ko",
+   "gender": "male",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ko:PDoCXqBQFGsvfO0hNkEs",
+   "name": "Chris · Seoul (ElevenLabs Hàn)",
+   "providerVoiceId": "PDoCXqBQFGsvfO0hNkEs",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ko",
+   "gender": "male",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ko:ksaI0TCD9BstzEzlxj4q",
+   "name": "Seulki · Seoul (ElevenLabs Hàn)",
+   "providerVoiceId": "ksaI0TCD9BstzEzlxj4q",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ko",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ko:WqVy7827vjE2r3jWvbnP",
+   "name": "Soo hyun · Standard (ElevenLabs Hàn)",
+   "providerVoiceId": "WqVy7827vjE2r3jWvbnP",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ko",
+   "gender": "male",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ko:m3gJBS8OofDJfycyA2Ip",
+   "name": "Taehyung · Standard (ElevenLabs Hàn)",
+   "providerVoiceId": "m3gJBS8OofDJfycyA2Ip",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ko",
+   "gender": "male",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ko:FQ3MuLxZh0jHcZmA5vW1",
+   "name": "Do Hyeon · Standard (ElevenLabs Hàn)",
+   "providerVoiceId": "FQ3MuLxZh0jHcZmA5vW1",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ko",
+   "gender": "male",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ko:1W00IGEmNmwmsDeYy7ag",
+   "name": "KKC · Seoul (ElevenLabs Hàn)",
+   "providerVoiceId": "1W00IGEmNmwmsDeYy7ag",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ko",
+   "gender": "male",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ko:8MwPLtBplylvbrksiBOC",
+   "name": "Chungman · Seoul (ElevenLabs Hàn)",
+   "providerVoiceId": "8MwPLtBplylvbrksiBOC",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ko",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ko:z6Kj0hecH20CdetSElRT",
+   "name": "Jennie · Standard (ElevenLabs Hàn)",
+   "providerVoiceId": "z6Kj0hecH20CdetSElRT",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ko",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ko:ETPP7D0aZVdEj12Aa7ho",
+   "name": "Selly Han · Standard (ElevenLabs Hàn)",
+   "providerVoiceId": "ETPP7D0aZVdEj12Aa7ho",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ko",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ko:4JJwo477JUAx3HV0T7n7",
+   "name": "Yohan Koo · Seoul (ElevenLabs Hàn)",
+   "providerVoiceId": "4JJwo477JUAx3HV0T7n7",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ko",
+   "gender": "male",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ko:8jHHF8rMqMlg8if2mOUe",
+   "name": "Han · Standard (ElevenLabs Hàn)",
+   "providerVoiceId": "8jHHF8rMqMlg8if2mOUe",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ko",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ko:AW5wrnG1jVizOYY7R1Oo",
+   "name": "JiYoung · Seoul (ElevenLabs Hàn)",
+   "providerVoiceId": "AW5wrnG1jVizOYY7R1Oo",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ko",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ko:KlstlYt9VVf3zgie2Oht",
+   "name": "Sola · Seoul (ElevenLabs Hàn)",
+   "providerVoiceId": "KlstlYt9VVf3zgie2Oht",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ko",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ko:4p0HBzAAGyju0nYfNntV",
+   "name": "Sunny · Standard (ElevenLabs Hàn)",
+   "providerVoiceId": "4p0HBzAAGyju0nYfNntV",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ko",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ko:sf8Bpb1IU97NI9BHSMRf",
+   "name": "Rosa Oh · Seoul (ElevenLabs Hàn)",
+   "providerVoiceId": "sf8Bpb1IU97NI9BHSMRf",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ko",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ko:pNInz6obpgDQGcFmaJgB",
+   "name": "Adam Multilingual · Tiếng Hàn (ElevenLabs)",
+   "providerVoiceId": "pNInz6obpgDQGcFmaJgB",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ko",
+   "gender": "male",
+   "recommended": false
+  },
+  {
+   "id": "capcut:ko:kr_004",
+   "name": "Korean Male (CapCut Hàn)",
+   "providerVoiceId": "kr_004",
+   "resourceId": "7114563481315054082",
+   "platform": "sami",
+   "language": "ko",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:ko:BV546_streaming",
+   "name": "Cute Woman (Korean) (CapCut Hàn)",
+   "providerVoiceId": "BV546_streaming",
+   "resourceId": "7074796070328340994",
+   "platform": "sami",
+   "language": "ko",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:ko:BV545_streaming",
+   "name": "Lively Man (Korean) (CapCut Hàn)",
+   "providerVoiceId": "BV545_streaming",
+   "resourceId": "7074798164355584513",
+   "platform": "sami",
+   "language": "ko",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:ko:BV066_streaming",
+   "name": "Young Korean Man (CapCut Hàn)",
+   "providerVoiceId": "BV066_streaming",
+   "resourceId": "6998450433492521474",
+   "platform": "sami",
+   "language": "ko",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:ko:BV059_streaming",
+   "name": "Young Korean Woman (CapCut Hàn)",
+   "providerVoiceId": "BV059_streaming",
+   "resourceId": "6938347657224000002",
+   "platform": "sami",
+   "language": "ko",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ja:3JDquces8E8bkmvbh6Bc",
+   "name": "Otani · Standard · Kể chuyện Nhật chuẩn (ElevenLabs Nhật - Khuyên dùng)",
+   "providerVoiceId": "3JDquces8E8bkmvbh6Bc",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ja",
+   "gender": "male",
+   "recommended": true
+  },
+  {
+   "id": "elevenlabs:ja:Mv8AjrYZCBkdsmDHNwcB",
+   "name": "Ishibashi · Kanto (ElevenLabs Nhật)",
+   "providerVoiceId": "Mv8AjrYZCBkdsmDHNwcB",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ja",
+   "gender": "male",
+   "recommended": true
+  },
+  {
+   "id": "elevenlabs:ja:B8gJV1IhpuegLxdpXFOE",
+   "name": "Kuon · Standard (ElevenLabs Nhật)",
+   "providerVoiceId": "B8gJV1IhpuegLxdpXFOE",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ja",
+   "gender": "female",
+   "recommended": true
+  },
+  {
+   "id": "elevenlabs:ja:wcs09USXSN5Bl7FXohVZ",
+   "name": "Satomi · Kyushu (ElevenLabs Nhật)",
+   "providerVoiceId": "wcs09USXSN5Bl7FXohVZ",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ja",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ja:j210dv0vWm7fCknyQpbA",
+   "name": "Hinata · Standard (ElevenLabs Nhật)",
+   "providerVoiceId": "j210dv0vWm7fCknyQpbA",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ja",
+   "gender": "male",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ja:fUjY9K2nAIwlALOwSiwc",
+   "name": "Yui · Standard (ElevenLabs Nhật)",
+   "providerVoiceId": "fUjY9K2nAIwlALOwSiwc",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ja",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ja:WQz3clzUdMqvBf0jswZQ",
+   "name": "Shizuka · Standard (ElevenLabs Nhật)",
+   "providerVoiceId": "WQz3clzUdMqvBf0jswZQ",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ja",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ja:lhTvHflPVOqgSWyuWQry",
+   "name": "Hina · Standard (ElevenLabs Nhật)",
+   "providerVoiceId": "lhTvHflPVOqgSWyuWQry",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ja",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ja:GxxMAMfQkDlnqjpzjLHH",
+   "name": "Kozy · Standard (ElevenLabs Nhật)",
+   "providerVoiceId": "GxxMAMfQkDlnqjpzjLHH",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ja",
+   "gender": "male",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ja:b34JylakFZPlGS0BnwyY",
+   "name": "Kenzo · Standard (ElevenLabs Nhật)",
+   "providerVoiceId": "b34JylakFZPlGS0BnwyY",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ja",
+   "gender": "male",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ja:gARvXPexe5VF3cKZBian",
+   "name": "Mitsuki · Standard (ElevenLabs Nhật)",
+   "providerVoiceId": "gARvXPexe5VF3cKZBian",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ja",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ja:8kgj5469z1URcH4MB2G4",
+   "name": "Sakuya · Standard (ElevenLabs Nhật)",
+   "providerVoiceId": "8kgj5469z1URcH4MB2G4",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ja",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ja:8EkOjt4xTPGMclNlh1pk",
+   "name": "もりおき(morioki... · Standard (ElevenLabs Nhật)",
+   "providerVoiceId": "8EkOjt4xTPGMclNlh1pk",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ja",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ja:JTlYtJrcTzPC71hMLOxo",
+   "name": "Yuki · Standard (ElevenLabs Nhật)",
+   "providerVoiceId": "JTlYtJrcTzPC71hMLOxo",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ja",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ja:sRYzP8TwEiiqAWebdYPJ",
+   "name": "Hatake Kohei · Standard (ElevenLabs Nhật)",
+   "providerVoiceId": "sRYzP8TwEiiqAWebdYPJ",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ja",
+   "gender": "male",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ja:0ptCJp0xgdabdcpVtCB5",
+   "name": "Yoko Honda · Standard (ElevenLabs Nhật)",
+   "providerVoiceId": "0ptCJp0xgdabdcpVtCB5",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ja",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ja:LIisRj2veIKEBdr6KZ5y",
+   "name": "Hadou · Standard (ElevenLabs Nhật)",
+   "providerVoiceId": "LIisRj2veIKEBdr6KZ5y",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ja",
+   "gender": "male",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ja:DOL4zlUH4vnnX1hByxsw",
+   "name": "Akira · Kanto (ElevenLabs Nhật)",
+   "providerVoiceId": "DOL4zlUH4vnnX1hByxsw",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ja",
+   "gender": "male",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ja:A4AyGcPAjb1pHgflyZZp",
+   "name": "Ritsuto · Standard (ElevenLabs Nhật)",
+   "providerVoiceId": "A4AyGcPAjb1pHgflyZZp",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ja",
+   "gender": "male",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ja:hV5AJXCCNGT56GPYPLiG",
+   "name": "Takumi · Kanto (ElevenLabs Nhật)",
+   "providerVoiceId": "hV5AJXCCNGT56GPYPLiG",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ja",
+   "gender": "male",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:ja:pNInz6obpgDQGcFmaJgB",
+   "name": "Adam Multilingual · Tiếng Nhật (ElevenLabs)",
+   "providerVoiceId": "pNInz6obpgDQGcFmaJgB",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "ja",
+   "gender": "male",
+   "recommended": false
+  },
+  {
+   "id": "capcut:ja:ICL_ja_female_zhiyu",
+   "name": "Lovely Idol (CapCut Nhật)",
+   "providerVoiceId": "ICL_ja_female_zhiyu",
+   "resourceId": "7579078759446285584",
+   "platform": "sami",
+   "language": "ja",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:ja:ICL_ja_male_xinggan",
+   "name": "Xinggan (CapCut Nhật)",
+   "providerVoiceId": "ICL_ja_male_xinggan",
+   "resourceId": "7522965008020540688",
+   "platform": "sami",
+   "language": "ja",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:ja:ICL_ja_male_rap",
+   "name": "Rap (CapCut Nhật)",
+   "providerVoiceId": "ICL_ja_male_rap",
+   "resourceId": "7573959040657591553",
+   "platform": "sami",
+   "language": "ja",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:ja:ICL_jp_male_wutiaowu",
+   "name": "クールな青年 (CapCut Nhật)",
+   "providerVoiceId": "ICL_jp_male_wutiaowu",
+   "resourceId": "7527837025815334161",
+   "platform": "sami",
+   "language": "ja",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:ja:ICL_jp_female_hatunemiku",
+   "name": "Hatunemiku (CapCut Nhật)",
+   "providerVoiceId": "ICL_jp_female_hatunemiku",
+   "resourceId": "749455601346334",
+   "platform": "sami",
+   "language": "ja",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:ja:ICL_ja_male_paoxiao",
+   "name": "Ơaoxiao (CapCut Nhật)",
+   "providerVoiceId": "ICL_ja_male_paoxiao",
+   "resourceId": "7584702432115019009",
+   "platform": "sami",
+   "language": "ja",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:ja:ICL_jp_female_tanhua",
+   "name": "Tanhua (CapCut Nhật)",
+   "providerVoiceId": "ICL_jp_female_tanhua",
+   "resourceId": "7522976550736760065",
+   "platform": "sami",
+   "language": "ja",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:ja:ICL_ja_male_bobao2",
+   "name": "穏やかな声優 (CapCut Nhật)",
+   "providerVoiceId": "ICL_ja_male_bobao2",
+   "resourceId": "7579090923636755729",
+   "platform": "sami",
+   "language": "ja",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:vi:BV075_streaming",
+   "name": "Thanh Niên Tự Tin · Nam chuẩn (Tiếng Việt - Khuyên dùng)",
+   "providerVoiceId": "BV075_streaming",
+   "resourceId": "7102355803792740865",
+   "platform": "sami",
+   "language": "vi",
+   "gender": "male",
+   "recommended": true
+  },
+  {
+   "id": "capcut:vi:BV074_streaming",
+   "name": "Cô Gái Hoạt Ngôn · Nữ chuẩn (Tiếng Việt - Khuyên dùng)",
+   "providerVoiceId": "BV074_streaming",
+   "resourceId": "7102355709945188865",
+   "platform": "sami",
+   "language": "vi",
+   "gender": "female",
+   "recommended": true
+  },
+  {
+   "id": "capcut:vi:BV421_vivn_streaming",
+   "name": "Nhỏ Ngọt Ngào (CapCut Tiếng Việt)",
+   "providerVoiceId": "BV421_vivn_streaming",
+   "resourceId": "7252594014782755330",
+   "platform": "sami",
+   "language": "vi",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:vi:multi_female_richgirl_uranus_bigtts",
+   "name": "Review Phim new (CapCut Tiếng Việt)",
+   "providerVoiceId": "multi_female_richgirl_uranus_bigtts",
+   "resourceId": "7637460351541447956",
+   "platform": "sami",
+   "language": "vi",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:vi:vi_female_huong",
+   "name": "Giọng Nữ Phổ Thông (CapCut Tiếng Việt)",
+   "providerVoiceId": "vi_female_huong",
+   "resourceId": "7264854897953083905",
+   "platform": "sami",
+   "language": "vi",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "capcut:vi:BV074_streaming_dsp",
+   "name": "Giọng Bé (CapCut Tiếng Việt)",
+   "providerVoiceId": "BV074_streaming_dsp",
+   "resourceId": "7550087831092251920",
+   "platform": "sami",
+   "language": "vi",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:vi:BV075_streaming_vibrato_dsp",
+   "name": "Việt Méo (CapCut Tiếng Việt)",
+   "providerVoiceId": "BV075_streaming_vibrato_dsp",
+   "resourceId": "7569450639810465040",
+   "platform": "sami",
+   "language": "vi",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:vi:BV562_streaming",
+   "name": "Mai (CapCut Tiếng Việt)",
+   "providerVoiceId": "BV562_streaming",
+   "resourceId": "7483736254694035984",
+   "platform": "sami",
+   "language": "vi",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "capcut:vi:multi_female_yangguangnv_uranus_bigtts",
+   "name": "Ban Mai (CapCut Tiếng Việt)",
+   "providerVoiceId": "multi_female_yangguangnv_uranus_bigtts",
+   "resourceId": "7637456432522218773",
+   "platform": "sami",
+   "language": "vi",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "capcut:vi:multi_female_quanweinv_uranus_bigtts",
+   "name": "Bản Tin 1 (CapCut Tiếng Việt)",
+   "providerVoiceId": "multi_female_quanweinv_uranus_bigtts",
+   "resourceId": "7637458743197732117",
+   "platform": "sami",
+   "language": "vi",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:vi:multi_female_stokie_uranus_bigtts",
+   "name": "Review Phim 4 (CapCut Tiếng Việt)",
+   "providerVoiceId": "multi_female_stokie_uranus_bigtts",
+   "resourceId": "7637456729696996628",
+   "platform": "sami",
+   "language": "vi",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:vi:multi_female_sisi_uranus_bigtts",
+   "name": "Bản Tin nữ (CapCut Tiếng Việt)",
+   "providerVoiceId": "multi_female_sisi_uranus_bigtts",
+   "resourceId": "7637455857285860629",
+   "platform": "sami",
+   "language": "vi",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "capcut:vi:multi_female_daqi_uranus_bigtts",
+   "name": "Review Phim 3 (CapCut Tiếng Việt)",
+   "providerVoiceId": "multi_female_daqi_uranus_bigtts",
+   "resourceId": "7637451983389019409",
+   "platform": "sami",
+   "language": "vi",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:vi:multi_female_xyf04auto_uranus_bigtts",
+   "name": "Review Phim 2 (CapCut Tiếng Việt)",
+   "providerVoiceId": "multi_female_xyf04auto_uranus_bigtts",
+   "resourceId": "7637458743197732117",
+   "platform": "sami",
+   "language": "vi",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:vi:multi_female_kiwi_uranus_bigtts",
+   "name": "Sunny Idol (CapCut Tiếng Việt)",
+   "providerVoiceId": "multi_female_kiwi_uranus_bigtts",
+   "resourceId": "7637457995882089749",
+   "platform": "sami",
+   "language": "vi",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:vi:BV075_streaming_demon_dsp",
+   "name": "Kenny Đại Đế (CapCut Tiếng Việt)",
+   "providerVoiceId": "BV075_streaming_demon_dsp",
+   "resourceId": "7569442422665661712",
+   "platform": "sami",
+   "language": "vi",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:vi:multi_male_felipe_uranus_bigtts",
+   "name": "Felipe (nữ) (CapCut Tiếng Việt)",
+   "providerVoiceId": "multi_male_felipe_uranus_bigtts",
+   "resourceId": "7637456729696996628",
+   "platform": "sami",
+   "language": "vi",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "capcut:vi:multi_female_peiqi_uranus_bigtts",
+   "name": "Giọng Gái Mới Lớn (CapCut Tiếng Việt)",
+   "providerVoiceId": "multi_female_peiqi_uranus_bigtts",
+   "resourceId": "7637458789033151751",
+   "platform": "sami",
+   "language": "vi",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:vi:multi_female_xinwenjieshuo_uranus_bigtts",
+   "name": "Bản Tin 2 (CapCut Tiếng Việt)",
+   "providerVoiceId": "multi_female_xinwenjieshuo_uranus_bigtts",
+   "resourceId": "7637455039719640327",
+   "platform": "sami",
+   "language": "vi",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:vi:multi_female_tianmeijieshuo_uranus_bigtts",
+   "name": "Thuyết Minh Ngọt (CapCut Tiếng Việt)",
+   "providerVoiceId": "multi_female_tianmeijieshuo_uranus_bigtts",
+   "resourceId": "7637460417295469832",
+   "platform": "sami",
+   "language": "vi",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:vi:BV560_streaming",
+   "name": "Alex Đại Đế (CapCut Tiếng Việt)",
+   "providerVoiceId": "BV560_streaming",
+   "resourceId": "7483736167565758992",
+   "platform": "sami",
+   "language": "vi",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:vi:BV075_streaming_robot_dsp",
+   "name": "Robot VN (CapCut Tiếng Việt)",
+   "providerVoiceId": "BV075_streaming_robot_dsp",
+   "resourceId": "7538698409633516816",
+   "platform": "sami",
+   "language": "vi",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:vi:vi-VN-HoaiMyNeural",
+   "name": "Hoài My (CapCut Tiếng Việt)",
+   "providerVoiceId": "vi-VN-HoaiMyNeural",
+   "resourceId": "7371666434650280464",
+   "platform": "sami",
+   "language": "vi",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "capcut:vi:en-US-SteffanMultilingualNeural",
+   "name": "Minh Quân (CapCut Tiếng Việt)",
+   "providerVoiceId": "en-US-SteffanMultilingualNeural",
+   "resourceId": "7371666434650280464",
+   "platform": "sami",
+   "language": "vi",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:vi:pt-BR-MacerioMultilingualNeural",
+   "name": "Gia Bảo (CapCut Tiếng Việt)",
+   "providerVoiceId": "pt-BR-MacerioMultilingualNeural",
+   "resourceId": "7371666434650280464",
+   "platform": "sami",
+   "language": "vi",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:vi:fr-FR-LucienMultilingualNeural",
+   "name": "Hoàng Long (CapCut Tiếng Việt)",
+   "providerVoiceId": "fr-FR-LucienMultilingualNeural",
+   "resourceId": "7371666434650280464",
+   "platform": "sami",
+   "language": "vi",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:vi:ko-KR-HyunsuMultilingualNeural",
+   "name": "Tuấn Kiệt (CapCut Tiếng Việt)",
+   "providerVoiceId": "ko-KR-HyunsuMultilingualNeural",
+   "resourceId": "7371666434650280464",
+   "platform": "sami",
+   "language": "vi",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:vi:it-IT-MarcelloMultilingualNeural",
+   "name": "Đức Anh (CapCut Tiếng Việt)",
+   "providerVoiceId": "it-IT-MarcelloMultilingualNeural",
+   "resourceId": "7371666434650280464",
+   "platform": "sami",
+   "language": "vi",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:vi:it-IT-AlessioMultilingualNeural",
+   "name": "Bảo Nam (CapCut Tiếng Việt)",
+   "providerVoiceId": "it-IT-AlessioMultilingualNeural",
+   "resourceId": "7371666434650280464",
+   "platform": "sami",
+   "language": "vi",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:vi:de-DE-FlorianMultilingualNeural",
+   "name": "Trung Hiếu (CapCut Tiếng Việt)",
+   "providerVoiceId": "de-DE-FlorianMultilingualNeural",
+   "resourceId": "7371666434650280464",
+   "platform": "sami",
+   "language": "vi",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "capcut:vi:en-US-DerekMultilingualNeural",
+   "name": "Thành Đạt (CapCut Tiếng Việt)",
+   "providerVoiceId": "en-US-DerekMultilingualNeural",
+   "resourceId": "7371666434650280464",
+   "platform": "sami",
+   "language": "vi",
+   "gender": "unknown",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:vi:pNInz6obpgDQGcFmaJgB",
+   "name": "Adam Multilingual (ElevenLabs · Đọc đa ngữ)",
+   "providerVoiceId": "pNInz6obpgDQGcFmaJgB",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "vi",
+   "gender": "male",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:zh:hZTuv9Zqrq4yHYrEmF1r",
+   "name": "Adam Li · Singapore mandarin (ElevenLabs Trung)",
+   "providerVoiceId": "hZTuv9Zqrq4yHYrEmF1r",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "zh",
+   "gender": "male",
+   "recommended": true
+  },
+  {
+   "id": "elevenlabs:zh:DowyQ68vDpgFYdWVGjc3",
+   "name": "Jason Chen · Beijing mandarin (ElevenLabs Trung)",
+   "providerVoiceId": "DowyQ68vDpgFYdWVGjc3",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "zh",
+   "gender": "male",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:zh:fQj4gJSexpu8RDE2Ii5m",
+   "name": "Yu 小宇 (Chinese) ... · Taiwan mandarin (ElevenLabs Trung)",
+   "providerVoiceId": "fQj4gJSexpu8RDE2Ii5m",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "zh",
+   "gender": "male",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:zh:hkfHEbBvdQFNX4uWHqRF",
+   "name": "Stacy · Standard (ElevenLabs Trung)",
+   "providerVoiceId": "hkfHEbBvdQFNX4uWHqRF",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "zh",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:zh:pU9NaAwkoR3v0Mrg3uKz",
+   "name": "Haoran · Beijing mandarin (ElevenLabs Trung)",
+   "providerVoiceId": "pU9NaAwkoR3v0Mrg3uKz",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "zh",
+   "gender": "male",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:zh:9lHjugDhwqoxA5MhX0az",
+   "name": "Anna Su · Taiwan mandarin (ElevenLabs Trung)",
+   "providerVoiceId": "9lHjugDhwqoxA5MhX0az",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "zh",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:zh:WuLq5z7nEcrhppO0ZQJw",
+   "name": "Martin Li · Standard (ElevenLabs Trung)",
+   "providerVoiceId": "WuLq5z7nEcrhppO0ZQJw",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "zh",
+   "gender": "male",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:zh:4VZIsMPtgggwNg7OXbPY",
+   "name": "James Gao · Standard (ElevenLabs Trung)",
+   "providerVoiceId": "4VZIsMPtgggwNg7OXbPY",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "zh",
+   "gender": "male",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:zh:bhJUNIXWQQ94l8eI2VUf",
+   "name": "Amy · Beijing mandarin (ElevenLabs Trung)",
+   "providerVoiceId": "bhJUNIXWQQ94l8eI2VUf",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "zh",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:zh:ByhETIclHirOlWnWKhHc",
+   "name": "ShanShan · Beijing mandarin (ElevenLabs Trung)",
+   "providerVoiceId": "ByhETIclHirOlWnWKhHc",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "zh",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:zh:r6qgCCGI7RWKXCagm158",
+   "name": "Anna Su · Taiwan mandarin (ElevenLabs Trung)",
+   "providerVoiceId": "r6qgCCGI7RWKXCagm158",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "zh",
+   "gender": "female",
+   "recommended": false
+  },
+  {
+   "id": "elevenlabs:zh:JZLpE3AGwpKYZI2X65hN",
+   "name": "Mingyao Ye · Beijing mandarin (ElevenLabs Trung)",
+   "providerVoiceId": "JZLpE3AGwpKYZI2X65hN",
+   "resourceId": "7369525170723099153",
+   "platform": "11labs",
+   "language": "zh",
+   "gender": "female",
+   "recommended": false
+  }
+ ]
+}

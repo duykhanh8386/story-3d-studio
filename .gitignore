@@ -1,0 +1,9 @@
+/local_data/
+/build/
+/dist/
+/dist_release/
+*.spec
+__pycache__/
+*.pyc
+*.pyo
+/web/app_icon.ico
