@@ -51,18 +51,40 @@ def _pitch_shift_wav(src_wav: str, dst_wav: str, pitch_factor: float, ffmpeg: st
     return src_wav
 
 
-def _extract_lip_sync(y: np.ndarray, fps: int = 30) -> list[float]:
+def _extract_lip_sync(y: np.ndarray, fps: int = 30) -> list[list]:
+    """Return 30 Hz [rms, viseme_code] pairs for real audio-driven Roblox mouth shapes.
+    Viseme codes: 0=closed, 1=aa, 2=ee, 3=oh, 4=fv, 5=shout
+    """
     if len(y) == 0:
-        return [0.0]
+        return [[0.0, 0]]
     hop = max(1, SR // fps)
     n = len(y) // hop
     if n <= 0:
-        return [0.0]
+        return [[0.0, 0]]
     frames = y[: n * hop].reshape(n, hop)
     rms = np.sqrt(np.mean(frames * frames, axis=1))
     peak = float(np.percentile(rms, 95)) + 1e-6
     norm = np.clip(rms / peak, 0.0, 1.0)
-    return [round(float(v), 2) for v in norm]
+    # Zero-crossing rate distinguishes bright vowels/consonants (ee/fv) from open/round vowels (aa/oh)
+    zcr = np.mean(np.abs(np.diff(np.signbit(frames), axis=1)), axis=1)
+    out = []
+    for i in range(n):
+        a = float(norm[i])
+        z = float(zcr[i])
+        if a < 0.09:
+            v = 0  # closed
+        elif a > 0.78 and z < 0.14:
+            v = 5  # shout / wide open
+        elif z > 0.22:
+            v = 4  # fv / fricative
+        elif z > 0.13:
+            v = 2  # ee / bright vowel
+        elif a > 0.42:
+            v = 1  # aa / open vowel
+        else:
+            v = 3  # oh / rounded vowel
+        out.append([round(a, 2), v])
+    return out
 
 
 def _default_voice_for_speaker(speaker: str, preset: str, cast_map: dict[str, str]) -> tuple[str, float]:

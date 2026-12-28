@@ -13,14 +13,18 @@ function stripNorm(s) {
 
 export function normalizeLocation(raw) {
   const s = stripNorm(raw);
+  if (s.includes("hanh lang") || s.includes("tu do") || s.includes("locker") || s.includes("hallway")) return "hanh_lang";
   if (s.includes("lop hoc") || s.includes("phong hoc") || s.includes("truong hoc")) return "lop_hoc";
   if (s.includes("phong ngu") || s.includes("nha rieng") || s.includes("phong tro")) return "phong_ngu";
   if (s.includes("cang tin") || s.includes("nha an") || s.includes("quan an")) return "cang_tin";
-  if (s.includes("san truong") || s.includes("ngoai san") || s.includes("hanh lang")) return "san_truong";
+  if (s.includes("san truong") || s.includes("ngoai san")) return "san_truong";
   if (s.includes("trung tam") || s.includes("sieu thi") || s.includes("tttm") || s.includes("thuong mai") || s.includes("cua hang")) {
     return "trung_tam_thuong_mai";
   }
-  if (s.includes("duong") || s.includes("pho") || s.includes("hem")) return "duong_pho";
+  if (s.includes("ca phe") || s.includes("coffee") || s.includes("cafe") || s.includes("quan nuoc")) return "quan_ca_phe";
+  if (s.includes("cong vien") || s.includes("park")) return "cong_vien";
+  if (s.includes("phong khach") || s.includes("nha khach") || s.includes("trong nha")) return "phong_khach";
+  if (s.includes("duong") || s.includes("pho") || s.includes("hem") || s.includes("ngo")) return "duong_pho";
   if (s.includes("van phong") || s.includes("cong ty")) return "van_phong";
   return "lop_hoc";
 }
@@ -41,6 +45,7 @@ export function normalizePropKey(raw) {
   if (s.includes("mat na") || s.includes("mask")) return "mat_na";
   if (s.includes("cay choi") || s.includes("choi") || s.includes("broom") || s.includes("mop")) return "cay_choi";
   if (s.includes("dong ho bom") || s.includes("qua bom") || s.includes("bom")) return "dong_ho_bom";
+  if (s.includes("bong bay") || s.includes("balloon")) return "bong_bay";
   if (s.includes("tia lua") || s.includes("vu no") || s.includes("spark")) return "tia_lua";
   if (s.includes("chau hoa") || s.includes("chau cay")) return "chau_hoa";
   if (s.includes("sung") || s.includes("pistol")) return "sung";
@@ -64,6 +69,18 @@ export function normalizeEmotion(raw) {
 export function normalizeAction(raw) {
   const s = stripNorm(raw);
   if (!s) return "";
+  if (s.includes("tum co") || s.includes("ep vao tuong") || s.includes("grab")) return "grab_collar";
+  if (s.includes("bi ep") || s.includes("pinned")) return "pinned";
+  if (s.includes("chong nanh")) return "hands_on_hips";
+  if (s.includes("chi tay") || s.includes("point")) return "point";
+  if (s.includes("thoi bong")) return "blow_balloon";
+  if (s.includes("ngam mat")) return "dunk_face";
+  if (s.includes("tap boi") || s.includes("boi")) return "swim_practice";
+  if (s.includes("dien thoai") || s.includes("goi dien") || s.includes("nhan tin")) return "phone";
+  if (s.includes("doc sach") || s.includes("xem bai") || s.includes("doc")) return "read";
+  if (s.includes("quet") || s.includes("lau nha")) return "sweep";
+  if (s.includes("vo tay")) return "clap";
+  if (s.includes("be ") || s.includes("om ")) return "carry";
   if (s.includes("nem do") || s.includes("nem")) return "throw";
   if (s.includes("ngoi")) return "sit";
   if (s.includes("di lai") || s.includes("di dao")) return "walk_around";
@@ -549,10 +566,13 @@ function annotateBeats(parsed) {
       b.choreo = "eraser_pass";
       b.cameraHint = "action";
       b.sfx.push("whoosh");
-    } else if (low.includes("tap boi") || low.includes("thoi bong bay") || b.milestones) {
+    } else if (low.includes("tap boi") || low.includes("thoi bong bay") || low.includes("ngam mat")) {
+      b.choreo = "training_montage";
+      b.cameraHint = "medium";
+    } else if (b.milestones) {
       b.choreo = "training";
       b.cameraHint = "wide";
-      if (b.milestones) b.sfx.push("whoosh");
+      b.sfx.push("whoosh");
     } else if (low.includes("muoi tam giay")) {
       b.choreo = "hold_breath_weak";
       b.breathHud = "00:18 MAX";
@@ -660,7 +680,81 @@ function annotateBeats(parsed) {
     if (timeMode === "rewind") {
       b.breathHud = "⏪ TUA NGƯỢC 20s";
     }
+
+    // Generic semantic beat inference for ANY script (works with any character names & locations!)
+    inferGenericBeat(b, parsed);
   }
+}
+
+function inferGenericBeat(b, parsed) {
+  const low = stripNorm(b.text);
+  const cast = b.cast && b.cast.length ? b.cast : Object.keys(parsed.roles || {});
+  const act0 = b.actions && b.actions[0];
+
+  // Active actor
+  let actor = "";
+  if (b.type === "dialogue" || b.type === "thought") actor = b.speaker;
+  else if (act0 && act0.who) actor = act0.who;
+  else {
+    for (const cName of cast) {
+      if (low.includes(stripNorm(cName))) { actor = cName; break; }
+    }
+  }
+  if (!actor && cast.length) actor = cast[0];
+
+  // Target actor (other cast member for facing / confrontation)
+  let target = "";
+  for (const cName of cast) {
+    if (cName !== actor && low.includes(stripNorm(cName))) { target = cName; break; }
+  }
+  if (!target) target = cast.find((x) => x !== actor) || "";
+
+  // Inferred pose from explicit [Tên: ...] tag OR narration keywords OR dialogue
+  let pose = (act0 && act0.action) || "";
+  if (!pose) {
+    if (low.includes("tum co") || low.includes("ep vao tuong") || low.includes("day vao tu")) pose = "grab_collar";
+    else if (low.includes("chong nanh") || low.includes("chan ngang")) pose = "hands_on_hips";
+    else if (low.includes("chi tay") || low.includes("chi vao")) pose = "point";
+    else if (low.includes("thoi bong bay")) pose = "blow_balloon";
+    else if (low.includes("ngam mat")) pose = "dunk_face";
+    else if (low.includes("tap boi")) pose = "swim_practice";
+    else if (low.includes("dien thoai") || low.includes("goi dien") || low.includes("nhan tin")) pose = "phone";
+    else if (low.includes("quet") || low.includes("lau nha")) pose = "sweep";
+    else if (low.includes("vo tay")) pose = "clap";
+    else if (low.includes("chay")) pose = "run";
+    else if (low.includes("di bo") || low.includes("di dao") || low.includes("buoc vao") || low.includes("di toi")) pose = "walk";
+    else if (low.includes("ngoi")) pose = "sit";
+    else if (low.includes("nga")) pose = "fall";
+    else if (low.includes("khoc")) pose = "cry";
+    else if (low.includes("het len")) pose = "shout";
+    else if (low.includes("danh nhau") || low.includes("dam")) pose = "fight";
+    else if (low.includes("doc sach") || low.includes("xem bai")) pose = "read";
+    else if (b.type === "dialogue") pose = "talk";
+    else pose = "idle";
+  }
+
+  // Auto-detect prop mentioned in CẬN: or narration
+  let autoProp = b.prop ? b.prop.key : "";
+  if (!autoProp) {
+    if (low.includes("dien thoai")) autoProp = "dien_thoai";
+    else if (low.includes("bong bay")) autoProp = "bong_bay";
+    else if (low.includes("bai thi")) autoProp = "bai_thi";
+    else if (low.includes("cay choi")) autoProp = "cay_choi";
+    else if (low.includes("sung")) autoProp = "sung";
+  }
+
+  // Rotate camera framing cleanly across consecutive beats in generic scenes
+  if (b.cameraHint === "medium") {
+    const cycle = ["wide_establish", "two_shot", "closeup_speaker", "ots_confront"];
+    if (pose === "grab_collar") b.cameraHint = "ots_confront";
+    else if (b.type === "dialogue" && b.id % 2 === 1) b.cameraHint = "closeup_speaker";
+    else b.cameraHint = cycle[b.id % cycle.length];
+  }
+
+  b.activeActor = actor;
+  b.targetActor = target;
+  b.inferredPose = pose;
+  b.autoProp = autoProp;
 }
 
 export function buildTimeline(parsed, durationsSec = null, lipSyncEnvelopes = null) {

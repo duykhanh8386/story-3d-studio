@@ -111,7 +111,8 @@
       <h2>
         <span>1. Kịch bản 3D</span>
         <span class="row">
-          <button class="sm" onclick="loadSample()">Nạp mẫu</button>
+          <button class="sm" onclick="loadSample()">Mẫu 1</button>
+          <button class="sm" onclick="loadHallwaySample()">Mẫu 2: Hành lang</button>
           <button class="sm" onclick="copyAiPrompt()">Chép prompt AI</button>
           <button class="sm" onclick="applyPreview()">⟳ Cập nhật 3D</button>
         </span>
@@ -153,7 +154,14 @@
 
     <div class="card">
       <h2>3. Xuất video MP4 (GPU WebGL2 + FFmpeg)</h2>
-      <div class="grid3">
+      <div class="grid2" style="margin-bottom:8px;">
+        <div>
+          <label for="styleSel">Phong cách nhân vật 3D</label>
+          <select id="styleSel" onchange="onStyleChange()">
+            <option value="roblox_pbr">Roblox 3D Chuẩn (Studio)</option>
+            <option value="roblox_toon">Roblox Hoạt Hình (Viền Đậm)</option>
+          </select>
+        </div>
         <div>
           <label for="aspectSel">Tỉ lệ</label>
           <select id="aspectSel" onchange="onFormatChange()">
@@ -161,6 +169,8 @@
             <option value="9:16">9:16 Dọc</option>
           </select>
         </div>
+      </div>
+      <div class="grid2">
         <div>
           <label for="resSel">Độ nét</label>
           <select id="resSel">
@@ -316,6 +326,36 @@ $("scrubber").addEventListener("input", (e) => {
   engine.seek(curTime);
   updateTimeUI();
 });
+
+window.onStyleChange = () => {
+  engine.setStyleMode($("styleSel").value);
+};
+
+window.loadHallwaySample = async () => {
+  $("scriptInput").value = `TÊN: Ngày đầu tiên đối mặt kẻ bắt nạt ở hành lang
+NHẠC: kịch tính
+GIỌNG KỂ: Quốc Tuấn
+VAI: Minh = bạn nam
+VAI: Khôi = đầu gấu
+VAI: Tuấn = bạn nam
+VAI: An = bạn nam
+
+PHẦN: Hành lang tủ đỏ
+CẢNH: hành lang, sáng | Khôi, Minh, Tuấn
+[Khôi: chống nạnh]
+KỂ: Sáng thứ hai, hành lang tủ đỏ đông kín học sinh. Thằng Khôi đầu gấu chặn ngay trước mặt Minh.
+[Khôi: túm cổ áo]
+Khôi (giận): Này nhóc! Tuần này tiền bảo kê của tao đâu?
+Minh (lo): Tớ... tớ không có tiền mà, Khôi bỏ ra đi!
+[Tuấn: chỉ tay]
+Tuấn (cười): Nó đang giấu điện thoại trong túi áo kìa đại ca!
+CẬN: điện thoại
+KỂ: Chiếc điện thoại mới tinh rơi ra trước mặt cả lớp.
+[Minh: cười]
+Minh (cười, chốt): Nhìn kỹ đi, đang *livestream* gửi thẳng thầy hiệu trưởng đấy!
+KẾT: Thông minh luôn thắng | kẻ chỉ biết dùng sức. | Nếu là bạn, bạn sẽ xử lý tình huống này thế nào?`;
+  await applyPreview();
+};
 
 window.onFormatChange = () => {
   const aspect = $("aspectSel").value;
@@ -531,6 +571,7 @@ window.startRender = async () => {
         aspect: $("aspectSel").value,
         resolution: $("resSel").value,
         fps: Number($("fpsSel").value),
+        style_mode: $("styleSel").value,
         voice_preset: $("voicePreset").value,
         cast_voices: castVoices,
         music: $("musicSelect").value,

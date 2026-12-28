@@ -472,6 +472,7 @@ class Studio3DHandler(BaseHTTPRequestHandler):
                 "fps": 30 if int(d.get("fps") or 24) >= 30 else 24,
                 "voice_preset": str(d.get("voice_preset") or "capcut:vi:BV075_streaming"),
                 "cast_voices": d.get("cast_voices") if isinstance(d.get("cast_voices"), dict) else {},
+                "style_mode": "roblox_toon" if d.get("style_mode") == "roblox_toon" else "roblox_pbr",
                 "music": str(d.get("music") or ""),
                 "music_vol": float(d.get("music_vol", 50)),
                 "max_seconds": float(d.get("max_seconds") or 0),

@@ -97,6 +97,20 @@ paper = box(0.28, 0.38, 0.012) | mat("paper", color=(0.99, 0.98, 0.95), roughnes
 stamp = box(0.09, 0.06, 0.016) | move(0.07, 0.12, 0.004) | mat("red_mark", color=(0.92, 0.18, 0.16), roughness=0.45)
 `,
   },
+  bong_bay: {
+    label: "Bóng bay luyện phổi",
+    code: `
+body = sphere(0.18, segs=18) | move(0, 0, 0.18) | mat("balloon", color=(0.94, 0.28, 0.38), roughness=0.25)
+knot = cyl(0.025, 0.04) | move(0, 0, 0.0) | mat("knot", color=(0.82, 0.18, 0.28), roughness=0.4)
+`,
+  },
+  dien_thoai: {
+    label: "Điện thoại thông minh",
+    code: `
+chassis = box(0.12, 0.018, 0.24) | bevel("all", 0.008) | mat("phone", color=(0.11, 0.13, 0.18), metallic=0.7, roughness=0.25)
+screen = box(0.105, 0.006, 0.215) | move(0, 0.01, 0) | mat("screen", color=(0.22, 0.72, 0.96), roughness=0.1)
+`,
+  },
 };
 
 export class ScultaPropFactory {

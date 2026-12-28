@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version (e.g. 1.0.0)'
+        description: 'Release version (e.g. 1.1.0)'
         required: false
-        default: '1.0.0'
+        default: '1.1.0'
 
 permissions:
   contents: write
@@ -34,9 +34,9 @@ jobs:
           } elseif ('${{ github.ref }}' -like 'refs/tags/v*') {
             $ver = '${{ github.ref_name }}'.Trim().TrimStart('v')
           } else {
-            $ver = '1.0.0'
+            $ver = '1.1.0'
           }
-          if (-not $ver) { $ver = '1.0.0' }
+          if (-not $ver) { $ver = '1.1.0' }
           "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           Write-Host "Release version: v$ver"
 
@@ -125,7 +125,7 @@ jobs:
               '    s = pg.evaluate("() => window.Studio3D.getTimelineSummary()")'
               '    wasm_n = sum(1 for x in s.get("propStats", []) if x.get("loadedVia") == "sculta-wasm")'
               '    print("WASM_PROPS:", wasm_n, "/", len(s.get("propStats", [])))'
-              '    assert wasm_n == 11, f"Expected 11 sculta-wasm props, got {wasm_n}"'
+              '    assert wasm_n >= 11, f"Expected >=11 sculta-wasm props, got {wasm_n}"'
               '    b.close()'
               'print("SMOKE_B_OK")'
             ) -join "`n"

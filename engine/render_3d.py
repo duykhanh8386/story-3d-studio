@@ -83,6 +83,7 @@ def main() -> None:
     fps = int(job.get("fps") or 24)
     voice_preset = str(job.get("voice_preset") or "capcut:vi:BV075_streaming")
     cast_voices = job.get("cast_voices") or {}
+    style_mode = str(job.get("style_mode") or "roblox_pbr")
     music_style = str(job.get("music") or "")
     music_vol = float(job.get("music_vol", 50))
     max_seconds = float(job.get("max_seconds") or 0)
@@ -106,8 +107,8 @@ def main() -> None:
 
         page.goto(f"{server_url}/render.html", wait_until="networkidle")
         summary = page.evaluate(
-            "async ({script, w, h}) => await window.initRender(script, w, h)",
-            {"script": script, "w": w, "h": h},
+            "async ({script, w, h, styleMode}) => await window.initRender(script, w, h, styleMode)",
+            {"script": script, "w": w, "h": h, "styleMode": style_mode},
         )
 
         events = summary.get("events", [])
