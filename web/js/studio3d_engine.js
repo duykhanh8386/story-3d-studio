@@ -16,6 +16,7 @@ import { createCharacter3D, computePoseState, applyPoseState, applyBlendedPose, 
 import { buildEnvironment3D } from "./scenes3d.js";
 import { Vector2DEngine } from "./vector2d_engine.js";
 import { Stickman25DEngine } from "./stickman25d_engine.js";
+import { Studio3DExtensions, loadCustomExtensions } from "./custom_extensions.js";
 
 const VISEME_NAMES = ["closed", "aa", "ee", "oh", "fv", "shout", "puff"];
 const FONT_STACK = `"Segoe UI", system-ui, "Malgun Gothic", "Yu Gothic", "Meiryo", "Microsoft YaHei", sans-serif`;
@@ -348,6 +349,16 @@ export class Studio3DEngine {
 
     this._buildComposer();
     await this.propFactory.init(opts.wasmUrl || "/vendor/sculta/sculta.wasm");
+    await loadCustomExtensions();
+  }
+
+  async reloadExtensions() {
+    const ext = await loadCustomExtensions();
+    this.currentEnvKey = "";
+    if (this.lastScriptText) {
+      return await this.loadScript(this.lastScriptText);
+    }
+    return ext;
   }
 
   _buildComposer() {
@@ -501,6 +512,7 @@ export class Studio3DEngine {
   }
 
   async loadScript(scriptText, durationsSec = null, lipSyncEnvelopes = null) {
+    this.lastScriptText = scriptText;
     this.parsed = parseScript(scriptText);
     this.timeline = buildTimeline(this.parsed, durationsSec, lipSyncEnvelopes);
     this._applyTranslationToTimeline();
@@ -983,6 +995,11 @@ export class Studio3DEngine {
         camFov = 36;
         camTag = "medium_close";
       }
+      // Extra headroom when glowing overhead numbers float above characters' hair!
+      if (ev.overheadNumbers && Object.keys(ev.overheadNumbers).length > 0 && camTag !== "top_down" && camTag !== "cosmic") {
+        camPos.z += 0.24;
+        camLook.y += 0.08;
+      }
     }
 
     return { camPos, camLook, camRoll, camFov, camTag, chars, props, thoughtAnchorName, showGlass, bombClock, particleProg, debrisProg, showSpeedLines };
@@ -1092,6 +1109,15 @@ export class Studio3DEngine {
         });
         if (ex.setStasisAura) ex.setStasisAura({ frozen: isFrozen, heroActive: false });
       });
+    }
+
+    // Toggle bedroom water basin ONLY when scene genuinely trains with water basin!
+    if (this.envMeta && this.envMeta.basinGroup) {
+      this.envMeta.basinGroup.visible = Boolean(
+        ev.choreo === "training_montage" ||
+        ev.inferredPose === "dunk_face" ||
+        /chau nuoc|ngam mat/i.test(ev.text || "")
+      );
     }
 
     // Update wall-mounted / treadmill digital "$" counter if environment exposes it!
@@ -1305,6 +1331,7 @@ export class Studio3DEngine {
         ev, u, t: this.curTime, width: this.width, height: this.height,
         roles: this.parsed?.roles || {}, charsMap: curState.chars,
         lip, camera: this.camera, isFrozen, isRewind, camTag: curState.camTag,
+        title: this.parsed?.title || "",
       });
 
       const dispText = ev.displayText || ev.text;
@@ -1418,6 +1445,25 @@ export class Studio3DEngine {
     if (ev.type === "chapter") this._drawChapterCard(ctx, dispText, u, labels);
     else if (ev.type === "ending") this._drawEndingCard(ctx, dispEnd, u);
     else if (ev.type !== "silent") {
+      // Render glowing overhead numbers in Roblox 3D modes too!
+      if (ev.overheadNumbers && Object.keys(ev.overheadNumbers).length > 0) {
+        for (const [nm, ohVal] of Object.entries(ev.overheadNumbers)) {
+          if (ohVal === undefined || ohVal === "" || !curState.chars.has(nm) || !this.characters.has(nm)) continue;
+          const hp = new THREE.Vector3();
+          this.characters.get(nm).headGroup.getWorldPosition(hp);
+          hp.y += 0.56;
+          hp.project(this.camera);
+          if (hp.z > -1 && hp.z < 1) {
+            const ohPrev = ev.prevOverheadNumbers ? ev.prevOverheadNumbers[nm] : ohVal;
+            this.stickman25d._drawOverheadNumber(
+              ctx, ohVal, ohPrev, u, this.curTime,
+              (hp.x * 0.5 + 0.5) * this.width,
+              (-hp.y * 0.5 + 0.5) * this.height,
+              Math.max(0.75, this.width / 1280)
+            );
+          }
+        }
+      }
       if (isFrozen && heroHoloPos) {
         this._drawBreathHoloHUD(ctx, heroHoloPos, u, this.curTime, labels);
       }
@@ -1793,6 +1839,8 @@ export class Studio3DEngine {
       sfxEvents: this.timeline.sfxEvents,
       propStats: this.propFactory.getStats(),
       recipeList: this.propFactory.getRecipeList(),
+      missingVisuals: this.parsed?.missingVisuals || { scenes: [], props: [], actions: [], totalCount: 0 },
+      customExtensions: Studio3DExtensions.getCatalogSummary(),
     };
   }
 

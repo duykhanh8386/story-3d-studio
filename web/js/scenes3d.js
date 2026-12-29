@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { createCharacter3D, poseCharacter } from "./characters3d.js";
+import { Studio3DExtensions } from "./custom_extensions.js";
 
 const SCENE_LABELS = {
   vi: {
@@ -494,68 +495,114 @@ function buildLopHoc(root, labels) {
   return { clock, extras };
 }
 
-function buildPhongNgu(root) {
-  const wood = makeWoodTexture("#9e7552", "#845f3f", 3);
+function buildPhongNgu(root, timeOfDay = "sang") {
+  const isNight = timeOfDay === "toi";
+  const wood = makeWoodTexture(isNight ? "#9e7552" : "#c9a074", isNight ? "#845f3f" : "#b08456", 3);
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(14, 12),
-    new THREE.MeshStandardMaterial({ map: wood.map, bumpMap: wood.bumpMap, bumpScale: 0.016, roughness: 0.55 })
+    new THREE.MeshStandardMaterial({ map: wood.map, bumpMap: wood.bumpMap, bumpScale: 0.016, roughness: 0.52 })
   );
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   root.add(floor);
-  root.add(makeBox(14, 5.0, 0.25, 0x465882, 0, 2.5, -3.8, 0.85));
-  root.add(makeBox(0.25, 5.0, 12, 0x3f5077, -6.5, 2.5, 0, 0.85));
-  root.add(makeBox(0.25, 5.0, 12, 0x3f5077, 6.5, 2.5, 0, 0.85));
+  root.add(makeBox(14, 5.0, 0.25, isNight ? 0x465882 : 0xd8e6f8, 0, 2.5, -3.8, 0.85));
+  root.add(makeBox(14, 0.18, 0.30, isNight ? 0x334155 : 0xf1f5f9, 0, 0.09, -3.72, 0.65)); // baseboard
+  root.add(makeBox(0.25, 5.0, 12, isNight ? 0x3f5077 : 0xcbdcf2, -6.5, 2.5, 0, 0.85));
+  root.add(makeBox(0.25, 5.0, 12, isNight ? 0x3f5077 : 0xcbdcf2, 6.5, 2.5, 0, 0.85));
 
-  const win = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 1.9), new THREE.MeshBasicMaterial({ map: makeSkyTexture("#0f172a", "#1e3a8a", "#3b82f6") }));
-  win.position.set(0, 2.6, -3.65);
+  // Window: sunny blue sky + morning sunbeam in daytime, moonlit night sky only at night!
+  const winTex = isNight
+    ? makeSkyTexture("#0f172a", "#1e3a8a", "#3b82f6")
+    : makeSkyTexture("#4da3ff", "#bae6fd", "#fef9c3");
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 1.9), new THREE.MeshBasicMaterial({ map: winTex }));
+  win.position.set(-0.2, 2.6, -3.65);
   root.add(win);
-  root.add(makeRoundedBox(2.75, 0.12, 0.18, 0xe2e8f0, 0, 1.62, -3.60, 0.45, 0.03));
-  const moon = new THREE.Mesh(new THREE.CircleGeometry(0.36, 24), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
-  moon.position.set(0.55, 2.95, -3.62);
-  root.add(moon);
+  root.add(makeRoundedBox(2.78, 0.12, 0.18, 0xf8fafc, -0.2, 1.62, -3.60, 0.45, 0.03));
+  root.add(makeRoundedBox(2.72, 0.10, 0.14, 0xf8fafc, -0.2, 3.55, -3.60, 0.45, 0.03));
+  if (isNight) {
+    const moon = new THREE.Mesh(new THREE.CircleGeometry(0.36, 24), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+    moon.position.set(0.35, 2.95, -3.62);
+    root.add(moon);
+  } else {
+    // Clean white window cross-mullions & warm morning sunlight beam
+    root.add(makeBox(0.07, 1.9, 0.06, 0xf8fafc, -0.2, 2.6, -3.61, 0.4));
+    root.add(makeBox(2.5, 0.07, 0.06, 0xf8fafc, -0.2, 2.6, -3.61, 0.4));
+    addSunShafts(root, [[0.15, 2.25, -1.55, -0.28]]);
+  }
 
   const p1 = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.45), new THREE.MeshBasicMaterial({ map: makePosterTexture("space") }));
-  p1.position.set(-2.9, 2.75, -3.64);
+  p1.position.set(-3.1, 2.75, -3.64);
   root.add(p1);
 
-  // Cozy beveled bed
+  // Cozy beveled bed (left side)
   root.add(makeRoundedBox(2.3, 0.48, 3.15, 0x64748b, -3.05, 0.24, -1.75, 0.72, 0.06));
   root.add(makeRoundedBox(2.14, 0.26, 2.34, 0x3b82f6, -3.05, 0.58, -1.35, 0.75, 0.07));
   root.add(makeRoundedBox(1.58, 0.20, 0.62, 0xf8fafc, -3.05, 0.65, -2.85, 0.8, 0.08));
 
-  // Desk + warm blooming lamp
-  root.add(makeRoundedBox(2.25, 0.10, 0.98, 0xc28f61, 2.45, 0.78, -2.55, 0.55, 0.03));
-  root.add(makeRoundedBox(0.12, 0.78, 0.84, 0x785032, 1.45, 0.39, -2.55, 0.6, 0.02));
-  root.add(makeRoundedBox(0.12, 0.78, 0.84, 0x785032, 3.45, 0.39, -2.55, 0.6, 0.02));
+  // Full-length standing bedroom mirror (angled cleanly toward center floor!)
+  const mirrorGroup = new THREE.Group();
+  mirrorGroup.position.set(1.42, 0, -2.05);
+  mirrorGroup.rotation.y = -0.34;
+  // Wooden easel back stand & bottom rail
+  mirrorGroup.add(makeRoundedBox(0.96, 2.08, 0.09, 0x8b5e34, 0, 1.12, 0, 0.55, 0.03));
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: isNight ? 0x94a3b8 : 0xe0f2fe,
+    metalness: 0.45,
+    roughness: 0.08,
+    emissive: isNight ? 0x1e293b : 0xbae6fd,
+    emissiveIntensity: isNight ? 0.12 : 0.28,
+  });
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.80, 1.88), glassMat);
+  glass.position.set(0, 1.12, 0.052);
+  mirrorGroup.add(glass);
+  // Crisp diagonal specular sheen streaks on mirror glass
+  const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.52 });
+  const sh1 = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 1.65), shineMat);
+  sh1.position.set(-0.14, 1.24, 0.056); sh1.rotation.z = -0.38;
+  const sh2 = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 1.20), shineMat);
+  sh2.position.set(0.06, 1.10, 0.056); sh2.rotation.z = -0.38;
+  mirrorGroup.add(sh1, sh2);
+  // Stand feet
+  mirrorGroup.add(makeRoundedBox(0.92, 0.08, 0.56, 0x6f4726, 0, 0.04, -0.06, 0.6, 0.02));
+  mirrorGroup.add(makeRoundedBox(0.08, 1.4, 0.08, 0x6f4726, -0.34, 0.68, -0.28, 0.6, 0.02));
+  mirrorGroup.add(makeRoundedBox(0.08, 1.4, 0.08, 0x6f4726, 0.34, 0.68, -0.28, 0.6, 0.02));
+  root.add(mirrorGroup);
+
+  // Study desk (shifted slightly right so bed, mirror, and center floor stay cleanly separated)
+  root.add(makeRoundedBox(2.05, 0.10, 0.96, 0xc28f61, 3.15, 0.78, -2.55, 0.55, 0.03));
+  root.add(makeRoundedBox(0.12, 0.78, 0.82, 0x785032, 2.24, 0.39, -2.55, 0.6, 0.02));
+  root.add(makeRoundedBox(0.12, 0.78, 0.82, 0x785032, 4.06, 0.39, -2.55, 0.6, 0.02));
   const lampShade = new THREE.Mesh(
     new THREE.ConeGeometry(0.28, 0.36, 20),
-    new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfde047, emissiveIntensity: 1.5, roughness: 0.3 })
+    new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfde047, emissiveIntensity: isNight ? 1.5 : 0.32, roughness: 0.3 })
   );
-  lampShade.position.set(3.0, 1.32, -2.6);
+  lampShade.position.set(3.55, 1.32, -2.6);
   root.add(lampShade);
-  const lampLight = new THREE.PointLight(0xfef08a, 5.2, 10);
-  lampLight.position.set(2.5, 1.8, -1.8);
+  const lampLight = new THREE.PointLight(0xfef08a, isNight ? 5.2 : 1.1, 10);
+  lampLight.position.set(3.05, 1.8, -1.8);
   root.add(lampLight);
 
-  // Stool + blue water basin
-  root.add(makeRoundedBox(1.18, 0.52, 0.90, 0xb07c4f, 0.2, 0.26, 0.98, 0.6, 0.04));
+  // Stool + blue water basin wrapped in basinGroup — hidden unless beat actually uses dunk_face / chậu nước!
+  const basinGroup = new THREE.Group();
+  basinGroup.add(makeRoundedBox(1.18, 0.52, 0.90, 0xb07c4f, 0.2, 0.26, 0.98, 0.6, 0.04));
   const basin = new THREE.Mesh(
     new THREE.CylinderGeometry(0.46, 0.36, 0.28, 24),
     new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.24 })
   );
   basin.position.set(0.2, 0.66, 0.98); basin.castShadow = true;
-  root.add(basin);
+  basinGroup.add(basin);
   const waterDisc = new THREE.Mesh(
     new THREE.CircleGeometry(0.41, 24),
     new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x38bdf8, emissiveIntensity: 0.3, roughness: 0.08, transparent: true, opacity: 0.88 })
   );
   waterDisc.rotation.x = -Math.PI / 2; waterDisc.position.set(0.2, 0.79, 0.98);
-  root.add(waterDisc);
+  basinGroup.add(waterDisc);
+  basinGroup.visible = false;
+  root.add(basinGroup);
 
   const clock = makeClock(3.6, 3.1, -3.63);
   root.add(clock.group);
-  return { clock, waterDisc, basinPos: new THREE.Vector3(0.2, 0.82, 0.98) };
+  return { clock, waterDisc, basinGroup, mirrorGroup, basinPos: new THREE.Vector3(0.2, 0.82, 0.98) };
 }
 
 function buildCangTin(root, labels) {
@@ -1560,11 +1607,33 @@ function buildBoongTau(root) {
   return { clock: null, terraceY: 0 };
 }
 
+export const SCENE_HELPERS = {
+  makeBox,
+  makeRoundedBox,
+  makeWoodTexture,
+  makeTileTexture,
+  makeSkyTexture,
+  makeLabelTexture,
+  makePosterTexture,
+  makeLockerFrontTexture,
+  makePottedPlant,
+  makeClock,
+  addSunShafts,
+};
+
 export function buildEnvironment3D(locationKey, timeOfDay = "sang", lang = "vi") {
   const root = new THREE.Group();
   const labels = SCENE_LABELS[lang] || SCENE_LABELS.vi;
   let extra = { clock: null };
-  if (locationKey === "hien_nha") extra = buildHienNha(root);
+  let customSky = null;
+
+  if (Studio3DExtensions.hasScene(locationKey)) {
+    const res = Studio3DExtensions.buildScene(locationKey, root, THREE, SCENE_HELPERS, timeOfDay, labels);
+    if (res) {
+      extra = res.extra || { clock: null };
+      customSky = res.skyColor;
+    }
+  } else if (locationKey === "hien_nha") extra = buildHienNha(root);
   else if (locationKey === "phong_gym") extra = buildPhongGym(root);
   else if (locationKey === "toa_thap") extra = buildToaThap(root);
   else if (locationKey === "hai_dang") extra = buildHaiDang(root);
@@ -1573,7 +1642,7 @@ export function buildEnvironment3D(locationKey, timeOfDay = "sang", lang = "vi")
   else if (locationKey === "hanh_tinh") extra = buildHanhTinh(root);
   else if (locationKey === "thanh_pho_co") extra = buildThanhPhoCo(root);
   else if (locationKey === "hanh_lang") extra = buildHanhLang(root);
-  else if (locationKey === "phong_ngu") extra = buildPhongNgu(root);
+  else if (locationKey === "phong_ngu") extra = buildPhongNgu(root, timeOfDay);
   else if (locationKey === "cang_tin") extra = buildCangTin(root, labels);
   else if (locationKey === "san_truong") extra = buildSanTruong(root);
   else if (locationKey === "trung_tam_thuong_mai") extra = buildMall(root, labels);
@@ -1582,9 +1651,13 @@ export function buildEnvironment3D(locationKey, timeOfDay = "sang", lang = "vi")
   else if (locationKey === "van_phong") extra = buildVanPhong(root, labels);
   else if (locationKey === "quan_ca_phe") extra = buildQuanCaPhe(root);
   else if (locationKey === "cong_vien") extra = buildCongVien(root);
-  else extra = buildLopHoc(root, labels);
+  else if (String(locationKey || "").startsWith("custom_")) {
+    const isOutdoor = /(san|duong|rung|bien|nui|cong_vien|bai|cau|cho|ngoai|vuon|dao|thung_lung)/.test(locationKey);
+    extra = isOutdoor ? buildDuongPho(root) : buildPhongKhach(root);
+  } else extra = buildLopHoc(root, labels);
 
   const skyColor =
+    customSky !== null ? (timeOfDay === "toi" ? 0x162038 : customSky) :
     locationKey === "hanh_tinh" ? 0x050914 :
     locationKey === "hai_dang" ? 0x071024 :
     timeOfDay === "toi" ? 0x2c3b5e :

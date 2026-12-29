@@ -95,7 +95,7 @@
 <header>
   <div class="brand">
     <span>🎬 3D Story Video Studio</span>
-    <span class="pill" id="verBadge" title="Phiên bản & commit hiện tại">v2.6.2</span>
+    <span class="pill" id="verBadge" title="Phiên bản & commit hiện tại">v2.7.0</span>
     <span class="pill" id="scultaBadge">Sculta Rust WASM…</span>
     <span class="pill ok" id="ffBadge">FFmpeg OK</span>
   </div>
@@ -125,6 +125,31 @@
       </h2>
       <textarea id="scriptInput" spellcheck="false" placeholder="Dán kịch bản 3D vào đây…"></textarea>
       <div class="muted" id="parseSummary" style="margin-top:6px;">Đang nạp kịch bản mẫu…</div>
+      <div id="agPanel" style="margin-top:10px;padding:10px;border:1px solid var(--border);border-radius:10px;background:#0e1424;">
+        <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+          <span class="pill" id="agStatusBadge" style="font-size:11px;">🔌 Antigravity Local: đang kiểm tra…</span>
+          <span class="row" style="gap:6px;">
+            <button class="sm" id="btnInstallMcp" onclick="installAntigravityMcp()">🔗 Gắn MCP</button>
+            <button class="sm hidden" id="btnAgyLogin" onclick="openAgyLogin()">🔑 Đăng nhập agy</button>
+          </span>
+        </div>
+        <div id="agMissingBox" class="hidden" style="margin:6px 0;padding:6px 8px;border-radius:7px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);font-size:11.5px;color:#fde68a;"></div>
+        <input type="text" id="agNoteInput" placeholder="Ghi chú chi tiết muốn Antigravity vẽ thêm (tuỳ chọn: VD vòng ma thuật, sóng âm khi nói…)" style="margin:6px 0;font-size:12px;">
+        <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <label style="display:flex;align-items:center;gap:6px;margin:0;color:var(--text);font-size:11.5px;cursor:pointer;">
+            <input type="checkbox" id="chkAgAuto" checked onchange="localStorage.setItem('studio3d_ag_auto', this.checked ? '1' : '0')" style="accent-color:var(--accent);">
+            <span>⚡ Tự gọi Antigravity tạo cảnh &amp; chi tiết mới chưa có</span>
+          </label>
+          <button class="sm amber" id="btnAgExpand" onclick="triggerAntigravityExpand(true)">✨ Antigravity Tự Dựng Cảnh &amp; Chi Tiết Mới</button>
+        </div>
+        <div id="agProgWrap" class="hidden" style="margin-top:8px;">
+          <div class="row" style="justify-content:space-between;">
+            <span id="agProgMsg" style="font-size:11.5px;color:#7dd3fc;">Đang gửi cho Antigravity…</span>
+            <span id="agProgPct" class="pill" style="font-size:10.5px;">0%</span>
+          </div>
+          <div class="prog-bar" style="margin:4px 0 0;height:7px;"><div class="prog-fill" id="agProgFill"></div></div>
+        </div>
+      </div>
     </div>
 
     <div class="card">
@@ -262,7 +287,7 @@
       <div class="tabs">
         <button class="active" data-tab="jobs" onclick="switchTab('jobs')">🎬 Video đã render</button>
         <button data-tab="social" onclick="switchTab('social')">📱 Bài đăng &amp; Ảnh bìa</button>
-        <button data-tab="props" onclick="switchTab('props')">🧊 Đạo cụ 3D (Sculta Rust)</button>
+        <button data-tab="props" onclick="switchTab('props')">🧊 Đạo cụ &amp; Mở rộng AI</button>
       </div>
 
       <div class="tab-pane active" id="tab-jobs">
@@ -276,6 +301,8 @@
       <div class="tab-pane" id="tab-props">
         <p class="muted" style="margin-top:0;">Tất cả đạo cụ dưới đây được biên dịch trực tiếp từ ngôn ngữ <code>Sculta-Pipe</code> sang <code>.glb</code> bằng nhân Rust <code>sculta.wasm</code> ngay trong trình duyệt. Bạn có thể tự thêm đạo cụ mới bằng khối <code>MÔ HÌNH tên_vật:</code> trong kịch bản.</p>
         <div class="prop-grid" id="propGrid"></div>
+        <h3 style="margin:14px 0 8px;font-size:13.5px;color:#7dd3fc;">✨ Cảnh, đạo cụ &amp; chi tiết do Antigravity Local tạo thêm</h3>
+        <div id="customExtGrid" class="prop-grid"><span class="muted">Chưa có mở rộng AI nào.</span></div>
       </div>
     </div>
   </div>
@@ -712,7 +739,191 @@ function renderPropsUI() {
       <div class="muted" style="margin-top:4px;">Mã: <code>${esc(r.key)}</code> · ${st.triCount || 0} tam giác · ${st.buildMs || 0} ms</div>
     </div>`;
   }).join("");
+  renderCustomExtensionsUI(summary.customExtensions || {});
 }
+
+function renderCustomExtensionsUI(ext) {
+  const box = $("customExtGrid");
+  if (!box) return;
+  const cards = [];
+  const pushCards = (kind, badge, arr) => {
+    for (const item of arr || []) {
+      cards.push(`<div class="prop-card">
+        <div class="row" style="justify-content:space-between;gap:4px;">
+          <b>${esc(item.label || item.key)}</b>
+          <span class="pill">${esc(badge)}</span>
+        </div>
+        <div class="muted" style="margin:4px 0;">Mã: <code>${esc(item.key)}</code></div>
+        <button class="sm" onclick="deleteCustomExtension('${esc(kind)}','${esc(item.key)}')">🗑 Xóa</button>
+      </div>`);
+    }
+  };
+  pushCards("scenes", "Cảnh 3D", ext.scenes);
+  pushCards("props2d", "Đạo cụ 2D", ext.props2d);
+  pushCards("actions2d", "Hành động 2D", ext.actions2d);
+  pushCards("overlays2d", "Hiệu ứng Overlay", ext.overlays2d);
+  box.innerHTML = cards.length ? cards.join("") : `<span class="muted">Chưa có mở rộng AI nào. Khi kịch bản có cảnh/đạo cụ/chi tiết mới, Antigravity sẽ tự tạo tại đây.</span>`;
+}
+
+window.deleteCustomExtension = async (kind, key) => {
+  try {
+    const r = await fetch("/api/antigravity/extensions/delete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind, key }),
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) return alert(d.error || "Không xóa được.");
+    lastExtRev = d.revision || lastExtRev;
+    await engine.reloadExtensions();
+    await applyPreview();
+  } catch (e) {
+    alert("Lỗi xóa mở rộng: " + e.message);
+  }
+};
+
+let agPollTimer = null;
+let agExpandedSigs = new Set();
+let lastExtRev = 0;
+
+function missingSig(mv) {
+  if (!mv) return "";
+  return [
+    ...(mv.scenes || []).map((x) => "s:" + x.key),
+    ...(mv.props || []).map((x) => "p:" + x.key),
+    ...(mv.actions || []).map((x) => "a:" + x.key),
+  ].sort().join("|");
+}
+
+function updateMissingBox(mv) {
+  const box = $("agMissingBox");
+  if (!box) return;
+  if (!mv || !mv.totalCount) {
+    box.classList.add("hidden");
+    box.innerHTML = "";
+    return;
+  }
+  const bits = [];
+  if (mv.scenes && mv.scenes.length) bits.push(`Cảnh mới: <b>${mv.scenes.map((x) => esc(x.raw)).join(", ")}</b>`);
+  if (mv.props && mv.props.length) bits.push(`Đạo cụ mới: <b>${mv.props.map((x) => esc(x.raw)).join(", ")}</b>`);
+  if (mv.actions && mv.actions.length) bits.push(`Hành động mới: <b>${mv.actions.map((x) => esc(x.raw)).join(", ")}</b>`);
+  box.innerHTML = `✨ Phát hiện ${mv.totalCount} chi tiết chưa có trong kho: ${bits.join(" · ")}`;
+  box.classList.remove("hidden");
+}
+
+async function refreshAntigravityStatus() {
+  try {
+    const r = await fetch("/api/antigravity/status");
+    const d = await r.json();
+    const badge = $("agStatusBadge");
+    if (d.agy_installed) {
+      badge.className = "pill ok";
+      badge.textContent = `🟢 Antigravity Local: ${d.mcp_connected ? "agy + MCP Đã nối" : "agy Sẵn sàng"}`;
+      badge.title = d.agy_path || "";
+    } else if (d.has_gemini_key) {
+      badge.className = "pill";
+      badge.textContent = "🟡 Gemini API dự phòng";
+    } else {
+      badge.className = "pill";
+      badge.textContent = "⚪ Chưa thấy agy CLI";
+    }
+    const mcpBtn = $("btnInstallMcp");
+    if (mcpBtn) {
+      mcpBtn.textContent = d.mcp_connected ? "✓ MCP Đã gắn" : "🔗 Gắn MCP";
+    }
+    if (d.extensions) {
+      lastExtRev = d.extensions.revision || lastExtRev;
+      renderCustomExtensionsUI(d.extensions);
+    }
+    return d;
+  } catch (e) {
+    return null;
+  }
+}
+
+window.installAntigravityMcp = async () => {
+  const btn = $("btnInstallMcp");
+  btn.disabled = true;
+  try {
+    const r = await fetch("/api/antigravity/install-bridge", { method: "POST" });
+    const d = await r.json();
+    if (!r.ok || !d.ok) return alert(d.error || "Không gắn được MCP bridge.");
+    await refreshAntigravityStatus();
+    alert("Đã gắn MCP story-3d-studio & cập nhật skill story-stickman-director vào Antigravity Local!");
+  } catch (e) {
+    alert("Lỗi gắn MCP: " + e.message);
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+window.openAgyLogin = async () => {
+  try {
+    await fetch("/api/antigravity/open-login", { method: "POST" });
+  } catch (_) {}
+};
+
+window.triggerAntigravityExpand = async (manual = true) => {
+  const script = $("scriptInput").value.trim();
+  const userNote = ($("agNoteInput")?.value || "").trim();
+  const mv = (summary && summary.missingVisuals) || { scenes: [], props: [], actions: [], totalCount: 0 };
+  if (!manual && (!mv.totalCount)) return;
+  if (manual && script.length < 10 && !userNote) {
+    return alert("Hãy dán kịch bản hoặc ghi chú chi tiết cần vẽ thêm.");
+  }
+  if (agPollTimer) {
+    if (manual) alert("Antigravity đang dựng chi tiết cho kịch bản hiện tại, vui lòng chờ giây lát.");
+    return;
+  }
+
+  const sig = missingSig(mv);
+  if (sig) agExpandedSigs.add(sig);
+
+  $("btnAgExpand").disabled = true;
+  $("agProgWrap").classList.remove("hidden");
+  $("agProgMsg").textContent = "Đang gửi yêu cầu tới Antigravity Local (agy)…";
+  $("agProgPct").textContent = "5%";
+  $("agProgFill").style.width = "5%";
+  $("btnAgyLogin").classList.add("hidden");
+
+  try {
+    const r = await fetch("/api/antigravity/expand", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ script, missing_visuals: mv, user_note: userNote }),
+    });
+    const d = await r.json();
+    if (!r.ok || !d.id) throw new Error(d.error || "Không khởi chạy được Antigravity.");
+
+    agPollTimer = setInterval(async () => {
+      try {
+        const jr = await fetch(`/api/antigravity/jobs/${d.id}`);
+        const j = await jr.json();
+        $("agProgPct").textContent = `${j.progress || 0}%`;
+        $("agProgFill").style.width = `${j.progress || 0}%`;
+        $("agProgMsg").textContent = j.state === "error" ? (j.error || "Lỗi") : (j.message || j.state);
+        if (j.state === "done" || j.state === "error") {
+          clearInterval(agPollTimer);
+          agPollTimer = null;
+          $("btnAgExpand").disabled = false;
+          if (j.state === "done") {
+            const res = j.result || {};
+            lastExtRev = res.revision || lastExtRev;
+            await engine.reloadExtensions();
+            await applyPreview(true);
+            $("statsText").textContent = `✓ Antigravity đã dựng mới & nạp nóng: ${res.summary_vi || "xong"}`;
+            if (manual && $("agNoteInput")) $("agNoteInput").value = "";
+          } else if (j.code === "NEED_AGY_LOGIN") {
+            $("btnAgyLogin").classList.remove("hidden");
+          }
+        }
+      } catch (_) {}
+    }, 1400);
+  } catch (e) {
+    $("agProgMsg").textContent = "Lỗi: " + e.message;
+    $("btnAgExpand").disabled = false;
+  }
+};
 
 window.copyText = async (elId) => {
   await navigator.clipboard.writeText($(elId).value);
@@ -740,7 +951,7 @@ KẾT: Vế 1 | Vế 2 | Câu hỏi tương tác?`;
   alert("Đã chép prompt mẫu viết kịch bản 3D!");
 };
 
-window.applyPreview = async () => {
+window.applyPreview = async (skipAutoExpand = false) => {
   const txt = $("scriptInput").value;
   if (!txt.trim()) return;
   $("statsText").textContent = "Đang biên dịch đạo cụ 3D từ Sculta WASM…";
@@ -758,7 +969,16 @@ window.applyPreview = async () => {
   renderSceneChips();
   renderSocialUI();
   renderPropsUI();
+  updateMissingBox(summary.missingVisuals);
   updateTimeUI();
+
+  if (!skipAutoExpand && summary.missingVisuals && summary.missingVisuals.totalCount > 0) {
+    const autoOn = $("chkAgAuto") && $("chkAgAuto").checked;
+    const sig = missingSig(summary.missingVisuals);
+    if (autoOn && sig && !agExpandedSigs.has(sig) && !agPollTimer) {
+      window.triggerAntigravityExpand(false);
+    }
+  }
 };
 
 window.loadSample = async () => {
@@ -904,7 +1124,7 @@ async function refreshUpdateStatus(silent = true) {
     const l = d.local || {};
     const rem = d.remote || {};
     if (l.short_sha && l.short_sha !== "unknown") {
-      badge.textContent = `v${l.version || "2.6.2"} · ${l.short_sha}`;
+      badge.textContent = `v${l.version || "2.7.0"} · ${l.short_sha}`;
       badge.title = `${l.mode === "git" ? "Git" : "Bundle EXE"} • ${l.message || l.sha}`;
     }
     if (!d.ok) {
@@ -989,11 +1209,16 @@ async function boot() {
   voiceCatalog = await voicesR.json();
   $("ffBadge").textContent = info.ffmpeg ? "FFmpeg OK" : "Thiếu FFmpeg";
   if (info.version_info && info.version_info.short_sha) {
-    $("verBadge").textContent = `v${info.version_info.version || "2.6.2"} · ${info.version_info.short_sha}`;
+    $("verBadge").textContent = `v${info.version_info.version || "2.7.0"} · ${info.version_info.short_sha}`;
+  }
+  if (localStorage.getItem("studio3d_ag_auto") === "0" && $("chkAgAuto")) {
+    $("chkAgAuto").checked = false;
   }
   $("voicePreset").innerHTML = renderVoiceOptions();
 
   await engine.init($("stage"), { width: 1280, height: 720, wasmUrl: "/vendor/sculta/sculta.wasm" });
+  lastExtRev = info.extensions_revision || 0;
+  await refreshAntigravityStatus();
   await loadSample();
   await refreshJobs();
   refreshUpdateStatus(true);
@@ -1007,7 +1232,15 @@ function startLivePlanPolling() {
       const r = await fetch("/api/live-plan");
       if (!r.ok) return;
       const d = await r.json();
-      if (!d || !d.revision || d.revision <= lastPlanRev) return;
+      if (!d) return;
+      // Hot-reload custom extensions updated externally via Antigravity MCP
+      if (typeof d.extensions_revision === "number" && d.extensions_revision > lastExtRev) {
+        lastExtRev = d.extensions_revision;
+        await engine.reloadExtensions();
+        await applyPreview(true);
+        $("statsText").textContent = `✓ Đã nạp nóng mở rộng AI mới (rev ${lastExtRev})`;
+      }
+      if (!d.revision || d.revision <= lastPlanRev) return;
       const firstCheck = lastPlanRev === 0;
       lastPlanRev = d.revision;
       if (firstCheck) return;

@@ -1,5 +1,6 @@
 // Pure ES module: Screenplay Parser, Auto-Choreography Annotator & Timeline Compiler
 // Shared identically between Live Browser Preview and Headless Chrome MP4 Renderer.
+import { Studio3DExtensions } from "./custom_extensions.js";
 
 function stripNorm(s) {
   return String(s || "")
@@ -11,32 +12,43 @@ function stripNorm(s) {
     .trim();
 }
 
-export function normalizeLocation(raw) {
+function slugKey(raw) {
+  return stripNorm(raw).replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "custom_item";
+}
+
+export function normalizeLocationInfo(raw) {
   const s = stripNorm(raw);
-  if (s.includes("hien nha") || s.includes("cua nha") || s.includes("truoc nha") || s.includes("san truoc") || s.includes("truoc cua") || s.includes("porch") || s.includes("doorway") || s.includes("front door")) return "hien_nha";
-  if (s.includes("phong gym") || s.includes("may chay bo") || s.includes("phong tap") || s.includes("treadmill") || s.includes("gym")) return "phong_gym";
-  if (s.includes("toa thap") || s.includes("toa nha") || s.includes("cao oc") || s.includes("cong ty lon") || s.includes("skyscraper") || s.includes("tower")) return "toa_thap";
-  if (s.includes("hai dang") || s.includes("bien dem") || s.includes("bo bien") || s.includes("lighthouse")) return "hai_dang";
-  if (s.includes("duong dua") || s.includes("truong dua") || s.includes("vach dich") || s.includes("race track") || s.includes("finish line")) return "duong_dua";
-  if (s.includes("boong tau") || s.includes("tau hai tac") || s.includes("tren tau") || s.includes("bien caribe") || s.includes("pirate ship")) return "boong_tau";
-  if (s.includes("rung dem") || s.includes("khu rung") || s.includes("canh cay") || s.includes("forest") || s === "rung") return "rung_dem";
-  if (s.includes("lang que") || s.includes("dong co") || s.includes("canh dong") || s.includes("meadow")) return "lang_que";
-  if (s.includes("hanh tinh") || s.includes("vu tru") || s.includes("than khi") || s.includes("thien ha") || s.includes("planet")) return "hanh_tinh";
-  if (s.includes("thanh pho co") || s.includes("co dai") || s.includes("vuong quoc") || s.includes("quang truong") || s.includes("lau dai") || s.includes("dau truong") || s.includes("de che")) return "thanh_pho_co";
-  if (s.includes("hanh lang") || s.includes("tu do") || s.includes("locker") || s.includes("hallway")) return "hanh_lang";
-  if (s.includes("lop hoc") || s.includes("phong hoc") || s.includes("truong hoc")) return "lop_hoc";
-  if (s.includes("phong ngu") || s.includes("nha rieng") || s.includes("phong tro")) return "phong_ngu";
-  if (s.includes("cang tin") || s.includes("nha an") || s.includes("quan an")) return "cang_tin";
-  if (s.includes("san truong") || s.includes("ngoai san")) return "san_truong";
+  if (!s) return { key: "lop_hoc", matched: true, custom: false };
+  const extKey = Studio3DExtensions.matchLocation(s);
+  if (extKey) return { key: extKey, matched: true, custom: true };
+  if (s.includes("hien nha") || s.includes("cua nha") || s.includes("truoc nha") || s.includes("san truoc") || s.includes("truoc cua") || s.includes("porch") || s.includes("doorway") || s.includes("front door")) return { key: "hien_nha", matched: true, custom: false };
+  if (s.includes("phong gym") || s.includes("may chay bo") || s.includes("phong tap") || s.includes("treadmill") || s.includes("gym")) return { key: "phong_gym", matched: true, custom: false };
+  if (s.includes("toa thap") || s.includes("toa nha") || s.includes("cao oc") || s.includes("cong ty lon") || s.includes("skyscraper") || s.includes("tower")) return { key: "toa_thap", matched: true, custom: false };
+  if (s.includes("hai dang") || s.includes("bien dem") || s.includes("bo bien") || s.includes("lighthouse")) return { key: "hai_dang", matched: true, custom: false };
+  if (s.includes("duong dua") || s.includes("truong dua") || s.includes("vach dich") || s.includes("race track") || s.includes("finish line")) return { key: "duong_dua", matched: true, custom: false };
+  if (s.includes("boong tau") || s.includes("tau hai tac") || s.includes("tren tau") || s.includes("bien caribe") || s.includes("pirate ship")) return { key: "boong_tau", matched: true, custom: false };
+  if (s.includes("rung dem") || s.includes("khu rung") || s.includes("canh cay") || s.includes("forest") || s === "rung") return { key: "rung_dem", matched: true, custom: false };
+  if (s.includes("lang que") || s.includes("dong co") || s.includes("canh dong") || s.includes("meadow")) return { key: "lang_que", matched: true, custom: false };
+  if (s.includes("hanh tinh") || s.includes("vu tru") || s.includes("than khi") || s.includes("thien ha") || s.includes("planet")) return { key: "hanh_tinh", matched: true, custom: false };
+  if (s.includes("thanh pho co") || s.includes("co dai") || s.includes("vuong quoc") || s.includes("quang truong") || s.includes("lau dai") || s.includes("dau truong") || s.includes("de che")) return { key: "thanh_pho_co", matched: true, custom: false };
+  if (s.includes("hanh lang") || s.includes("tu do") || s.includes("locker") || s.includes("hallway")) return { key: "hanh_lang", matched: true, custom: false };
+  if (s.includes("lop hoc") || s.includes("phong hoc") || s.includes("truong hoc")) return { key: "lop_hoc", matched: true, custom: false };
+  if (s.includes("phong ngu") || s.includes("nha rieng") || s.includes("phong tro")) return { key: "phong_ngu", matched: true, custom: false };
+  if (s.includes("cang tin") || s.includes("nha an") || s.includes("quan an")) return { key: "cang_tin", matched: true, custom: false };
+  if (s.includes("san truong") || s.includes("ngoai san")) return { key: "san_truong", matched: true, custom: false };
   if (s.includes("trung tam") || s.includes("sieu thi") || s.includes("tttm") || s.includes("thuong mai") || s.includes("cua hang")) {
-    return "trung_tam_thuong_mai";
+    return { key: "trung_tam_thuong_mai", matched: true, custom: false };
   }
-  if (s.includes("ca phe") || s.includes("coffee") || s.includes("cafe") || s.includes("quan nuoc")) return "quan_ca_phe";
-  if (s.includes("cong vien") || s.includes("park")) return "cong_vien";
-  if (s.includes("phong khach") || s.includes("nha khach") || s.includes("trong nha")) return "phong_khach";
-  if (s.includes("duong") || s.includes("pho") || s.includes("hem") || s.includes("ngo")) return "duong_pho";
-  if (s.includes("van phong") || s.includes("cong ty")) return "van_phong";
-  return "lop_hoc";
+  if (s.includes("ca phe") || s.includes("coffee") || s.includes("cafe") || s.includes("quan nuoc")) return { key: "quan_ca_phe", matched: true, custom: false };
+  if (s.includes("cong vien") || s.includes("park")) return { key: "cong_vien", matched: true, custom: false };
+  if (s.includes("phong khach") || s.includes("nha khach") || s.includes("trong nha")) return { key: "phong_khach", matched: true, custom: false };
+  if (/(^|\s)(duong|pho|hem|ngo)(\s|$)/.test(s) || s.includes("duong pho") || s.includes("con hem") || s.includes("ngo pho")) return { key: "duong_pho", matched: true, custom: false };
+  if (s.includes("van phong") || s.includes("cong ty")) return { key: "van_phong", matched: true, custom: false };
+  return { key: "custom_" + slugKey(raw), matched: false, custom: false };
+}
+
+export function normalizeLocation(raw) {
+  return normalizeLocationInfo(raw).key;
 }
 
 export function normalizeTimeOfDay(raw) {
@@ -48,43 +60,50 @@ export function normalizeTimeOfDay(raw) {
   return "sang";
 }
 
-export function normalizePropKey(raw) {
+export function normalizePropInfo(raw) {
   const s = stripNorm(raw);
-  if (!s) return "";
-  if (s.includes("cuc tay") || s.includes("gom") || s.includes("eraser")) return "cuc_tay";
-  if (s.includes("day giay") || s.includes("giay") || s.includes("shoelace")) return "day_giay";
-  if (s.includes("mat na") || s.includes("mask")) return "mat_na";
-  if (s.includes("cay choi") || s.includes("choi") || s.includes("broom") || s.includes("mop")) return "cay_choi";
-  if (s.includes("dong ho bom") || s.includes("qua bom") || s.includes("bom")) return "dong_ho_bom";
-  if (s.includes("bong bay") || s.includes("balloon")) return "bong_bay";
-  if (s.includes("tia lua") || s.includes("vu no") || s.includes("spark")) return "tia_lua";
-  if (s.includes("chau hoa") || s.includes("chau cay")) return "chau_hoa";
-  if (s.includes("sung") || s.includes("pistol")) return "sung";
-  if (s.includes("vien dan") || s.includes("dan")) return "vien_dan";
-  if (s.includes("khay") || s.includes("canh")) return "khay_com";
-  if (s.includes("dien thoai")) return "dien_thoai";
-  if (s.includes("bai thi") || s.includes("to giay")) return "bai_thi";
-  if (s.includes("kiem") || s.includes("than khi") || s.includes("sword")) return "kiem";
-  if (s.includes("binh bay") || s.includes("chiec binh") || s.includes("binh co hep") || s.includes("cai binh") || s.includes("bay khi")) return "binh_bay";
-  if (s.includes("vot bat") || s.includes("cay vot") || s === "vot") return "vot_bat";
-  if (s.includes("day thung") || s.includes("cuon day")) return "day_thung";
-  if (s.includes("tien do") || s.includes("to tien") || s.includes("xap tien") || s.includes("do la") || s.includes("tien mat") || s.includes("dollar") || s.includes("cash")) return "tien_do";
-  if (s.includes("tui tien") || s.includes("bao tien") || s.includes("vali tien")) return "tui_tien";
-  if (s.includes("day xich") || s.includes("day dat cho") || s.includes("leash")) return "day_xich";
-  if (s.includes("ba lo") || s.includes("balo") || s.includes("cap sach")) return "balo";
-  if (s.includes("vali") || s.includes("cap tap") || s.includes("suitcase") || s.includes("briefcase")) return "vali";
-  if (s.includes("ban ve") || s.includes("so tay") || s.includes("ve toa thap") || s.includes("notebook") || s.includes("tower drawing")) return "ban_ve_thap";
-  if (s.includes("hop banh") || s.includes("cake box")) return "hop_banh_dong";
-  if (s.includes("nen tat") || s.includes("thoi nen") || s.includes("blown candle")) return "nen_tat";
-  if (s.includes("banh sinh nhat") || s.includes("nen chay") || s.includes("banh kem") || s.includes("birthday cake")) return "banh_sinh_nhat";
-  if (s.includes("que diem") || s.includes("anh diem") || s.includes("match")) return "que_diem";
-  if (s.includes("den hai dang") || s.includes("ngon den") || s.includes("den dau") || s.includes("lamp")) return "den_hai_dang";
-  if (s.includes("canh dieu") || s.includes("day dieu") || s.includes("con dieu") || s.includes("kite")) return "canh_dieu";
-  if (s.includes("ruong kho bau") || s.includes("kho bau") || s.includes("treasure chest")) return "ruong_kho_bau";
-  if (s.includes("luoi") || s.includes("ban luoi") || s.includes("net")) return "luoi_bat";
-  if (s.includes("bang tot nghiep") || s.includes("mu tot nghiep") || s.includes("graduation")) return "bang_cap";
-  if (s.includes("the den") || s.includes("black card") || s.includes("the vip")) return "the_den";
-  return s.replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+  if (!s) return { key: "", matched: true, custom: false };
+  const extKey = Studio3DExtensions.matchProp2D(s);
+  if (extKey) return { key: extKey, matched: true, custom: true };
+  if (s.includes("cuc tay") || s.includes("gom") || s.includes("eraser")) return { key: "cuc_tay", matched: true, custom: false };
+  if (s.includes("day giay") || s.includes("giay") || s.includes("shoelace")) return { key: "day_giay", matched: true, custom: false };
+  if (s.includes("mat na") || s.includes("mask")) return { key: "mat_na", matched: true, custom: false };
+  if (s.includes("cay choi") || s.includes("choi") || s.includes("broom") || s.includes("mop")) return { key: "cay_choi", matched: true, custom: false };
+  if (s.includes("dong ho bom") || s.includes("qua bom") || s.includes("bom")) return { key: "dong_ho_bom", matched: true, custom: false };
+  if (s.includes("bong bay") || s.includes("balloon")) return { key: "bong_bay", matched: true, custom: false };
+  if (s.includes("tia lua") || s.includes("vu no") || s.includes("spark")) return { key: "tia_lua", matched: true, custom: false };
+  if (s.includes("chau hoa") || s.includes("chau cay")) return { key: "chau_hoa", matched: true, custom: false };
+  if (s.includes("sung") || s.includes("pistol")) return { key: "sung", matched: true, custom: false };
+  if (s.includes("vien dan") || s.includes("dan")) return { key: "vien_dan", matched: true, custom: false };
+  if (s.includes("khay") || s.includes("canh")) return { key: "khay_com", matched: true, custom: false };
+  if (s.includes("dien thoai")) return { key: "dien_thoai", matched: true, custom: false };
+  if (s.includes("bai thi") || s.includes("to giay")) return { key: "bai_thi", matched: true, custom: false };
+  if (s.includes("kiem") || s.includes("than khi") || s.includes("sword")) return { key: "kiem", matched: true, custom: false };
+  if (s.includes("binh bay") || s.includes("chiec binh") || s.includes("binh co hep") || s.includes("cai binh") || s.includes("bay khi")) return { key: "binh_bay", matched: true, custom: false };
+  if (s.includes("vot bat") || s.includes("cay vot") || s === "vot") return { key: "vot_bat", matched: true, custom: false };
+  if (s.includes("day thung") || s.includes("cuon day")) return { key: "day_thung", matched: true, custom: false };
+  if (s.includes("tien do") || s.includes("to tien") || s.includes("xap tien") || s.includes("do la") || s.includes("tien mat") || s.includes("dollar") || s.includes("cash")) return { key: "tien_do", matched: true, custom: false };
+  if (s.includes("tui tien") || s.includes("bao tien") || s.includes("vali tien")) return { key: "tui_tien", matched: true, custom: false };
+  if (s.includes("day xich") || s.includes("day dat cho") || s.includes("leash")) return { key: "day_xich", matched: true, custom: false };
+  if (s.includes("ba lo") || s.includes("balo") || s.includes("cap sach")) return { key: "balo", matched: true, custom: false };
+  if (s.includes("vali") || s.includes("cap tap") || s.includes("suitcase") || s.includes("briefcase")) return { key: "vali", matched: true, custom: false };
+  if (s.includes("ban ve") || s.includes("so tay") || s.includes("ve toa thap") || s.includes("notebook") || s.includes("tower drawing")) return { key: "ban_ve_thap", matched: true, custom: false };
+  if (s.includes("hop banh") || s.includes("cake box")) return { key: "hop_banh_dong", matched: true, custom: false };
+  if (s.includes("nen tat") || s.includes("thoi nen") || s.includes("blown candle")) return { key: "nen_tat", matched: true, custom: false };
+  if (s.includes("banh sinh nhat") || s.includes("nen chay") || s.includes("banh kem") || s.includes("birthday cake")) return { key: "banh_sinh_nhat", matched: true, custom: false };
+  if (s.includes("que diem") || s.includes("anh diem") || s.includes("match")) return { key: "que_diem", matched: true, custom: false };
+  if (s.includes("den hai dang") || s.includes("ngon den") || s.includes("den dau") || s.includes("lamp")) return { key: "den_hai_dang", matched: true, custom: false };
+  if (s.includes("canh dieu") || s.includes("day dieu") || s.includes("con dieu") || s.includes("kite")) return { key: "canh_dieu", matched: true, custom: false };
+  if (s.includes("ruong kho bau") || s.includes("kho bau") || s.includes("treasure chest")) return { key: "ruong_kho_bau", matched: true, custom: false };
+  if (s.includes("luoi") || s.includes("ban luoi") || s.includes("net")) return { key: "luoi_bat", matched: true, custom: false };
+  if (s.includes("bang tot nghiep") || s.includes("mu tot nghiep") || s.includes("graduation")) return { key: "bang_cap", matched: true, custom: false };
+  if (s.includes("the den") || s.includes("black card") || s.includes("the vip")) return { key: "the_den", matched: true, custom: false };
+  if (s.includes("guong") || s.includes("mirror")) return { key: "guong", matched: true, custom: false };
+  return { key: slugKey(raw), matched: false, custom: false };
+}
+
+export function normalizePropKey(raw) {
+  return normalizePropInfo(raw).key;
 }
 
 export function normalizeEmotion(raw) {
@@ -97,59 +116,67 @@ export function normalizeEmotion(raw) {
   return "binh_thuong";
 }
 
-export function normalizeAction(raw) {
+export function normalizeActionInfo(raw) {
   const s = stripNorm(raw);
-  if (!s) return "";
-  if (s.includes("tum co") || s.includes("ep vao tuong") || s.includes("grab")) return "grab_collar";
-  if (s.includes("bi ep") || s.includes("pinned")) return "pinned";
-  if (s.includes("chong nanh")) return "hands_on_hips";
-  if (s.includes("chi tay") || s.includes("point")) return "point";
-  if (s.includes("thoi bong")) return "blow_balloon";
-  if (s.includes("ngam mat")) return "dunk_face";
-  if (s.includes("tap boi") || s.includes("boi")) return "swim_practice";
-  if (s.includes("dien thoai") || s.includes("goi dien") || s.includes("nhan tin")) return "phone";
-  if (s.includes("doc sach") || s.includes("xem bai") || s.includes("doc")) return "read";
-  if (s.includes("quet") || s.includes("lau nha")) return "sweep";
-  if (s.includes("vo tay")) return "clap";
-  if (s.includes("be ") || s.includes("om ")) return "carry";
-  if (s.includes("nem do") || s.includes("nem")) return "throw";
-  if (s.includes("ngoi")) return "sit";
-  if (s.includes("di lai") || s.includes("di dao")) return "walk_around";
-  if (s.includes("di toi") || s.includes("buoc toi")) return "walk_in";
-  if (s.includes("di vao") || s.includes("xong vao")) return "enter";
-  if (s.includes("di bo")) return "walk";
-  if (s.includes("chay toi") || s.includes("lao toi") || s.includes("chay")) return "run";
-  if (s.includes("nga")) return "fall";
-  if (s.includes("bop co") || s.includes("ban")) return "shoot";
-  if (s.includes("het len") || s.includes("het")) return "shout";
-  if (s.includes("thuc tinh") || s.includes("phong toi") || s.includes("vung kiem") || s.includes("lao len") || s.includes("jump_lunge")) return "jump_lunge";
-  if (s.includes("tho tay") || s.includes("nam chat") || s.includes("mac ket") || s.includes("reach_trap")) return "reach_trap";
-  if (s.includes("buong tay") || s.includes("mo ban tay") || s.includes("tha ra") || s.includes("let_go")) return "let_go";
-  if (s.includes("cam vot") || s.includes("rinh") || s.includes("hold_net")) return "hold_net";
-  if (s.includes("dau tren canh") || s.includes("treo cay")) return "sit";
-  if (s.includes("rut tien") || s.includes("cam tien") || s.includes("khoe tien") || s.includes("moc tui") || s.includes("dua tien") || s.includes("show_cash")) return "show_cash";
-  if (s.includes("chay may") || s.includes("may chay bo") || s.includes("treadmill") || s.includes("run_treadmill")) return "run_treadmill";
-  if (s.includes("kiet suc") || s.includes("tho doc") || s.includes("met la") || s.includes("exhausted")) return "exhausted";
-  if (s.includes("an mung") || s.includes("nhay cang") || s.includes("reo ho") || s.includes("celebrate")) return "celebrate";
-  if (s.includes("nhun vai") || s.includes("xoe tay") || s.includes("shrug")) return "shrug";
-  if (s.includes("ve thap") || s.includes("ve tranh") || s.includes("ghi chep") || s.includes("draw")) return "draw_notebook";
-  if (s.includes("xach vali") || s.includes("cam vali") || s.includes("nhac vali") || s.includes("lift_case") || s.includes("carry_suitcase")) return "carry_suitcase";
-  if (s.includes("be banh") || s.includes("cam hop banh") || s.includes("mang banh") || s.includes("carry_cake")) return "carry_cake";
-  if (s.includes("giu hop") || s.includes("thang bang") || s.includes("suyt roi") || s.includes("steady_box")) return "steady_box";
-  if (s.includes("thoi nen") || s.includes("uoc nguyen") || s.includes("blow_candle")) return "blow_candle";
-  if (s.includes("cham diem") || s.includes("quet diem") || s.includes("thap den") || s.includes("light_match")) return "light_match";
-  if (s.includes("duoi dieu") || s.includes("tha dieu") || s.includes("chase_kite")) return "chase_kite";
-  if (s.includes("nhay vo") || s.includes("bat lay") || s.includes("nhay ghe") || s.includes("leap_grab")) return "leap_grab";
-  if (s.includes("dau kiem") || s.includes("tranh kho bau") || s.includes("duel")) return "pirate_duel";
-  if (s.includes("ban luoi") || s.includes("quang luoi") || s.includes("fire_net")) return "fire_net";
-  if (s.includes("phong ngang") || s.includes("lao ngang") || s.includes("cat ngang") || s.includes("dart_across")) return "dart_across";
-  if (s.includes("dua xe") || s.includes("vuot len") || s.includes("lai xe") || s.includes("overtake") || s.includes("race_drive")) return "race_drive";
-  if (s.includes("quay lai giup") || s.includes("cuu doi thu") || s.includes("race_help")) return "race_help";
-  if (s.includes("cuoi")) return "laugh";
-  if (s.includes("khoc")) return "cry";
-  if (s.includes("dam") || s.includes("danh")) return "fight";
-  if (s.includes("dung")) return "idle";
-  return s.replace(/[^a-z0-9]+/g, "_");
+  if (!s) return { key: "", matched: true, custom: false };
+  const extKey = Studio3DExtensions.matchAction2D(s);
+  if (extKey) return { key: extKey, matched: true, custom: true };
+  if (s.includes("thuc day") || s.includes("tinh day") || s.includes("vuon vai") || s.includes("ngap") || s.includes("wake_up")) return { key: "wake_up", matched: true, custom: false };
+  if (s.includes("soi guong") || s.includes("nhin guong") || s.includes("trong guong") || s.includes("look_mirror")) return { key: "look_mirror", matched: true, custom: false };
+  if (s.includes("tum co") || s.includes("ep vao tuong") || s.includes("grab")) return { key: "grab_collar", matched: true, custom: false };
+  if (s.includes("bi ep") || s.includes("pinned")) return { key: "pinned", matched: true, custom: false };
+  if (s.includes("chong nanh")) return { key: "hands_on_hips", matched: true, custom: false };
+  if (s.includes("chi tay") || s.includes("point")) return { key: "point", matched: true, custom: false };
+  if (s.includes("thoi bong")) return { key: "blow_balloon", matched: true, custom: false };
+  if (s.includes("ngam mat")) return { key: "dunk_face", matched: true, custom: false };
+  if (s.includes("tap boi") || s.includes("boi")) return { key: "swim_practice", matched: true, custom: false };
+  if (s.includes("dien thoai") || s.includes("goi dien") || s.includes("nhan tin")) return { key: "phone", matched: true, custom: false };
+  if (s.includes("doc sach") || s.includes("xem bai") || s.includes("doc")) return { key: "read", matched: true, custom: false };
+  if (s.includes("quet") || s.includes("lau nha")) return { key: "sweep", matched: true, custom: false };
+  if (s.includes("vo tay")) return { key: "clap", matched: true, custom: false };
+  if (s.includes("be ") || s.includes("om ")) return { key: "carry", matched: true, custom: false };
+  if (s.includes("nem do") || s.includes("nem")) return { key: "throw", matched: true, custom: false };
+  if (s.includes("ngoi")) return { key: "sit", matched: true, custom: false };
+  if (s.includes("di lai") || s.includes("di dao")) return { key: "walk_around", matched: true, custom: false };
+  if (s.includes("di toi") || s.includes("buoc toi")) return { key: "walk_in", matched: true, custom: false };
+  if (s.includes("di vao") || s.includes("xong vao")) return { key: "enter", matched: true, custom: false };
+  if (s.includes("di bo")) return { key: "walk", matched: true, custom: false };
+  if (s.includes("chay toi") || s.includes("lao toi") || s.includes("chay")) return { key: "run", matched: true, custom: false };
+  if (s.includes("nga")) return { key: "fall", matched: true, custom: false };
+  if (s.includes("bop co") || s.includes("ban")) return { key: "shoot", matched: true, custom: false };
+  if (s.includes("het len") || s.includes("het")) return { key: "shout", matched: true, custom: false };
+  if (s.includes("thuc tinh") || s.includes("phong toi") || s.includes("vung kiem") || s.includes("lao len") || s.includes("jump_lunge")) return { key: "jump_lunge", matched: true, custom: false };
+  if (s.includes("tho tay") || s.includes("nam chat") || s.includes("mac ket") || s.includes("reach_trap")) return { key: "reach_trap", matched: true, custom: false };
+  if (s.includes("buong tay") || s.includes("mo ban tay") || s.includes("tha ra") || s.includes("let_go")) return { key: "let_go", matched: true, custom: false };
+  if (s.includes("cam vot") || s.includes("rinh") || s.includes("hold_net")) return { key: "hold_net", matched: true, custom: false };
+  if (s.includes("dau tren canh") || s.includes("treo cay")) return { key: "sit", matched: true, custom: false };
+  if (s.includes("rut tien") || s.includes("cam tien") || s.includes("khoe tien") || s.includes("moc tui") || s.includes("dua tien") || s.includes("show_cash")) return { key: "show_cash", matched: true, custom: false };
+  if (s.includes("chay may") || s.includes("may chay bo") || s.includes("treadmill") || s.includes("run_treadmill")) return { key: "run_treadmill", matched: true, custom: false };
+  if (s.includes("kiet suc") || s.includes("tho doc") || s.includes("met la") || s.includes("exhausted")) return { key: "exhausted", matched: true, custom: false };
+  if (s.includes("an mung") || s.includes("nhay cang") || s.includes("reo ho") || s.includes("celebrate")) return { key: "celebrate", matched: true, custom: false };
+  if (s.includes("nhun vai") || s.includes("xoe tay") || s.includes("shrug")) return { key: "shrug", matched: true, custom: false };
+  if (s.includes("ve thap") || s.includes("ve tranh") || s.includes("ghi chep") || s.includes("draw")) return { key: "draw_notebook", matched: true, custom: false };
+  if (s.includes("xach vali") || s.includes("cam vali") || s.includes("nhac vali") || s.includes("lift_case") || s.includes("carry_suitcase")) return { key: "carry_suitcase", matched: true, custom: false };
+  if (s.includes("be banh") || s.includes("cam hop banh") || s.includes("mang banh") || s.includes("carry_cake")) return { key: "carry_cake", matched: true, custom: false };
+  if (s.includes("giu hop") || s.includes("thang bang") || s.includes("suyt roi") || s.includes("steady_box")) return { key: "steady_box", matched: true, custom: false };
+  if (s.includes("thoi nen") || s.includes("uoc nguyen") || s.includes("blow_candle")) return { key: "blow_candle", matched: true, custom: false };
+  if (s.includes("cham diem") || s.includes("quet diem") || s.includes("thap den") || s.includes("light_match")) return { key: "light_match", matched: true, custom: false };
+  if (s.includes("duoi dieu") || s.includes("tha dieu") || s.includes("chase_kite")) return { key: "chase_kite", matched: true, custom: false };
+  if (s.includes("nhay vo") || s.includes("bat lay") || s.includes("nhay ghe") || s.includes("leap_grab")) return { key: "leap_grab", matched: true, custom: false };
+  if (s.includes("dau kiem") || s.includes("tranh kho bau") || s.includes("duel")) return { key: "pirate_duel", matched: true, custom: false };
+  if (s.includes("ban luoi") || s.includes("quang luoi") || s.includes("fire_net")) return { key: "fire_net", matched: true, custom: false };
+  if (s.includes("phong ngang") || s.includes("lao ngang") || s.includes("cat ngang") || s.includes("dart_across")) return { key: "dart_across", matched: true, custom: false };
+  if (s.includes("dua xe") || s.includes("vuot len") || s.includes("lai xe") || s.includes("overtake") || s.includes("race_drive")) return { key: "race_drive", matched: true, custom: false };
+  if (s.includes("quay lai giup") || s.includes("cuu doi thu") || s.includes("race_help")) return { key: "race_help", matched: true, custom: false };
+  if (s.includes("cuoi")) return { key: "laugh", matched: true, custom: false };
+  if (s.includes("khoc")) return { key: "cry", matched: true, custom: false };
+  if (s.includes("dam") || s.includes("danh")) return { key: "fight", matched: true, custom: false };
+  if (s.includes("dung") || s.includes("ngac nhien") || s.includes("soc") || s.includes("im lang")) return { key: "idle", matched: true, custom: false };
+  return { key: slugKey(raw), matched: false, custom: false };
+}
+
+export function normalizeAction(raw) {
+  return normalizeActionInfo(raw).key;
 }
 
 export function extractSpans(rawText) {
@@ -249,9 +276,14 @@ export function parseScript(scriptText) {
   let pendingAgeUpdate = null;
   let pendingStatusBadge = null;
   let pendingCamOverride = "";
+  let pendingOverheadUpdates = [];
   let inMilestones = false;
   let socialMode = "";
   let modelMode = null;
+
+  const missingScenesMap = new Map();
+  const missingPropsMap = new Map();
+  const missingActionsMap = new Map();
 
   const ensureScene = () => {
     if (parsed.scenes.length === 0) {
@@ -278,6 +310,7 @@ export function parseScript(scriptText) {
       ageUpdate: pendingAgeUpdate ? { ...pendingAgeUpdate } : null,
       statusRaw: pendingStatusBadge !== null ? pendingStatusBadge : null,
       camOverride: pendingCamOverride || "",
+      overheadUpdates: pendingOverheadUpdates.length ? [...pendingOverheadUpdates] : [],
       ...beat,
     };
     parsed.beats.push(item);
@@ -289,6 +322,7 @@ export function parseScript(scriptText) {
     pendingAgeUpdate = null;
     pendingStatusBadge = null;
     pendingCamOverride = "";
+    pendingOverheadUpdates = [];
   };
 
   for (let i = 0; i < rawLines.length; i++) {
@@ -469,6 +503,26 @@ export function parseScript(scriptText) {
       continue;
     }
 
+    // Glowing overhead number directive: SỐ TRÊN ĐẦU: Bi = 100 | Khánh = 9999  OR  SỐ: 100
+    if ((m = line.match(/^(?:SỐ TRÊN ĐẦU|SỐ ĐẦU|CON SỐ|ĐẾM ĐẦU)\s*:\s*(.+)$/i))) {
+      const body = m[1].trim();
+      const bodyLow = stripNorm(body);
+      if (bodyLow === "tat" || bodyLow === "off" || bodyLow === "none") {
+        pendingOverheadUpdates.push({ clear: true });
+      } else {
+        const parts = body.split(/[,|]/).map((x) => x.trim()).filter(Boolean);
+        for (const pt of parts) {
+          const eqIdx = pt.indexOf("=");
+          if (eqIdx > 0) {
+            pendingOverheadUpdates.push({ who: pt.slice(0, eqIdx).trim(), value: pt.slice(eqIdx + 1).trim() });
+          } else {
+            pendingOverheadUpdates.push({ who: "__HERO__", value: pt });
+          }
+        }
+      }
+      continue;
+    }
+
     // Milestones block
     if (/^MỐC\s*:?\s*$/i.test(line)) {
       inMilestones = true;
@@ -508,10 +562,15 @@ export function parseScript(scriptText) {
       const locRaw = left[0] || "lớp học";
       const todRaw = left[1] || "sáng";
       const castList = m[2] ? m[2].split(",").map((x) => x.trim()).filter(Boolean) : [];
+      const locInfo = normalizeLocationInfo(locRaw);
+      if (!locInfo.matched && !missingScenesMap.has(locInfo.key)) {
+        missingScenesMap.set(locInfo.key, { key: locInfo.key, raw: locRaw, timeOfDay: normalizeTimeOfDay(todRaw) });
+      }
       curScene = {
         index: parsed.scenes.length,
         locationRaw: locRaw,
-        location: normalizeLocation(locRaw),
+        location: locInfo.key,
+        locationMatched: locInfo.matched,
         timeOfDayRaw: todRaw,
         timeOfDay: normalizeTimeOfDay(todRaw),
         cast: castList,
@@ -530,10 +589,14 @@ export function parseScript(scriptText) {
     // Action bracket: [Bi: ngồi] or [Hùng: ném đồ, giận]
     if ((m = line.match(/^\[([^:\]]+)\s*:\s*([^\]]+)\]$/))) {
       const parts = m[2].split(",").map((x) => x.trim());
+      const actInfo = normalizeActionInfo(parts[0]);
+      if (!actInfo.matched && actInfo.key && !missingActionsMap.has(actInfo.key)) {
+        missingActionsMap.set(actInfo.key, { key: actInfo.key, raw: parts[0], who: m[1].trim() });
+      }
       pendingActions.push({
         who: m[1].trim(),
         raw: m[2].trim(),
-        action: normalizeAction(parts[0]),
+        action: actInfo.key,
         emotion: parts[1] ? normalizeEmotion(parts[1]) : "",
       });
       continue;
@@ -541,9 +604,13 @@ export function parseScript(scriptText) {
 
     // Close-up 3D prop directive: CẬN: cục tẩy
     if ((m = line.match(/^CẬN\s*:\s*(.+)$/i))) {
+      const propInfo = normalizePropInfo(m[1].trim());
+      if (!propInfo.matched && propInfo.key && !missingPropsMap.has(propInfo.key)) {
+        missingPropsMap.set(propInfo.key, { key: propInfo.key, raw: m[1].trim() });
+      }
       pendingProp = {
         raw: m[1].trim(),
-        key: normalizePropKey(m[1]),
+        key: propInfo.key,
       };
       continue;
     }
@@ -624,6 +691,20 @@ export function parseScript(scriptText) {
     parsed.customModels[modelMode.key] = modelMode.lines.join("\n").trim();
   }
 
+  // Filter out custom Sculta model keys from missing props
+  for (const ck of Object.keys(parsed.customModels || {})) {
+    missingPropsMap.delete(ck);
+  }
+  const missingScenes = [...missingScenesMap.values()];
+  const missingProps = [...missingPropsMap.values()];
+  const missingActions = [...missingActionsMap.values()];
+  parsed.missingVisuals = {
+    scenes: missingScenes,
+    props: missingProps,
+    actions: missingActions,
+    totalCount: missingScenes.length + missingProps.length + missingActions.length,
+  };
+
   // Clean trailing blank lines from social posts
   for (const k of Object.keys(parsed.social)) {
     parsed.social[k] = String(parsed.social[k] || "").trim();
@@ -648,6 +729,38 @@ function parseCounterNumeric(str) {
   return val;
 }
 
+function findPrimaryHeroInRoles(parsed) {
+  const names = Object.keys(parsed.roles || {});
+  if (!names.length) return "";
+  for (const nm of names) {
+    const combo = `${stripNorm(nm)} ${stripNorm(parsed.roles[nm]?.roleType || "")}`;
+    if (/nhan vat chinh|toc vang gai|co bap|spiky|muscle/.test(combo)) return nm;
+  }
+  for (const nm of names) {
+    const k = stripNorm(nm);
+    if (["bi", "leo", "nam", "minh", "hero", "main"].includes(k)) return nm;
+  }
+  for (const nm of names) {
+    const rt = stripNorm(parsed.roles[nm]?.roleType || "");
+    if (rt.includes("ban nam") || rt.includes("dau trang") || rt.includes("stickman")) return nm;
+  }
+  return names[0];
+}
+
+function parseOverheadValue(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  const low = stripNorm(s);
+  if (low.includes("vo cuc") || low.includes("khong gioi han") || s === "∞") return "∞";
+  if (/^\?+$/.test(s)) return s;
+  const cleaned = s.replace(/[.,](?=\d{3}(?:\D|$))/g, "").replace(",", ".");
+  if (/^-?\d+(?:\.\d+)?$/.test(cleaned)) {
+    const n = Number(cleaned);
+    if (Number.isFinite(n)) return Math.round(n);
+  }
+  return s;
+}
+
 function annotateBeats(parsed) {
   let timeMode = "normal";
   let lastScene = -1;
@@ -660,7 +773,43 @@ function annotateBeats(parsed) {
   for (const [nm, meta] of Object.entries(parsed.roles || {})) {
     runningAges[nm] = typeof meta.ageScale === "number" ? meta.ageScale : 1.0;
   }
-  const isMoneyStory = /\$|do la|trieu do|tien|buoc chan|step/i.test(stripNorm((parsed.title || "") + " " + parsed.beats.map((x) => x.text || "").join(" ")));
+  const titleNorm = stripNorm(parsed.title || "");
+  const fullStoryNorm = stripNorm(
+    (parsed.title || "") +
+      " " +
+      (parsed.chapters || []).map((c) => c.title || "").join(" ") +
+      " " +
+      (parsed.beats || []).map((x) => x.text || "").join(" ")
+  );
+  const isMoneyStory = /\$|do la|trieu do|tien|buoc chan|step/i.test(fullStoryNorm);
+
+  // Automatic glowing overhead number / word-quota detection
+  const primaryHero = findPrimaryHeroInRoles(parsed);
+  const hasExplicitOverhead = (parsed.beats || []).some((x) => x.overheadUpdates && x.overheadUpdates.length > 0);
+  const isOverheadNumberStory =
+    hasExplicitOverhead ||
+    /(?:con so|chu so|so|bo dem|dong ho)[^.\n]{0,45}(?:phat sang|lo lung|hien|nhap nhay)?[^.\n]{0,25}tren dau/.test(fullStoryNorm) ||
+    /chi co\s+[0-9][0-9.,]*\s+(?:tu|chu)\s+moi ngay/.test(fullStoryNorm);
+  const isWordQuotaStory =
+    /[0-9]+\s*(?:tu|chu)\s+moi ngay/.test(fullStoryNorm) ||
+    /(?:moi tu|moi chu|so tu con lai|het tu|mat them.*tu)/.test(fullStoryNorm);
+
+  let initialHeroNum = 100;
+  const initMatch =
+    titleNorm.match(/chi co\s+([0-9][0-9.,]*)\s+(?:tu|chu|giay|phut|buoc|diem)/) ||
+    titleNorm.match(/(?:con so|so)\s+([0-9][0-9.,]*)/) ||
+    fullStoryNorm.match(/chi co\s+([0-9][0-9.,]*)\s+(?:tu|chu)\s+moi ngay/) ||
+    fullStoryNorm.match(/(?:con so|so)\s+([0-9][0-9.,]*)\s+(?:phat sang|lo lung)?\s*tren dau/);
+  if (initMatch) {
+    const pv = parseOverheadValue(initMatch[1]);
+    if (typeof pv === "number" && pv >= 0) initialHeroNum = pv;
+  }
+
+  let runningOverhead = {};
+  if (isOverheadNumberStory && primaryHero) {
+    runningOverhead[primaryHero] = initialHeroNum;
+  }
+  const seedPalette = [180, 320, 95, 240, 64, 512];
 
   for (const b of parsed.beats) {
     const low = stripNorm(b.text);
@@ -684,6 +833,72 @@ function annotateBeats(parsed) {
       curStatusHud = b.statusRaw;
     }
     b.statusHud = curStatusHud;
+
+    // Update glowing overhead numbers per beat
+    b.prevOverheadNumbers = { ...runningOverhead };
+    if (b.overheadUpdates && b.overheadUpdates.length) {
+      for (const up of b.overheadUpdates) {
+        if (up.clear) {
+          runningOverhead = {};
+          continue;
+        }
+        const targetName = up.who === "__HERO__" ? primaryHero : up.who;
+        if (targetName) {
+          const val = parseOverheadValue(up.value);
+          if (val !== "") runningOverhead[targetName] = val;
+        }
+      }
+    } else if (isOverheadNumberStory && b.type !== "chapter" && b.type !== "ending") {
+      // New-day reset
+      if (primaryHero && /(?:sang hom sau|qua ngay moi|buoc sang ngay moi|nua dem.*reset|hoi lai|reset ve)/.test(low) && !low.includes("khong")) {
+        runningOverhead[primaryHero] = initialHeroNum;
+      }
+      // Spoken word subtraction for word-quota stories
+      if (isWordQuotaStory && b.type === "dialogue" && typeof runningOverhead[b.speaker] === "number") {
+        const wCount = String(b.text || "").trim().split(/\s+/).filter(Boolean).length;
+        if (wCount > 0) {
+          runningOverhead[b.speaker] = Math.max(0, runningOverhead[b.speaker] - wCount);
+        }
+      }
+      // Check narration / thought assigning overhead numbers to another character
+      let mentionedOtherWithNum = false;
+      const allNames = [...new Set([...Object.keys(parsed.roles || {}), ...(b.cast || [])])];
+      for (const cName of allNames) {
+        if (cName === primaryHero) continue;
+        const cNorm = stripNorm(cName);
+        if (cNorm.length < 2 || !low.includes(cNorm)) continue;
+        const mOther =
+          low.match(new RegExp(cNorm + "[^.]{0,36}?(?:tren dau|con so|so)\\s*[:=]?\\s*([0-9][0-9.,]*|vo cuc)")) ||
+          low.match(new RegExp("(?:tren dau|con so|so)[^.]{0,22}?([0-9][0-9.,]*|vo cuc)[^.]{0,26}?" + cNorm)) ||
+          low.match(new RegExp("([0-9][0-9.,]*)[^.]{0,20}tren dau\\s*" + cNorm));
+        if (mOther) {
+          const val = parseOverheadValue(mOther[1]);
+          if (val !== "") {
+            runningOverhead[cName] = val;
+            mentionedOtherWithNum = true;
+          }
+        }
+      }
+      // "everyone has a number above their head" -> seed cast members missing a number
+      if (/(?:ai cung co|moi nguoi deu co|ca lop deu co)[^.]{0,28}(?:so|con so)/.test(low)) {
+        (b.cast || []).forEach((cName, ci) => {
+          if (runningOverhead[cName] === undefined) {
+            runningOverhead[cName] = seedPalette[ci % seedPalette.length];
+          }
+        });
+      }
+      // Hero remaining number sync mentioned explicitly in narration/thought
+      if (primaryHero && !mentionedOtherWithNum) {
+        const mSync = low.match(/(?:chi con|con lai|con dung|nhay xuong|tut xuong|giam xuong|ve so|la con so|hien len con so|con)\s*([0-9][0-9.,]*)\s*(?:tu|chu)?\b/);
+        if (mSync && /(?:tu|chu|tren dau|so|con so|nhay|tut|giam|chi con|con lai|con dung|ve so)/.test(low)) {
+          const val = parseOverheadValue(mSync[1]);
+          if (typeof val === "number" && val >= 0 && val <= 10000000) {
+            runningOverhead[primaryHero] = val;
+          }
+        }
+      }
+    }
+    b.overheadNumbers = { ...runningOverhead };
 
     if (b.type === "chapter") {
       timeMode = "normal";
@@ -953,6 +1168,8 @@ function inferGenericBeat(b, parsed) {
   let pose = (act0 && act0.action) || "";
   if (!pose) {
     if (low.includes("tum co") || low.includes("ep vao tuong") || low.includes("day vao tu")) pose = "grab_collar";
+    else if (low.includes("thuc day") || low.includes("tinh day") || low.includes("vuon vai")) pose = "wake_up";
+    else if (low.includes("soi guong") || low.includes("nhin vao guong")) pose = "look_mirror";
     else if (low.includes("chong nanh") || low.includes("chan ngang")) pose = "hands_on_hips";
     else if (low.includes("chi tay") || low.includes("chi vao")) pose = "point";
     else if (low.includes("thoi bong bay")) pose = "blow_balloon";
@@ -1096,5 +1313,6 @@ export function buildTimeline(parsed, durationsSec = null, lipSyncEnvelopes = nu
     chapters: parsed.chapters,
     roles: parsed.roles,
     social: parsed.social,
+    missingVisuals: parsed.missingVisuals || { scenes: [], props: [], actions: [], totalCount: 0 },
   };
 }

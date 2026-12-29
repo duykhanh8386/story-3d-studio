@@ -41,6 +41,8 @@ HIDDEN_IMPORTS = [
     "audio_engine",
     "translator",
     "updater",
+    "antigravity_bridge",
+    "studio3d_mcp",
     "wave",
     "runpy",
     "http.server",
@@ -61,7 +63,7 @@ EXCLUDE_MODULES = [
     "skimage",
 ]
 
-COPY_DIRS = ["web", "engine"]
+COPY_DIRS = ["web", "engine", "antigravity-skill"]
 COPY_FILES = ["sample_script.txt", "README.md"]
 IGNORE_NAMES = {"__pycache__", "local_data", ".DS_Store", "Thumbs.db", "app_icon.ico"}
 
@@ -174,7 +176,7 @@ def run_pyinstaller(ico_path: Path) -> None:
 
 
 def main() -> None:
-    version = os.environ.get("APP_VERSION", "2.3.0").strip().lstrip("v") or "2.3.0"
+    version = os.environ.get("APP_VERSION", "2.7.0").strip().lstrip("v") or "2.7.0"
     print(f"[build] 3D Story Video Studio v{version} (Python {sys.version.split()[0]})", flush=True)
     ico_path = generate_ico()
     clean_playwright_browsers()

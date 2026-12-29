@@ -146,14 +146,19 @@ if str(ENGINE_DIR) not in sys.path:
 import elevenlabs_tts as EL  # noqa: E402
 import translator as TR  # noqa: E402
 import updater as UPD  # noqa: E402
+import antigravity_bridge as AGB  # noqa: E402
+
+AGB.ensure_compiled_js(DATA_DIR)
 
 mimetypes.add_type("application/wasm", ".wasm")
 mimetypes.add_type("text/javascript", ".mjs")
 mimetypes.add_type("text/javascript", ".js")
 
 RENDER_POOL = ThreadPoolExecutor(max_workers=1)
+AG_POOL = ThreadPoolExecutor(max_workers=1)
 JOBS_LOCK = threading.Lock()
 JOBS: dict[str, dict] = {}
+AG_JOBS: dict[str, dict] = {}
 SERVER_PORT = 8790
 
 
@@ -263,6 +268,50 @@ def _run_render_job(job_id: str, payload: dict) -> None:
     except Exception as exc:
         with JOBS_LOCK:
             JOBS[job_id].update({"state": "error", "error": str(exc)})
+
+
+def _run_antigravity_job(job_id: str, script: str, missing_visuals: dict, user_note: str) -> None:
+    with JOBS_LOCK:
+        AG_JOBS[job_id] = {
+            "id": job_id,
+            "state": "running",
+            "progress": 5,
+            "message": "Đang kết nối Antigravity Local...",
+            "logs": [],
+            "error": "",
+            "code": "",
+            "result": None,
+            "created_at": utc_iso(),
+        }
+
+    def on_prog(pct: int, msg: str) -> None:
+        with JOBS_LOCK:
+            st = AG_JOBS.get(job_id)
+            if st is not None:
+                st["progress"] = int(pct)
+                st["message"] = str(msg)
+                st["logs"] = (st["logs"] + [str(msg)])[-30:]
+
+    try:
+        res = AGB.run_antigravity_expand(script, missing_visuals, user_note, DATA_DIR, on_progress=on_prog)
+        with JOBS_LOCK:
+            st = AG_JOBS[job_id]
+            if res.get("ok"):
+                st.update({
+                    "state": "done",
+                    "progress": 100,
+                    "message": res.get("summary_vi") or "Đã dựng xong chi tiết mới!",
+                    "result": res,
+                })
+            else:
+                st.update({
+                    "state": "error",
+                    "error": res.get("error") or "Antigravity mở rộng thất bại.",
+                    "code": res.get("code") or "",
+                })
+    except Exception as exc:
+        with JOBS_LOCK:
+            AG_JOBS[job_id].update({"state": "error", "error": str(exc)})
 
 
 def list_all_jobs() -> list[dict]:
@@ -388,7 +437,28 @@ class Studio3DHandler(BaseHTTPRequestHandler):
             self._json({"error": "Not found"}, 404)
             return
 
+        if p == "/api/custom-extensions.js":
+            jsp = AGB.ensure_compiled_js(DATA_DIR)
+            self._send_bytes(jsp.read_bytes(), "text/javascript; charset=utf-8", 200)
+            return
+
+        if p == "/api/antigravity/status":
+            self._json(AGB.get_bridge_status(ROOT, DATA_DIR))
+            return
+
+        m_ag = re.match(r"^/api/antigravity/jobs/([a-zA-Z0-9_-]+)$", p)
+        if m_ag:
+            jid = m_ag.group(1)
+            with JOBS_LOCK:
+                st = dict(AG_JOBS[jid]) if jid in AG_JOBS else None
+            if not st:
+                self._json({"error": "Không tìm thấy tác vụ Antigravity"}, 404)
+                return
+            self._json(st)
+            return
+
         if p == "/api/info":
+            ext_store = AGB.load_extensions_store(DATA_DIR)
             self._json({
                 "app": "3D Story Video Studio",
                 "mode": "studio3d",
@@ -397,20 +467,24 @@ class Studio3DHandler(BaseHTTPRequestHandler):
                 "sculta_wasm": (WEB_DIR / "vendor" / "sculta" / "sculta.wasm").is_file(),
                 "cpu_count": os.cpu_count() or 1,
                 "version_info": UPD.get_local_version(ROOT),
+                "extensions_revision": int(ext_store.get("revision") or 0),
             })
             return
         if p == "/api/update/check":
             self._json(UPD.check_update(ROOT))
             return
         if p == "/api/live-plan":
+            ext_store = AGB.load_extensions_store(DATA_DIR)
             lp = DATA_DIR / "live_plan.json"
             if lp.is_file():
                 try:
-                    self._json(json.loads(lp.read_text(encoding="utf-8")))
+                    data = json.loads(lp.read_text(encoding="utf-8"))
+                    data["extensions_revision"] = int(ext_store.get("revision") or 0)
+                    self._json(data)
                     return
                 except Exception:
                     pass
-            self._json({"revision": 0, "script": ""})
+            self._json({"revision": 0, "script": "", "extensions_revision": int(ext_store.get("revision") or 0)})
             return
         if p == "/api/sample":
             sp = ROOT / "sample_script.txt"
@@ -474,10 +548,54 @@ class Studio3DHandler(BaseHTTPRequestHandler):
             self._json(res)
             return
 
+        if p == "/api/antigravity/expand":
+            script = str(d.get("script") or "").strip()
+            missing_visuals = d.get("missing_visuals") if isinstance(d.get("missing_visuals"), dict) else {}
+            user_note = str(d.get("user_note") or "").strip()
+            if len(script) < 10 and not user_note:
+                self._json({"error": "Kịch bản hoặc ghi chú chi tiết quá ngắn."}, 400)
+                return
+            jid = f"ag_{int(time.time() * 1000)}_{''.join(random.choice(string.ascii_lowercase + string.digits) for _ in range(4))}"
+            with JOBS_LOCK:
+                AG_JOBS[jid] = {
+                    "id": jid,
+                    "state": "queued",
+                    "progress": 1,
+                    "message": "Đang xếp hàng gửi cho Antigravity Local...",
+                    "logs": [],
+                    "error": "",
+                    "code": "",
+                    "result": None,
+                    "created_at": utc_iso(),
+                }
+            AG_POOL.submit(_run_antigravity_job, jid, script, missing_visuals, user_note)
+            self._json({"ok": True, "id": jid})
+            return
+
+        if p == "/api/antigravity/install-bridge":
+            try:
+                res = AGB.install_mcp_bridge(ROOT, DATA_DIR, SERVER_PORT)
+                self._json({"ok": True, **res})
+            except Exception as exc:
+                self._json({"ok": False, "error": str(exc)}, 500)
+            return
+
+        if p == "/api/antigravity/open-login":
+            res = AGB.open_agy_login_terminal()
+            self._json(res, 200 if res.get("ok") else 400)
+            return
+
+        if p == "/api/antigravity/extensions/delete":
+            kind = str(d.get("kind") or "")
+            key = str(d.get("key") or "")
+            res = AGB.delete_extension_item(DATA_DIR, kind, key)
+            self._json(res, 200 if res.get("ok") else 400)
+            return
+
         if p == "/api/update/apply":
             res = UPD.apply_update(ROOT, TMP_DIR, force=bool(d.get("force")))
             if res.get("ok") and not res.get("already_latest"):
-                for mod in (EL, TR, UPD):
+                for mod in (EL, TR, UPD, AGB):
                     try:
                         importlib.reload(mod)
                     except Exception:

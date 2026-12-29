@@ -7,6 +7,7 @@
 // - 8-frame cartoon mouth visemes & expressive big eyes
 // - Cute 2D Puppy holding looped red leash, hand-held "$" cash & props, unflipped overhead tags & rolling "$" HUD!
 import * as THREE from "three";
+import { Studio3DExtensions } from "./custom_extensions.js";
 
 const INK = "#1d1259"; // Signature deep royal indigo outline ink
 const FONT_STACK = `"Segoe UI", system-ui, "Malgun Gothic", "Yu Gothic", "Meiryo", "Microsoft YaHei", sans-serif`;
@@ -1573,9 +1574,52 @@ export class Stickman25DEngine {
     } else if (effPose === "hands_on_hips") {
       handL = [-46, -104]; handTypeL = "fist_clench";
       handR = [46, -104]; handTypeR = "fist_clench";
+    } else if (effPose === "wake_up") {
+      // Morning stretch -> noticing glowing number in the mirror!
+      if (u < 0.45) {
+        const stretch = Math.sin(clamp(u / 0.45) * Math.PI);
+        bodyY = -stretch * 8;
+        torsoAng = -stretch * 0.05;
+        handL = [-68, -192 - stretch * 16]; handTypeL = "splay_open";
+        handR = [68, -192 - stretch * 16]; handTypeR = "splay_open";
+        headMode = "front";
+      } else {
+        const look = clamp((u - 0.45) / 0.35);
+        bodyY = 0;
+        torsoAng = look * 0.03;
+        handL = [-46, -84]; handTypeL = "relaxed_side";
+        handR = [lerp(66, 86, look), lerp(-184, -148, look)]; handTypeR = "point_finger";
+        headMode = "threeQuarter";
+        headAng = -0.04 * look;
+      }
+    } else if (effPose === "look_mirror") {
+      headMode = "threeQuarter";
+      headAng = -0.04;
+      torsoAng = 0.02;
+      handR = [86, -152 + Math.sin(tStep * 3.0) * 3]; handTypeR = "point_finger";
+      handL = [-46, -84]; handTypeL = "relaxed_side";
     } else if (effPose === "shrug") {
       handL = [-62, -138]; handTypeL = "splay_open";
       handR = [62, -138]; handTypeR = "splay_open";
+    } else if (Studio3DExtensions.hasAction2D(effPose)) {
+      const customPose = Studio3DExtensions.applyAction2D(effPose, {
+        bodyY, torsoAng, headAng, headMode,
+        handL: [...handL], handR: [...handR],
+        handTypeL, handTypeR,
+        footL: [...footL], footR: [...footR],
+      }, tStep, u);
+      if (customPose) {
+        if (typeof customPose.bodyY === "number") bodyY = customPose.bodyY;
+        if (typeof customPose.torsoAng === "number") torsoAng = customPose.torsoAng;
+        if (typeof customPose.headAng === "number") headAng = customPose.headAng;
+        if (customPose.headMode) headMode = customPose.headMode;
+        if (Array.isArray(customPose.handL)) handL = customPose.handL;
+        if (Array.isArray(customPose.handR)) handR = customPose.handR;
+        if (customPose.handTypeL) handTypeL = customPose.handTypeL;
+        if (customPose.handTypeR) handTypeR = customPose.handTypeR;
+        if (Array.isArray(customPose.footL)) footL = customPose.footL;
+        if (Array.isArray(customPose.footR)) footR = customPose.footR;
+      }
     }
 
     const totalScale = scale * st.scale * ageScale;
@@ -1822,6 +1866,13 @@ export class Stickman25DEngine {
       this._drawCashProp(ctx, ikR.ex + 4, ikR.ey + 4, -0.18);
     } else if (showPhoneHand) {
       this._drawPhoneProp(ctx, ikR.ex + 4, ikR.ey - 10, 0.12);
+    } else if (activeProp && Studio3DExtensions.hasProp2D(activeProp)) {
+      const pDef = Studio3DExtensions.getProp2D(activeProp);
+      if (pDef && pDef.anchor === "hand_both") {
+        Studio3DExtensions.drawProp2D(activeProp, ctx, (ikL.ex + ikR.ex) * 0.5, (ikL.ey + ikR.ey) * 0.5 - 10, { tStep, u, rot: -torsoAng, INK, roundRect });
+      } else if (pDef && pDef.anchor === "hand_r") {
+        Studio3DExtensions.drawProp2D(activeProp, ctx, ikR.ex + 6, ikR.ey - 4, { tStep, u, rot: -torsoAng, INK, roundRect });
+      }
     }
     const handAngR = useHeroFlexR ? 0.08 : Math.atan2(ikR.ey - ikR.jy, ikR.ex - ikR.jx) + Math.PI / 2;
     drawStickmanHand(ctx, ikR.ex, ikR.ey, handAngR, handTypeR, 1);
@@ -1858,7 +1909,19 @@ export class Stickman25DEngine {
     }
 
     ctx.restore(); // head
+    if (activeProp && Studio3DExtensions.hasProp2D(activeProp)) {
+      const pDefHead = Studio3DExtensions.getProp2D(activeProp);
+      if (pDefHead && pDefHead.anchor === "head_top") {
+        Studio3DExtensions.drawProp2D(activeProp, ctx, 0, isMuscular ? -224 : -232, { tStep, u, rot: -torsoAng, INK, roundRect });
+      }
+    }
     ctx.restore(); // torso
+    if (activeProp && Studio3DExtensions.hasProp2D(activeProp)) {
+      const pDefGnd = Studio3DExtensions.getProp2D(activeProp);
+      if (pDefGnd && pDefGnd.anchor === "ground") {
+        Studio3DExtensions.drawProp2D(activeProp, ctx, 68, -6, { tStep, u, rot: 0, INK, roundRect });
+      }
+    }
     // Draw fixed study desk in front of seated knees so feet dangling vs floor contact reads unmistakably!
     if (hasDesk) {
       ctx.save();
@@ -1887,6 +1950,107 @@ export class Stickman25DEngine {
     ctx.strokeText(text, x, y);
     ctx.fillStyle = "#ffd43b";
     ctx.fillText(text, x, y);
+    ctx.restore();
+  }
+
+  _drawOverheadNumber(ctx, rawVal, prevRawVal, u, t, x, y, scale = 1.0) {
+    if (rawVal === undefined || rawVal === null || rawVal === "") return;
+    const isNum = typeof rawVal === "number" && Number.isFinite(rawVal);
+    const hasPrevNum = typeof prevRawVal === "number" && Number.isFinite(prevRawVal);
+    const changed = isNum && hasPrevNum && prevRawVal !== rawVal;
+    const animProg = changed ? clamp(u / 0.42) : 1.0;
+    const dispVal = changed ? Math.round(lerp(prevRawVal, rawVal, animProg)) : rawVal;
+    const text = typeof dispVal === "number" ? dispVal.toLocaleString("en-US") : String(dispVal);
+
+    // Theme color shifts cleanly with urgency (golden-cyan -> amber -> pulsing crimson)
+    let mainColor = "#fef08a";
+    let subColor = "#67e8f9";
+    let glowColor = "rgba(56, 189, 248, 0.92)";
+    let borderCol = "#38bdf8";
+    let urgentPulse = 0;
+    if (isNum) {
+      if (rawVal <= 5) {
+        mainColor = "#fee2e2";
+        subColor = "#f87171";
+        glowColor = "rgba(239, 68, 68, 0.95)";
+        borderCol = "#ef4444";
+        urgentPulse = Math.sin(t * 10.0) * 0.08;
+      } else if (rawVal <= 20) {
+        mainColor = "#fef3c7";
+        subColor = "#fb923c";
+        glowColor = "rgba(245, 158, 11, 0.92)";
+        borderCol = "#f59e0b";
+        urgentPulse = Math.sin(t * 5.0) * 0.04;
+      }
+    }
+
+    const changePop = changed && u < 0.35 ? Math.sin((u / 0.35) * Math.PI) * 0.24 : 0;
+    const s = clamp(scale, 0.72, 1.38) * (1 + urgentPulse + changePop);
+    const floatY = Math.sin(t * 3.2) * 3.5;
+    const cy = Math.max(46, y + floatY);
+    const fs = Math.round(34 * s);
+
+    ctx.save();
+    ctx.translate(x, cy);
+
+    // Soft radial luminous aura behind the floating digits
+    const auraR = Math.max(42, fs * 1.45);
+    const aura = ctx.createRadialGradient(0, 0, fs * 0.12, 0, 0, auraR);
+    aura.addColorStop(0, isNum && rawVal <= 5 ? "rgba(239, 68, 68, 0.55)" : isNum && rawVal <= 20 ? "rgba(251, 146, 60, 0.45)" : "rgba(56, 189, 248, 0.45)");
+    aura.addColorStop(0.55, isNum && rawVal <= 5 ? "rgba(239, 68, 68, 0.18)" : "rgba(250, 204, 21, 0.16)");
+    aura.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle frosted neon pill behind number for razor readability against bright sky/walls
+    ctx.font = `900 ${fs}px ${FONT_STACK}`;
+    const tw = ctx.measureText(text).width;
+    const pw = Math.max(fs * 1.65, tw + 26 * s);
+    const ph = fs + 14 * s;
+    ctx.shadowColor = glowColor;
+    ctx.shadowBlur = 18 * s;
+    ctx.fillStyle = "rgba(15, 23, 42, 0.56)";
+    roundRect(ctx, -pw / 2, -ph / 2, pw, ph, ph / 2);
+    ctx.fill();
+    ctx.strokeStyle = borderCol;
+    ctx.lineWidth = Math.max(2.2, 2.8 * s);
+    ctx.stroke();
+
+    // Multi-layered glowing digits
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+    ctx.shadowBlur = 16 * s;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = Math.max(4.5, 6.5 * s);
+    ctx.strokeText(text, 0, 1);
+
+    const grad = ctx.createLinearGradient(0, -fs * 0.55, 0, fs * 0.55);
+    grad.addColorStop(0, "#ffffff");
+    grad.addColorStop(0.35, mainColor);
+    grad.addColorStop(1, subColor);
+    ctx.fillStyle = grad;
+    ctx.fillText(text, 0, 1);
+
+    // Floating word-cost delta spark (-4, +100) right beside badge when changing
+    if (changed && u < 0.78) {
+      const delta = rawVal - prevRawVal;
+      const dTxt = delta > 0 ? `+${delta}` : `${delta}`;
+      const dp = u / 0.78;
+      ctx.shadowBlur = 8;
+      ctx.shadowColor = delta < 0 ? "#ef4444" : "#22c55e";
+      ctx.globalAlpha = 1 - dp;
+      ctx.font = `900 ${Math.round(21 * s)}px ${FONT_STACK}`;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 5;
+      const dx = pw / 2 + 24 * s;
+      const dy = -dp * 28 * s;
+      ctx.strokeText(dTxt, dx, dy);
+      ctx.fillStyle = delta < 0 ? "#fca5a5" : "#86efac";
+      ctx.fillText(dTxt, dx, dy);
+    }
     ctx.restore();
   }
 
@@ -2058,12 +2222,28 @@ export class Stickman25DEngine {
           ev.location
         );
       }
-      // Draw overhead nickname tag UNFLIPPED after restoring character transform!
+      // Draw overhead nickname tag & glowing overhead number UNFLIPPED after restoring character transform!
+      let overheadY = it.proj.y - (it.st.species === "puppy" ? 130 : it.st.species === "race_car" ? 95 : 352 * (it.st.ageScale || 1)) * it.proj.scale;
       if (it.st.tag) {
-        const tagOff = it.st.species === "puppy" ? 130 : it.st.species === "race_car" ? 95 : 352 * (it.st.ageScale || 1);
-        this._drawOverheadTag(ctx, it.st.tag, it.proj.x, it.proj.y - tagOff * it.proj.scale);
+        this._drawOverheadTag(ctx, it.st.tag, it.proj.x, overheadY);
+        overheadY -= 44 * clamp(it.proj.scale, 0.75, 1.25);
+      }
+      const ohVal = ev.overheadNumbers && ev.overheadNumbers[it.name];
+      if (ohVal !== undefined && ohVal !== "") {
+        const ohPrev = ev.prevOverheadNumbers ? ev.prevOverheadNumbers[it.name] : ohVal;
+        this._drawOverheadNumber(ctx, ohVal, ohPrev, u, t, it.proj.x, overheadY - 12 * it.proj.scale, it.proj.scale);
       }
     }
+
+    // Run any custom Antigravity-generated 2D overlay mechanics!
+    Studio3DExtensions.renderOverlays2D(ctx, {
+      ev, u, t, tStep, W, H,
+      chars: drawItems,
+      hero: drawItems.find((d) => d.name === primaryHeroName) || drawItems[0] || null,
+      storyNorm: stripKey(opts.title || ""),
+      beatNorm: stripKey(ev.text || ""),
+      INK, roundRect, FONT_STACK,
+    });
 
     // Gamified "+$1" floating step popups, TOI status/level badge & rolling corner balance card
     this._drawStepPopups(ctx, activeScreen, ev.inferredPose || "", t, showCashStory);
