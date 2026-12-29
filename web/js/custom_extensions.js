@@ -52,10 +52,12 @@ function _matchAlias(normStr, map) {
 }
 
 const DUP_OVERHEAD_RE = /^(?:con_so_\d+|con_so_trao_doi|so_tren_dau|so_phat_sang_tren_dau|dem_tren_dau)/;
+const BLOCKED_EXT_KEYS = new Set(["san_tron_truot_chan_fx", "truot_chan_dap_thung_rac_fx", "truot_chan_dap_thung_rac"]);
 
 export function isDuplicateOverheadExtension(kind, def = {}) {
-  if (kind !== "props2d" && kind !== "overlays2d") return false;
   const key = stripExtNorm(def.key || "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+  if (BLOCKED_EXT_KEYS.has(key)) return true;
+  if (kind !== "props2d" && kind !== "overlays2d") return false;
   const lbl = stripExtNorm(def.label || "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
   return DUP_OVERHEAD_RE.test(key) || DUP_OVERHEAD_RE.test(lbl);
 }
@@ -110,6 +112,7 @@ class Studio3DExtensionsRegistry {
 
   registerAction2D(def = {}) {
     const key = stripExtNorm(def.key).replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+    if (BLOCKED_EXT_KEYS.has(key)) return false;
     if (!key || typeof def.applyPose !== "function") return false;
     this.actions2d.set(key, {
       key,

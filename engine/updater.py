@@ -80,7 +80,7 @@ def get_local_version(root: Path) -> dict:
         "short_sha": sha[:7] if sha else "unknown",
         "message": str(info.get("commitMessage") or "").strip(),
         "date": str(info.get("updatedAt") or info.get("builtAt") or "").strip(),
-        "version": str(info.get("version") or "2.7.2").strip(),
+        "version": str(info.get("version") or "2.7.3").strip(),
     }
 
 

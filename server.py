@@ -158,6 +158,7 @@ RENDER_POOL = ThreadPoolExecutor(max_workers=1)
 AG_POOL = ThreadPoolExecutor(max_workers=1)
 JOBS_LOCK = threading.Lock()
 JOBS: dict[str, dict] = {}
+ACTIVE_PROCS: dict[str, subprocess.Popen] = {}
 AG_JOBS: dict[str, dict] = {}
 SERVER_PORT = 8790
 
@@ -179,6 +180,21 @@ def find_ffmpeg() -> str:
 def _run_render_job(job_id: str, payload: dict) -> None:
     out_dir = RENDERS_DIR / job_id
     out_dir.mkdir(parents=True, exist_ok=True)
+    pause_flag = out_dir / "_pause.flag"
+    cancel_flag = out_dir / "_cancel.flag"
+    if cancel_flag.exists():
+        cancel_flag.unlink(missing_ok=True)
+        pause_flag.unlink(missing_ok=True)
+        shutil.rmtree(out_dir / "_tam", ignore_errors=True)
+        with JOBS_LOCK:
+            JOBS[job_id] = {
+                **JOBS.get(job_id, {"id": job_id, "logs": [], "created_at": utc_iso(), "info": None}),
+                "state": "cancelled",
+                "message": "⏹ Đã hủy render.",
+                "error": "",
+            }
+        return
+
     job_file = out_dir / "job.json"
     job_payload = {
         **payload,
@@ -190,9 +206,9 @@ def _run_render_job(job_id: str, payload: dict) -> None:
     with JOBS_LOCK:
         JOBS[job_id] = {
             "id": job_id,
-            "state": "running",
+            "state": "paused" if pause_flag.exists() else "running",
             "progress": 1,
-            "message": "Đang khởi động trình render 3D...",
+            "message": "⏸ Đã tạm dừng render — bấm Tiếp tục để chạy tiếp" if pause_flag.exists() else "Đang khởi động trình render 3D...",
             "logs": [],
             "error": "",
             "created_at": utc_iso(),
@@ -226,6 +242,8 @@ def _run_render_job(job_id: str, payload: dict) -> None:
                 encoding="utf-8",
                 errors="replace",
             )
+            with JOBS_LOCK:
+                ACTIVE_PROCS[job_id] = proc
             assert proc.stdout is not None
             for line in proc.stdout:
                 lf.write(line)
@@ -239,13 +257,40 @@ def _run_render_job(job_id: str, payload: dict) -> None:
                         if s.startswith("PROGRESS "):
                             parts = s.split(" ", 2)
                             if len(parts) >= 3:
-                                try:
-                                    st["progress"] = int(parts[1])
-                                except ValueError:
-                                    pass
-                                st["message"] = parts[2]
+                                is_paused = st.get("state") == "paused" or pause_flag.exists()
+                                if st.get("state") != "cancelled" and not is_paused:
+                                    try:
+                                        st["progress"] = int(parts[1])
+                                    except ValueError:
+                                        pass
+                                    st["state"] = "running"
+                                    st["message"] = parts[2]
+                        elif s.startswith("PAUSED "):
+                            st["state"] = "paused"
+                            st["message"] = s.split(" ", 1)[1].strip() or "⏸ Đã tạm dừng render — bấm Tiếp tục để chạy tiếp"
+                        elif s.startswith("RESUMED "):
+                            if not pause_flag.exists() and st.get("state") != "cancelled":
+                                st["state"] = "running"
+                                st["message"] = s.split(" ", 1)[1].strip() or "▶ Đang tiếp tục render…"
+                        elif s.startswith("CANCELLED "):
+                            st["state"] = "cancelled"
+                            st["message"] = s.split(" ", 1)[1].strip() or "⏹ Đã hủy render."
                         st["logs"] = (st["logs"] + [s])[-40:]
             rc = proc.wait()
+
+        with JOBS_LOCK:
+            was_cancelled = (JOBS.get(job_id) or {}).get("state") == "cancelled"
+        if was_cancelled or cancel_flag.exists() or rc == 130:
+            pause_flag.unlink(missing_ok=True)
+            cancel_flag.unlink(missing_ok=True)
+            shutil.rmtree(out_dir / "_tam", ignore_errors=True)
+            with JOBS_LOCK:
+                JOBS[job_id].update({
+                    "state": "cancelled",
+                    "message": "⏹ Đã hủy render.",
+                    "error": "",
+                })
+            return
 
         mp4 = out_dir / "video.mp4"
         info_p = out_dir / "info.json"
@@ -267,7 +312,12 @@ def _run_render_job(job_id: str, payload: dict) -> None:
                 })
     except Exception as exc:
         with JOBS_LOCK:
-            JOBS[job_id].update({"state": "error", "error": str(exc)})
+            if (JOBS.get(job_id) or {}).get("state") != "cancelled":
+                JOBS[job_id].update({"state": "error", "error": str(exc)})
+    finally:
+        with JOBS_LOCK:
+            ACTIVE_PROCS.pop(job_id, None)
+        pause_flag.unlink(missing_ok=True)
 
 
 def _run_antigravity_job(job_id: str, script: str, missing_visuals: dict, user_note: str) -> None:
@@ -696,6 +746,79 @@ class Studio3DHandler(BaseHTTPRequestHandler):
                 "end_beat": int(d.get("end_beat") or 0),
             })
             self._json({"ok": True, "id": jid})
+            return
+
+        m = re.match(r"^/api/jobs/([a-zA-Z0-9_-]+)/pause$", p)
+        if m:
+            jid = m.group(1)
+            with JOBS_LOCK:
+                st = JOBS.get(jid)
+                if not st:
+                    self._json({"ok": False, "error": "Không tìm thấy tác vụ render."}, 404)
+                    return
+                if st.get("state") not in ("running", "queued", "paused"):
+                    self._json({"ok": False, "error": f"Không thể tạm dừng ở trạng thái {st.get('state')}."}, 409)
+                    return
+                out_dir = RENDERS_DIR / jid
+                out_dir.mkdir(parents=True, exist_ok=True)
+                (out_dir / "_pause.flag").write_text("1", encoding="utf-8")
+                st["state"] = "paused"
+                st["message"] = "⏸ Đã tạm dừng render — bấm Tiếp tục để chạy tiếp"
+                st["logs"] = (st.get("logs", []) + ["⏸ Người dùng tạm dừng render"])[-40:]
+            self._json({"ok": True, "state": "paused"})
+            return
+
+        m = re.match(r"^/api/jobs/([a-zA-Z0-9_-]+)/resume$", p)
+        if m:
+            jid = m.group(1)
+            with JOBS_LOCK:
+                st = JOBS.get(jid)
+                if not st:
+                    self._json({"ok": False, "error": "Không tìm thấy tác vụ render."}, 404)
+                    return
+                if st.get("state") not in ("paused", "running"):
+                    self._json({"ok": False, "error": f"Không thể tiếp tục ở trạng thái {st.get('state')}."}, 409)
+                    return
+                (RENDERS_DIR / jid / "_pause.flag").unlink(missing_ok=True)
+                st["state"] = "running"
+                st["message"] = "▶ Đang tiếp tục render…"
+                st["logs"] = (st.get("logs", []) + ["▶ Người dùng tiếp tục render"])[-40:]
+            self._json({"ok": True, "state": "running"})
+            return
+
+        m = re.match(r"^/api/jobs/([a-zA-Z0-9_-]+)/cancel$", p)
+        if m:
+            jid = m.group(1)
+            with JOBS_LOCK:
+                st = JOBS.get(jid)
+                if not st:
+                    self._json({"ok": False, "error": "Không tìm thấy tác vụ render."}, 404)
+                    return
+                if st.get("state") not in ("queued", "running", "paused"):
+                    self._json({"ok": False, "error": f"Không thể hủy ở trạng thái {st.get('state')}."}, 409)
+                    return
+                out_dir = RENDERS_DIR / jid
+                out_dir.mkdir(parents=True, exist_ok=True)
+                (out_dir / "_cancel.flag").write_text("1", encoding="utf-8")
+                (out_dir / "_pause.flag").unlink(missing_ok=True)
+                st["state"] = "cancelled"
+                st["message"] = "⏹ Đã hủy render."
+                st["error"] = ""
+                st["logs"] = (st.get("logs", []) + ["⏹ Người dùng hủy render"])[-40:]
+                proc = ACTIVE_PROCS.get(jid)
+
+            def _force_kill_if_stuck(p_ref: subprocess.Popen | None) -> None:
+                if p_ref is None:
+                    return
+                time.sleep(1.5)
+                try:
+                    if p_ref.poll() is None:
+                        p_ref.terminate()
+                except Exception:
+                    pass
+
+            threading.Thread(target=_force_kill_if_stuck, args=(proc,), daemon=True).start()
+            self._json({"ok": True, "state": "cancelled"})
             return
 
         m = re.match(r"^/api/jobs/([a-zA-Z0-9_-]+)/delete$", p)

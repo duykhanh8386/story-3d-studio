@@ -1869,6 +1869,48 @@ export function computePoseState(c, opts = {}) {
     st.headRot = [0.35, 0, 0];
     st.armL = [-0.55, 0, 0.28]; st.armR = [-0.55, 0, -0.28];
     st.kneeL = [0.46, 0, 0]; st.kneeR = [0.46, 0, 0];
+  } else if (pose === "slip_trash") {
+    if (u < 0.20) {
+      const k = clamp01(u / 0.20);
+      st.pelvisPos = [0, 0.85 - 0.12 * k, 0];
+      st.pelvisRot = [0.68 * k, 0, 0];
+      st.armL = [-2.25, 0, 0.65]; st.armR = [-2.25, 0, -0.65];
+      st.legL = [-0.65 * k, 0, 0]; st.legR = [-0.95 * k, 0, 0];
+      st.handL = "spread"; st.handR = "spread";
+    } else if (u < 0.46) {
+      const k = clamp01((u - 0.20) / 0.26);
+      st.pelvisPos = [0, 0.72 - 0.34 * k, 0];
+      st.pelvisRot = [0.68 - 2.08 * k, 0, 0];
+      st.armL = [-2.35, 0, 0.42]; st.armR = [-2.35, 0, -0.42];
+      st.legL = [0.35, 0, 0]; st.legR = [0.15, 0, 0];
+      st.handL = "spread"; st.handR = "spread";
+    } else {
+      st.pelvisPos = [0, 0.24, 0];
+      st.pelvisRot = [-1.45, 0, 0];
+      st.armL = [-1.85, 0, 0.62]; st.armR = [-1.65, 0, -0.58];
+      st.legL = [0.38, 0, 0]; st.legR = [-0.26, 0, 0];
+      st.squash = [1.08, 0.92, 1.08];
+      st.handL = "spread"; st.handR = "spread";
+    }
+  } else if (pose === "kneel_pant") {
+    const pant = frozen ? 0 : Math.sin(animT * 8.5) * 0.04;
+    st.pelvisPos = [0, 0.48, 0];
+    st.torsoRot = [0.42 + pant, 0, 0];
+    st.headRot = [0.22 + pant, 0, 0];
+    st.kneeL = [1.55, 0, 0]; st.kneeR = [1.55, 0, 0];
+    st.armL = [-0.62, 0, 0.22]; st.armR = [-0.62, 0, -0.22];
+    st.handL = "spread"; st.handR = "spread";
+  } else if (pose === "clutch_throat") {
+    const sh = frozen ? 0 : Math.sin(animT * 16) * 0.03;
+    st.armL = [-1.38 + sh, 0.35, 0.45]; st.elbowL = [-1.25, 0, 0];
+    st.armR = [-1.38 - sh, -0.35, -0.45]; st.elbowR = [-1.25, 0, 0];
+    st.headRot = [-0.08, sh * 2, 0];
+    st.handL = "grip"; st.handR = "grip";
+  } else if (pose === "hug") {
+    st.torsoRot = [0.16, 0, 0];
+    st.armL = [-1.25, 0.42, 0.15]; st.elbowL = [-0.45, 0, 0];
+    st.armR = [-1.25, -0.42, -0.15]; st.elbowR = [-0.45, 0, 0];
+    st.handL = "spread"; st.handR = "spread";
   } else if (pose === "fall") {
     const p = easeOutBack(clamp01(u * 2.5));
     st.pelvisPos = [0, 0.24, 0];

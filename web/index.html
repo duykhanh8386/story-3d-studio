@@ -95,7 +95,7 @@
 <header>
   <div class="brand">
     <span>🎬 3D Story Video Studio</span>
-    <span class="pill" id="verBadge" title="Phiên bản & commit hiện tại">v2.7.2</span>
+    <span class="pill" id="verBadge" title="Phiên bản & commit hiện tại">v2.7.3</span>
     <span class="pill" id="scultaBadge">Sculta Rust WASM…</span>
     <span class="pill ok" id="ffBadge">FFmpeg OK</span>
   </div>
@@ -255,6 +255,10 @@
           <span id="renderPct" class="pill">0%</span>
         </div>
         <div class="prog-bar"><div class="prog-fill" id="renderFill"></div></div>
+        <div class="row" id="renderCtrlRow" style="margin-top:8px;gap:8px;">
+          <button class="sm amber" id="btnPauseRender" onclick="togglePauseRender()">⏸ Tạm dừng render</button>
+          <button class="sm" id="btnCancelRender" onclick="cancelActiveRender()" style="border-color:rgba(248,113,113,.45);color:#fca5a5;">⏹ Hủy render</button>
+        </div>
         <div class="log-box" id="renderLog"></div>
       </div>
     </div>
@@ -322,6 +326,8 @@ let curTime = 0;
 let voiceCatalog = null;
 let castVoices = {};
 let pollTimer = null;
+let activeRenderJobId = null;
+let activeRenderState = null;
 let curLang = "vi";
 let curTranslation = null;
 let showSubtitles = true;
@@ -1026,6 +1032,11 @@ window.startRender = async () => {
   if (script.length < 20) return alert("Kịch bản quá ngắn.");
   $("btnRender").disabled = true;
   $("renderStatusWrap").classList.remove("hidden");
+  $("renderCtrlRow").classList.remove("hidden");
+  $("btnPauseRender").disabled = false;
+  $("btnPauseRender").classList.add("amber");
+  $("btnPauseRender").textContent = "⏸ Tạm dừng render";
+  $("renderFill").style.background = "";
   $("renderMsg").textContent = "Đang gửi tác vụ render…";
   $("renderPct").textContent = "0%";
   $("renderFill").style.width = "0%";
@@ -1051,15 +1062,94 @@ window.startRender = async () => {
     });
     const d = await r.json();
     if (!r.ok || !d.id) throw new Error(d.error || "Không tạo được tác vụ render");
+    activeRenderJobId = d.id;
+    activeRenderState = "queued";
     watchJob(d.id);
+    await refreshJobs();
   } catch (e) {
     $("renderMsg").textContent = "Lỗi: " + e.message;
+    $("renderCtrlRow").classList.add("hidden");
     $("btnRender").disabled = false;
   }
 };
 
+function syncRenderControlUI(j) {
+  const st = j.state || "";
+  activeRenderState = st;
+  const fill = $("renderFill");
+  const row = $("renderCtrlRow");
+  const btnPause = $("btnPauseRender");
+  if (st === "paused") {
+    row.classList.remove("hidden");
+    btnPause.disabled = false;
+    btnPause.classList.remove("amber");
+    btnPause.style.background = "rgba(34,197,94,.22)";
+    btnPause.style.borderColor = "rgba(74,222,128,.55)";
+    btnPause.style.color = "#86efac";
+    btnPause.textContent = "▶ Tiếp tục render";
+    fill.style.background = "linear-gradient(90deg, #f59e0b, #fbbf24)";
+  } else if (st === "running" || st === "queued") {
+    row.classList.remove("hidden");
+    btnPause.disabled = false;
+    btnPause.classList.add("amber");
+    btnPause.style.background = "";
+    btnPause.style.borderColor = "";
+    btnPause.style.color = "";
+    btnPause.textContent = "⏸ Tạm dừng render";
+    fill.style.background = "";
+  } else {
+    row.classList.add("hidden");
+    fill.style.background = st === "cancelled" ? "#64748b" : "";
+  }
+}
+
+window.pauseJobById = async (id, curState) => {
+  const action = curState === "paused" ? "resume" : "pause";
+  try {
+    const r = await fetch(`/api/jobs/${encodeURIComponent(id)}/${action}`, { method: "POST" });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error(d.error || "Không đổi được trạng thái");
+    if (id === activeRenderJobId) {
+      syncRenderControlUI({ state: d.state });
+      $("renderMsg").textContent = d.state === "paused"
+        ? "⏸ Đã tạm dừng render — bấm Tiếp tục để chạy tiếp"
+        : "▶ Đang tiếp tục render…";
+    }
+    await refreshJobs();
+  } catch (e) {
+    alert("Lỗi tạm dừng/tiếp tục render: " + e.message);
+  }
+};
+
+window.cancelJobById = async (id) => {
+  try {
+    const r = await fetch(`/api/jobs/${encodeURIComponent(id)}/cancel`, { method: "POST" });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error(d.error || "Không hủy được tác vụ");
+    if (id === activeRenderJobId) {
+      syncRenderControlUI({ state: "cancelled" });
+      $("renderMsg").textContent = "⏹ Đã hủy render.";
+      $("btnRender").disabled = false;
+    }
+    await refreshJobs();
+  } catch (e) {
+    alert("Lỗi hủy render: " + e.message);
+  }
+};
+
+window.togglePauseRender = async () => {
+  if (!activeRenderJobId) return;
+  await window.pauseJobById(activeRenderJobId, activeRenderState);
+};
+
+window.cancelActiveRender = async () => {
+  if (!activeRenderJobId) return;
+  await window.cancelJobById(activeRenderJobId);
+};
+
 function watchJob(id) {
   if (pollTimer) clearInterval(pollTimer);
+  activeRenderJobId = id;
   pollTimer = setInterval(async () => {
     try {
       const r = await fetch(`/api/jobs/${id}`);
@@ -1068,14 +1158,15 @@ function watchJob(id) {
       $("renderFill").style.width = `${j.progress || 0}%`;
       $("renderMsg").textContent = j.state === "error" ? j.error : j.message || j.state;
       $("renderLog").textContent = (j.logs || []).slice(-12).join("\n");
-      if (j.state === "done" || j.state === "error") {
+      syncRenderControlUI(j);
+      if (j.state === "done" || j.state === "error" || j.state === "cancelled") {
         clearInterval(pollTimer);
         pollTimer = null;
         $("btnRender").disabled = false;
         await refreshJobs();
       }
     } catch (_) {}
-  }, 1500);
+  }, 1200);
 }
 
 window.refreshJobs = async () => {
@@ -1103,7 +1194,18 @@ window.refreshJobs = async () => {
         </div>
       </div>`;
     }
-    return `<div class="job-item"><div class="muted">${esc(j.state)}</div><div><b>${esc(j.id)}</b><div class="muted">${esc(j.error || j.message)}</div></div></div>`;
+    const isPaused = j.state === "paused";
+    const isActive = j.state === "running" || j.state === "queued" || isPaused;
+    const stateLabel = isPaused ? "⏸ Tạm dừng" : j.state === "cancelled" ? "⏹ Đã hủy" : j.state === "error" ? "❌ Lỗi" : `⏳ ${j.progress || 0}%`;
+    const btns = isActive
+      ? `<div class="row" style="margin-top:6px;">
+          <button class="sm ${isPaused ? "" : "amber"}" onclick="pauseJobById('${esc(j.id)}', '${esc(j.state)}')">${isPaused ? "▶ Tiếp tục" : "⏸ Tạm dừng"}</button>
+          <button class="sm" style="border-color:rgba(248,113,113,.45);color:#fca5a5;" onclick="cancelJobById('${esc(j.id)}')">⏹ Hủy</button>
+        </div>`
+      : `<div class="row" style="margin-top:6px;">
+          <button class="sm" onclick="deleteJob('${esc(j.id)}')">🗑 Xóa</button>
+        </div>`;
+    return `<div class="job-item"><div class="muted" style="font-weight:700;">${stateLabel}</div><div><b>${esc(j.id)}</b><div class="muted">${esc(j.error || j.message)}</div>${btns}</div></div>`;
   }).join("");
 };
 
@@ -1130,7 +1232,7 @@ async function refreshUpdateStatus(silent = true) {
     const l = d.local || {};
     const rem = d.remote || {};
     if (l.short_sha && l.short_sha !== "unknown") {
-      badge.textContent = `v${l.version || "2.7.2"} · ${l.short_sha}`;
+      badge.textContent = `v${l.version || "2.7.3"} · ${l.short_sha}`;
       badge.title = `${l.mode === "git" ? "Git" : "Bundle EXE"} • ${l.message || l.sha}`;
     }
     if (!d.ok) {

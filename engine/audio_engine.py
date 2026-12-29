@@ -126,6 +126,7 @@ def synthesize_event_voices(
     ffmpeg: str,
     on_progress: Callable[[int, str], None] | None = None,
     target_lang: str = "vi",
+    check_control: Callable[[], None] | None = None,
 ) -> tuple[list[float], list[list[float]], dict[int, np.ndarray]]:
     work_dir.mkdir(parents=True, exist_ok=True)
     cache_dir.mkdir(parents=True, exist_ok=True)
@@ -139,6 +140,8 @@ def synthesize_event_voices(
     done_spoken = 0
 
     for i, ev in enumerate(events):
+        if check_control is not None:
+            check_control()
         etype = ev.get("type")
         if etype == "silent":
             s_dur = float(ev.get("silentDur") or ev.get("dur") or 2.6)

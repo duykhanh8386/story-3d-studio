@@ -215,6 +215,27 @@ export class Studio3DEngine {
     this._buildStasisField();
     this.scene.add(this.stasisGroup);
 
+    // 3D stationary trash can prop for Roblox-mode slip_trash collision!
+    this.slipTrashCan3D = new THREE.Group();
+    const tcBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.32, 0.27, 0.88, 16),
+      new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.45, metalness: 0.2 })
+    );
+    tcBody.position.y = 0.44;
+    const tcRim = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.35, 0.34, 0.08, 16),
+      new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.38 })
+    );
+    tcRim.position.y = 0.90;
+    this.slipTrashLid3D = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.34, 0.35, 0.07, 16),
+      new THREE.MeshStandardMaterial({ color: 0x86efac, roughness: 0.35 })
+    );
+    this.slipTrashLid3D.position.y = 0.97;
+    this.slipTrashCan3D.add(tcBody, tcRim, this.slipTrashLid3D);
+    this.slipTrashCan3D.visible = false;
+    this.scene.add(this.slipTrashCan3D);
+
     this.curTime = 0;
   }
 
@@ -640,6 +661,7 @@ export class Studio3DEngine {
     let particleProg = -1;
     let debrisProg = -1;
     let showSpeedLines = false;
+    let slipTrash = null;
 
     const addChar = (name, x, y, z, rotY, poseOpts) => {
       if (!hasChar(name)) return;
@@ -712,6 +734,70 @@ export class Studio3DEngine {
       addChar("Bi", lerp(-2.2, 2.0, Math.sin(u * Math.PI * 0.85)), 0, lerp(0.85, -1.0, u), 0.9, { pose: "walk", emotion: "cuoi" });
       addProp("bai_thi", 0, 0.83, -1.6, -Math.PI / 2, 0, 0.12, 1.45);
       camPos.set(2.9, 2.55, 4.4); camLook.set(0, 1.18, -0.7);
+    } else if (ch === "slip_trash") {
+      // Full physical 3-meter greased-floor slip & head-first crash into a stationary trash can!
+      const cast = ev.cast && ev.cast.length ? ev.cast : [...this.characters.keys()].slice(0, 3);
+      const victim = (ev.activeActor && cast.includes(ev.activeActor))
+        ? ev.activeActor
+        : (cast.find((n) => n.toLowerCase() !== "bi") || cast[0]);
+      const others = cast.filter((n) => n !== victim);
+      const startX = -0.58;
+      const slipStartX = -0.34;
+      const impactX = 0.72;
+      const restX = 0.56;
+      const binWorld = [2.04, 0, 0.24];
+
+      if (others[0]) {
+        const lip0 = lipFor(others[0]);
+        addChar(others[0], -1.92, 0, 0.24, Math.PI * 0.44, {
+          pose: u < 0.28 ? "point" : "idle",
+          emotion: u >= 0.46 ? "cuoi" : "binh_thuong",
+          mouthOpen: lip0.open,
+          viseme: lip0.viseme,
+        });
+      }
+      if (others[1]) {
+        addChar(others[1], -2.68, 0, -0.05, Math.PI * 0.36, {
+          pose: u >= 0.44 ? "shout" : "idle",
+          emotion: "ngac_nhien",
+        });
+      }
+      if (others[2]) {
+        addChar(others[2], -3.28, 0, 0.28, Math.PI * 0.34, {
+          pose: "idle",
+          emotion: "ngac_nhien",
+        });
+      }
+
+      let vx;
+      if (u < 0.16) {
+        vx = lerp(startX, slipStartX, u / 0.16);
+      } else if (u < 0.46) {
+        const k = (u - 0.16) / 0.30;
+        vx = lerp(slipStartX, impactX, k * k * 0.45 + k * 0.55);
+      } else {
+        const k = clamp((u - 0.46) / 0.18);
+        vx = lerp(impactX, restX, k * (2 - k));
+      }
+      const vLip = lipFor(victim);
+      addChar(victim, vx, 0, 0.24, Math.PI * 0.46, {
+        pose: "slip_trash",
+        emotion: u >= 0.46 ? "lo" : "ngac_nhien",
+        mouthOpen: vLip.open,
+        viseme: vLip.viseme,
+      });
+
+      const trackK = clamp(u * 1.45);
+      const isPortrait = this.height > this.width;
+      const shakeX = u >= 0.46 && u < 0.60 ? Math.sin(u * 165) * 0.08 * (1 - (u - 0.46) / 0.14) : 0;
+      const shakeY = u >= 0.46 && u < 0.60 ? Math.cos(u * 190) * 0.05 * (1 - (u - 0.46) / 0.14) : 0;
+      camPos.set(lerp(-0.36, -0.10, trackK) + shakeX, 1.32 + shakeY, (isPortrait ? 7.2 : 5.75));
+      camLook.set(lerp(-0.28, 0.08, trackK), 0.90, 0.24);
+      camFov = isPortrait ? 45 : 41;
+      camTag = "slip_trash";
+      showSpeedLines = u > 0.14 && u < 0.56;
+      if (u >= 0.46) debrisProg = easeOutCubic((u - 0.46) / 0.54);
+      slipTrash = { active: true, u, victim, startWorld: [startX, 0, 0.24], binWorld };
     } else if ((ch === "cafeteria_tie" || ch === "cafeteria_fall") && hasChar("Bi") && hasChar("Hùng")) {
       if (ch === "cafeteria_tie") {
         addChar("Bi", -0.7, 0, 0.65, 0.9, { pose: "sit", emotion: "cuoi" });
@@ -1002,7 +1088,7 @@ export class Studio3DEngine {
       }
     }
 
-    return { camPos, camLook, camRoll, camFov, camTag, chars, props, thoughtAnchorName, showGlass, bombClock, particleProg, debrisProg, showSpeedLines };
+    return { camPos, camLook, camRoll, camFov, camTag, chars, props, thoughtAnchorName, showGlass, bombClock, particleProg, debrisProg, showSpeedLines, slipTrash };
   }
 
   _hideAllDynamic() {
@@ -1011,6 +1097,7 @@ export class Studio3DEngine {
     this.particles.forEach((m) => { m.visible = false; });
     this.debris.forEach((m) => { m.visible = false; });
     if (this.envMeta && this.envMeta.glassBox) this.envMeta.glassBox.visible = false;
+    if (this.slipTrashCan3D) this.slipTrashCan3D.visible = false;
   }
 
   seek(tSeconds) {
@@ -1250,6 +1337,24 @@ export class Studio3DEngine {
 
     if (this.envMeta && this.envMeta.glassBox) this.envMeta.glassBox.visible = curState.showGlass;
 
+    if (this.slipTrashCan3D) {
+      const stInfo = curState.slipTrash;
+      this.slipTrashCan3D.visible = Boolean(stInfo && stInfo.active && this.styleMode !== "stickman_25d");
+      if (this.slipTrashCan3D.visible && stInfo) {
+        const bw = stInfo.binWorld;
+        const gOff = (this.envMeta && this.envMeta.terraceY) || 0;
+        const hit = stInfo.u >= 0.46;
+        const post = hit ? clamp((stInfo.u - 0.46) / 0.54) : 0;
+        this.slipTrashCan3D.position.set(bw[0] + post * 0.16, bw[1] + gOff, bw[2]);
+        this.slipTrashCan3D.rotation.z = hit ? -(0.32 * Math.exp(-post * 2.5) * Math.sin(post * 18) + 0.18 * Math.min(1, post * 3)) : 0;
+        if (this.slipTrashLid3D) {
+          const fly = hit ? Math.min(1, post * 1.8) : 0;
+          this.slipTrashLid3D.position.set(fly * 0.45, 0.97 + Math.sin(fly * Math.PI) * 0.95, 0);
+          this.slipTrashLid3D.rotation.z = -fly * 2.2;
+        }
+      }
+    }
+
     const pOriginY = ((this.envMeta && this.envMeta.terraceY) || 0) + 0.85;
     if (curState.particleProg >= 0) {
       this.particles.forEach((m) => {
@@ -1331,6 +1436,7 @@ export class Studio3DEngine {
         ev, u, t: this.curTime, width: this.width, height: this.height,
         roles: this.parsed?.roles || {}, charsMap: curState.chars,
         lip, camera: this.camera, isFrozen, isRewind, camTag: curState.camTag,
+        slipTrash: curState.slipTrash,
         title: this.parsed?.title || "",
         lang: this.lang,
       });

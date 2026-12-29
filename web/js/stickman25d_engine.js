@@ -1437,7 +1437,7 @@ export class Stickman25DEngine {
     }
     const ageScale = typeof st.ageScale === "number" ? st.ageScale : 1.0;
     const breath = Math.sin(tStep * 2.4) * 1.8;
-    let bodyY = breath, torsoAng = 0, headAng = Math.sin(tStep * 1.3) * 0.025;
+    let bodyY = breath, bodyRot = 0, torsoAng = 0, headAng = Math.sin(tStep * 1.3) * 0.025;
     let headMode = facing !== 0 ? "threeQuarter" : "front";
     let handL = [-42, -58], handR = [42, -58];
     let handTypeL = "relaxed_side", handTypeR = "relaxed_side";
@@ -1598,6 +1598,89 @@ export class Stickman25DEngine {
       torsoAng = 0.02;
       handR = [86, -152 + Math.sin(tStep * 3.0) * 3]; handTypeR = "point_finger";
       handL = [-46, -84]; handTypeL = "relaxed_side";
+    } else if (effPose === "slip_trash") {
+      // Full-body 3-phase slip -> horizontal torpedo skid -> head-first slam into stationary trash can!
+      if (u < 0.20) {
+        const k = clamp(u / 0.20);
+        const e = k * k;
+        bodyRot = lerp(0, -0.78, e);
+        bodyY = lerp(0, -18, e);
+        footL = [18 + k * 34, -18 * k];
+        footR = [36 + k * 34, -36 * k];
+        handL = [-68, -196 - k * 24]; handTypeL = "splay_open";
+        handR = [68, -184 + Math.sin(tStep * 22) * 18]; handTypeR = "splay_open";
+        headAng = -0.18 * k;
+        headMode = "threeQuarter";
+      } else if (u < 0.46) {
+        const k = clamp((u - 0.20) / 0.26);
+        const e = k * k * 0.65 + k * 0.35;
+        bodyRot = lerp(-0.78, 1.32, e);
+        bodyY = lerp(-18, 28, k);
+        footL = [-28, -4];
+        footR = [-6, -20];
+        handL = [-54, -138]; handTypeL = "splay_open";
+        handR = [62, -162]; handTypeR = "splay_open";
+        headAng = -0.22;
+        headMode = "threeQuarter";
+      } else {
+        const post = clamp((u - 0.46) / 0.54);
+        const bounce = Math.exp(-post * 5.0) * Math.sin(post * 24) * 0.14;
+        bodyRot = 1.44 + bounce;
+        bodyY = 58 + Math.abs(Math.sin(tStep * 8.0)) * 3.0 * (1 - post);
+        footL = [-22, 0];
+        footR = [16, -26];
+        handL = [-46, -66]; handTypeL = "relaxed_side";
+        handR = [36, -148]; handTypeR = "splay_open";
+        headAng = 0.16 + Math.sin(tStep * 10.0) * 0.08 * (1 - post * 0.6);
+        headMode = "threeQuarter";
+      }
+    } else if (effPose === "fall") {
+      const k = clamp(u * 2.2);
+      const e = k * k * (3 - 2 * k);
+      const wobble = Math.sin(tStep * 9.0) * 0.04 * (1 - k * 0.5);
+      bodyRot = lerp(0, 1.38, e) + wobble;
+      bodyY = lerp(0, 58, e);
+      footL = [-18, 0];
+      footR = [16, -18];
+      handL = [-52, -148 + Math.sin(tStep * 14) * 10 * (1 - k)]; handTypeL = "splay_open";
+      handR = [52, -158 - Math.sin(tStep * 14) * 10 * (1 - k)]; handTypeR = "splay_open";
+      headAng = 0.18;
+      headMode = "threeQuarter";
+    } else if (effPose === "kneel_pant") {
+      const pant = Math.sin(tStep * 8.5) * 4.5;
+      bodyY = 56 + pant * 0.6;
+      torsoAng = 0.34 + pant * 0.012;
+      headAng = 0.24 + pant * 0.015;
+      footL = [-22, -46];
+      footR = [18, -46];
+      handL = [-12, -96 + pant]; handTypeL = "splay_open";
+      handR = [32, -96 + pant]; handTypeR = "splay_open";
+    } else if (effPose === "clutch_throat") {
+      const shiver = Math.sin(tStep * 18.0) * 2.2;
+      bodyY = 4 + Math.abs(shiver) * 0.6;
+      torsoAng = 0.06;
+      headAng = -0.06 + shiver * 0.015;
+      handL = [-14 + shiver, -172]; handTypeL = "fist_clench";
+      handR = [14 + shiver, -172]; handTypeR = "fist_clench";
+    } else if (effPose === "hug") {
+      torsoAng = 0.12;
+      bodyY = 2 + Math.sin(tStep * 3.0) * 1.5;
+      handL = [36, -138]; handTypeL = "splay_open";
+      handR = [58, -124]; handTypeR = "splay_open";
+      headAng = 0.08;
+    } else if (effPose === "punch") {
+      const ext = Math.sin(clamp(u * 1.8) * Math.PI);
+      torsoAng = 0.20 * ext;
+      footL = [-28, 0]; footR = [34, 0];
+      handR = [lerp(42, 92, ext), lerp(-124, -148, ext)]; handTypeR = "fist_clench";
+      handL = [-36, -128]; handTypeL = "fist_clench";
+    } else if (effPose === "tied") {
+      const wriggle = Math.sin(tStep * 10.0);
+      bodyY = 20 + Math.abs(wriggle) * 3;
+      torsoAng = 0.08 + wriggle * 0.06;
+      handL = [-10, -108 + wriggle * 2]; handTypeL = "fist_clench";
+      handR = [10, -108 - wriggle * 2]; handTypeR = "fist_clench";
+      footL = [-12, 0]; footR = [12, 0];
     } else if (effPose === "shrug") {
       handL = [-62, -138]; handTypeL = "splay_open";
       handR = [62, -138]; handTypeR = "splay_open";
@@ -1632,10 +1715,10 @@ export class Stickman25DEngine {
     ctx.translate(x, effY);
     ctx.scale(facing * totalScale, totalScale);
 
-    // Contact shadow on ground (fixed on floor even when child's legs dangle at desk!)
+    // Contact shadow on ground (fixed on floor even when child's legs dangle or body rotates!)
     if (!hasDesk) {
       ctx.fillStyle = "rgba(29,18,89,0.26)";
-      ctx.beginPath(); ctx.ellipse(0, 2, 42, 10, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(bodyRot > 0.6 ? 24 : 0, 2, bodyRot > 0.6 ? 68 : 42, 10, 0, 0, Math.PI * 2); ctx.fill();
     } else {
       // Wooden chair silhouette behind seated character (fixed to floor scale!)
       ctx.save();
@@ -1649,8 +1732,15 @@ export class Stickman25DEngine {
       ctx.restore();
     }
 
+    // Whole-body rotation around pelvis pivot so legs, torso, arms & head fall/slip together!
+    if (Math.abs(bodyRot) > 0.001) {
+      ctx.translate(0, isMuscular ? -94 : -104);
+      ctx.rotate(bodyRot);
+      ctx.translate(0, isMuscular ? 94 : 104);
+    }
+
     // --- Tapered 2-Bone IK Trousers & White Sneakers ---
-    const isMoving = effPose === "walk" || effPose === "run" || effPose === "run_treadmill";
+    const isMoving = effPose === "walk" || effPose === "run" || effPose === "run_treadmill" || effPose === "slip_trash" || effPose === "fall" || effPose === "kneel_pant";
     const legR1 = isMuscular ? 15.5 : 14;
     const legR2 = isMuscular ? 14.0 : 12.5;
     const drawLeg = (hipX, foot, fill, hi) => {
@@ -2145,6 +2235,237 @@ export class Stickman25DEngine {
     ctx.restore();
   }
 
+  _drawSlipTrashPuddle2D(ctx, slipTrash, victimProj, projectFn, tStep) {
+    if (!slipTrash || !slipTrash.active) return;
+    const pStart = projectFn(...slipTrash.startWorld);
+    const pEnd = projectFn(...slipTrash.binWorld);
+    if (!pStart || !pEnd) return;
+    const sc = clamp(pEnd.scale, 0.55, 1.5);
+    const midX = (pStart.x + pEnd.x) * 0.5 - 24 * sc;
+    const midY = (pStart.y + pEnd.y) * 0.5 + 4 * sc;
+    const rx = Math.max(85 * sc, Math.abs(pEnd.x - pStart.x) * 0.48);
+    const ry = 22 * sc;
+
+    ctx.save();
+    // Glossy translucent grease / oil slick across the schoolyard floor
+    const g = ctx.createRadialGradient(midX, midY, 8 * sc, midX, midY, rx);
+    g.addColorStop(0, "rgba(186, 230, 253, 0.72)");
+    g.addColorStop(0.6, "rgba(56, 189, 248, 0.36)");
+    g.addColorStop(1, "rgba(14, 165, 233, 0.08)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(midX, midY, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(29, 18, 89, 0.45)";
+    ctx.lineWidth = 2.6 * sc;
+    ctx.stroke();
+
+    // Diagonal shine specular streaks
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+    ctx.lineWidth = 4.2 * sc;
+    ctx.lineCap = "round";
+    for (let i = -2; i <= 2; i++) {
+      const sx = midX + i * (rx * 0.34);
+      ctx.beginPath();
+      ctx.moveTo(sx - 18 * sc, midY + 7 * sc);
+      ctx.lineTo(sx + 16 * sc, midY - 6 * sc);
+      ctx.stroke();
+    }
+
+    // Skid speed lines trailing behind the sliding victim
+    const p = clamp(slipTrash.u);
+    if (victimProj && p > 0.08 && p < 0.62) {
+      ctx.strokeStyle = "rgba(224, 242, 254, 0.90)";
+      ctx.lineWidth = 3.6 * sc;
+      for (let i = 0; i < 4; i++) {
+        const sy = victimProj.y - (18 + i * 26) * sc;
+        const tailX = victimProj.x - (24 + i * 16 + ((tStep * 140 + i * 25) % 42)) * sc;
+        ctx.beginPath();
+        ctx.moveTo(Math.max(pStart.x - 40 * sc, tailX - 88 * sc), sy);
+        ctx.lineTo(tailX, sy);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  _drawSlipTrashCan2D(ctx, slipTrash, victimProj, projectFn, tStep) {
+    if (!slipTrash || !slipTrash.active) return;
+    const binProj = projectFn(...slipTrash.binWorld);
+    if (!binProj) return;
+    const sc = clamp(binProj.scale, 0.55, 1.5);
+    const binX = binProj.x;
+    const binY = binProj.y + 4 * sc;
+    const p = clamp(slipTrash.u);
+    const hitMoment = 0.46;
+    const post = p >= hitMoment ? clamp((p - hitMoment) / 0.54) : 0;
+    const binTilt = p >= hitMoment
+      ? (0.34 * Math.exp(-post * 2.5) * Math.sin(post * 20) + 0.19 * Math.min(1, post * 3.0))
+      : 0;
+    const binShift = p >= hitMoment ? (18 * Math.min(1, post * 3.5)) * sc : 0;
+
+    ctx.save();
+    // Stationary trash can body (world-anchored so victim physically slams INTO it!)
+    ctx.save();
+    ctx.translate(binX + binShift, binY);
+    ctx.rotate(binTilt);
+    ctx.fillStyle = "rgba(29, 18, 89, 0.28)";
+    ctx.beginPath();
+    ctx.ellipse(0, 2 * sc, 42 * sc, 11 * sc, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const bw = 64 * sc;
+    const bh = 96 * sc;
+    const traceBin = () => {
+      ctx.beginPath();
+      ctx.moveTo(-bw * 0.44, 0);
+      ctx.lineTo(-bw * 0.52, -bh);
+      ctx.lineTo(bw * 0.52, -bh);
+      ctx.lineTo(bw * 0.44, 0);
+      ctx.closePath();
+    };
+    traceBin();
+    const bg = ctx.createLinearGradient(-bw * 0.5, 0, bw * 0.5, 0);
+    bg.addColorStop(0, "#15803d");
+    bg.addColorStop(0.35, "#22c55e");
+    bg.addColorStop(0.75, "#16a34a");
+    bg.addColorStop(1, "#14532d");
+    ctx.fillStyle = bg;
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 4.0 * sc;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+
+    // Dent crater on left impact wall after collision
+    if (p >= hitMoment) {
+      ctx.fillStyle = "rgba(20, 83, 45, 0.65)";
+      ctx.beginPath();
+      ctx.ellipse(-bw * 0.34, -bh * 0.56, 11 * sc, 18 * sc, 0.20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.6 * sc;
+      ctx.stroke();
+    }
+
+    // Vertical metal ribs
+    ctx.strokeStyle = "rgba(29, 18, 89, 0.45)";
+    ctx.lineWidth = 2.4 * sc;
+    for (let r = -1; r <= 1; r++) {
+      const rx = r * 14 * sc;
+      ctx.beginPath();
+      ctx.moveTo(rx * 0.9, -10 * sc);
+      ctx.lineTo(rx * 1.05, -bh + 12 * sc);
+      ctx.stroke();
+    }
+
+    // Top rim
+    roundRect(ctx, -bw * 0.58, -bh - 9 * sc, bw * 1.16, 13 * sc, 4 * sc);
+    ctx.fillStyle = "#4ade80";
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3.6 * sc;
+    ctx.stroke();
+    ctx.restore();
+
+    // Popping trash-can lid flying into the air on collision
+    const lidFly = p >= hitMoment ? Math.min(1, post * 1.55) : 0;
+    const lidX = binX + binShift + lidFly * 68 * sc;
+    const lidY = binY - 108 * sc - Math.sin(lidFly * Math.PI) * 124 * sc + lidFly * 10 * sc;
+    ctx.save();
+    ctx.translate(lidX, lidY);
+    ctx.rotate(lidFly * 2.8);
+    roundRect(ctx, -38 * sc, -7 * sc, 76 * sc, 12 * sc, 4 * sc);
+    ctx.fillStyle = "#86efac";
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3.6 * sc;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, -8 * sc, 9 * sc, Math.PI, 0);
+    ctx.stroke();
+    ctx.restore();
+
+    if (p >= hitMoment) {
+      // Flying crumpled paper balls
+      for (let i = 0; i < 4; i++) {
+        const tf = Math.min(1, post * 1.35);
+        const px = binX + (i - 1.5) * 38 * sc * tf;
+        const py = binY - 102 * sc - Math.sin(tf * Math.PI) * (76 + (i % 2) * 26) * sc + tf * 30 * sc;
+        ctx.beginPath();
+        ctx.arc(px, py, (7 + (i % 2) * 2.5) * sc, 0, Math.PI * 2);
+        ctx.fillStyle = i % 2 === 0 ? "#f8fafc" : "#fde047";
+        ctx.fill();
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 2.6 * sc;
+        ctx.stroke();
+      }
+
+      // Comic impact starburst ("BỘP!") flashes on impact (fades cleanly before dizzy-rest phase!)
+      const impactX = binX - 38 * sc;
+      const impactY = binY - 68 * sc;
+      if (post < 0.44) {
+        const pop = Math.sin(Math.min(1, post / 0.14) * Math.PI * 0.5) * (1 - Math.max(0, (post - 0.22) / 0.22));
+        ctx.save();
+        ctx.translate(impactX, impactY);
+        ctx.scale(0.65 + pop * 0.68, 0.65 + pop * 0.68);
+        ctx.beginPath();
+        const spikes = 10;
+        for (let s = 0; s < spikes * 2; s++) {
+          const ang = (s * Math.PI) / spikes;
+          const rad = (s % 2 === 0 ? 54 : 27) * sc;
+          const sx = Math.cos(ang) * rad;
+          const sy = Math.sin(ang) * rad;
+          if (s === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.closePath();
+        ctx.fillStyle = "#fde047";
+        ctx.fill();
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 3.8 * sc;
+        ctx.stroke();
+
+        ctx.font = `900 ${Math.round(25 * sc)}px ${FONT_STACK}`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.lineWidth = 4.6 * sc;
+        ctx.strokeStyle = INK;
+        ctx.strokeText("BỘP!", 0, 1);
+        ctx.fillStyle = "#ef4444";
+        ctx.fillText("BỘP!", 0, 1);
+        ctx.restore();
+      }
+
+      // 3 golden dizzy stars orbiting cleanly ABOVE the fallen victim's head!
+      const headX = victimProj ? victimProj.x + 148 * sc : impactX - 42 * sc;
+      const headY = victimProj ? victimProj.y - 148 * sc : binY - 148 * sc;
+      for (let i = 0; i < 3; i++) {
+        const ang = tStep * 4.8 + (i * Math.PI * 2) / 3;
+        const sx = headX + Math.cos(ang) * 34 * sc;
+        const sy = headY + Math.sin(ang) * 11 * sc;
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(tStep * 3.2 + i);
+        ctx.beginPath();
+        for (let k = 0; k < 10; k++) {
+          const a = (k * Math.PI) / 5 - Math.PI / 2;
+          const r = (k % 2 === 0 ? 10 : 4.5) * sc;
+          if (k === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+          else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        ctx.closePath();
+        ctx.fillStyle = "#facc15";
+        ctx.fill();
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 2.4 * sc;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
   renderOverlay(ctx, opts) {
     const { ev, u, t, width: W, height: H, roles, charsMap, lip, camera, isFrozen, isRewind, camTag } = opts;
     const tStep = isFrozen ? 0 : Math.floor(t * 15) / 15;
@@ -2205,6 +2526,14 @@ export class Stickman25DEngine {
 
     drawItems.sort((a, b) => b.proj.z - a.proj.z);
 
+    // Grease puddle & skid streaks under the sliding character before drawing humans
+    const slipVictimItem = opts.slipTrash && opts.slipTrash.active
+      ? drawItems.find((d) => d.name === opts.slipTrash.victim) || null
+      : null;
+    if (opts.slipTrash && opts.slipTrash.active) {
+      this._drawSlipTrashPuddle2D(ctx, opts.slipTrash, slipVictimItem?.proj || null, projectFn, tStep);
+    }
+
     const badgeAnchors = {};
     for (const it of drawItems) {
       if (it.st.species === "puppy") {
@@ -2251,6 +2580,11 @@ export class Stickman25DEngine {
         });
         if (anchor) badgeAnchors[it.name] = anchor;
       }
+    }
+
+    // Stationary schoolyard trash can collision + BỘP starburst + flying lid & dizzy stars!
+    if (opts.slipTrash && opts.slipTrash.active) {
+      this._drawSlipTrashCan2D(ctx, opts.slipTrash, slipVictimItem?.proj || null, projectFn, tStep);
     }
 
     // Draw sleek golden-cyan transfer arc when two characters swap overhead numbers!

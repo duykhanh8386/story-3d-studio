@@ -102,6 +102,7 @@ export function normalizePropInfo(raw) {
   if (s.includes("luoi") || s.includes("ban luoi") || s.includes("net")) return { key: "luoi_bat", matched: true, custom: false };
   if (s.includes("bang tot nghiep") || s.includes("mu tot nghiep") || s.includes("graduation")) return { key: "bang_cap", matched: true, custom: false };
   if (s.includes("the den") || s.includes("black card") || s.includes("the vip")) return { key: "the_den", matched: true, custom: false };
+  if (s.includes("thung rac") || s.includes("trash can")) return { key: "thung_rac", matched: true, custom: false };
   if (s.includes("guong") || s.includes("mirror")) return { key: "guong", matched: true, custom: false };
   return { key: slugKey(raw), matched: false, custom: false };
 }
@@ -146,6 +147,11 @@ export function normalizeActionInfo(raw) {
   if (s.includes("di vao") || s.includes("xong vao")) return { key: "enter", matched: true, custom: false };
   if (s.includes("di bo")) return { key: "walk", matched: true, custom: false };
   if (s.includes("chay toi") || s.includes("lao toi") || s.includes("chay")) return { key: "run", matched: true, custom: false };
+  if (s.includes("truot chan") || s.includes("truot dai") || s.includes("dap mat vao thung rac") || s.includes("dam vao thung rac") || s.includes("truot chan dap thung rac")) return { key: "slip_trash", matched: true, custom: false };
+  if (s.includes("quy sup") || s.includes("quy xuong") || s.includes("quy goi")) return { key: "kneel_pant", matched: true, custom: false };
+  if (s.includes("om co") || s.includes("om co hong") || s.includes("nghet tho")) return { key: "clutch_throat", matched: true, custom: false };
+  if (s.includes("om cham") || s.includes("om lay")) return { key: "hug", matched: true, custom: false };
+  if (s.includes("bi troi") || s.includes("bit mieng")) return { key: "tied", matched: true, custom: false };
   if (s.includes("nga")) return { key: "fall", matched: true, custom: false };
   if (s.includes("bop co") || s.includes("ban")) return { key: "shoot", matched: true, custom: false };
   if (s.includes("het len") || s.includes("het")) return { key: "shout", matched: true, custom: false };
@@ -1166,10 +1172,22 @@ function annotateBeats(parsed) {
     } else if (low.includes("day giay") || low.includes("doi khay canh") || low.includes("buoc hai day giay")) {
       b.choreo = "cafeteria_tie";
       b.cameraHint = "closeup_prop";
-    } else if (b.actions.some((a) => a.action === "fall") || low.includes("cuoi o len")) {
+    } else if (
+      b.actions.some((a) => a.action === "slip_trash") ||
+      ((low.includes("truot") || low.includes("tron nhu")) && (low.includes("thung rac") || low.includes("dap mat") || low.includes("dam vao")))
+    ) {
+      b.choreo = "slip_trash";
+      b.cameraHint = "action";
+      b.sfx.push("whoosh", "fall_crash");
+    } else if (
+      (b.location === "cang_tin" || low.includes("cang tin") || low.includes("khay canh") || low.includes("day giay")) &&
+      (b.actions.some((a) => a.action === "fall") || low.includes("cuoi o len"))
+    ) {
       b.choreo = "cafeteria_fall";
       b.cameraHint = "action";
       if (b.actions.some((a) => a.action === "fall")) b.sfx.push("fall_crash");
+    } else if (b.actions.some((a) => a.action === "fall")) {
+      b.sfx.push("fall_crash");
     } else if (low.includes("chau hoa roi") || low.includes("be linh sang mot ben")) {
       b.choreo = "flowerpot_rescue";
       b.cameraHint = "action";
@@ -1302,7 +1320,23 @@ function inferGenericBeat(b, parsed) {
 
   // Active actor
   let actor = "";
-  if (b.type === "dialogue" || b.type === "thought") actor = b.speaker;
+  if (b.choreo === "slip_trash") {
+    const fallAct = (b.actions || []).find((a) => a.action === "fall" || a.action === "slip_trash");
+    if (fallAct && fallAct.who) {
+      actor = fallAct.who;
+    } else {
+      for (const cName of cast) {
+        const cn = stripNorm(cName);
+        if (new RegExp(`(?:^|\\s)${cn}\\s+(?:truot|nga|dap mat|dam vao)`).test(low)) {
+          actor = cName;
+          break;
+        }
+      }
+      if (!actor && cast.length > 1) {
+        actor = cast.find((n) => stripNorm(n) !== "bi") || cast[1];
+      }
+    }
+  } else if (b.type === "dialogue" || b.type === "thought") actor = b.speaker;
   else if (act0 && act0.who) actor = act0.who;
   else {
     for (const cName of cast) {
@@ -1319,7 +1353,7 @@ function inferGenericBeat(b, parsed) {
   if (!target) target = cast.find((x) => x !== actor) || "";
 
   // Inferred pose from explicit [Tên: ...] tag OR narration keywords OR dialogue
-  let pose = (act0 && act0.action) || "";
+  let pose = b.choreo === "slip_trash" ? "slip_trash" : ((act0 && act0.action) || "");
   if (!pose) {
     if (low.includes("tum co") || low.includes("ep vao tuong") || low.includes("day vao tu")) pose = "grab_collar";
     else if (low.includes("thuc day") || low.includes("tinh day") || low.includes("vuon vai")) pose = "wake_up";
@@ -1332,6 +1366,12 @@ function inferGenericBeat(b, parsed) {
     else if (low.includes("dien thoai") || low.includes("goi dien") || low.includes("nhan tin")) pose = "phone";
     else if (low.includes("quet") || low.includes("lau nha")) pose = "sweep";
     else if (low.includes("vo tay")) pose = "clap";
+    else if (low.includes("quy sup") || low.includes("quy xuong")) pose = "kneel_pant";
+    else if (low.includes("om co hong") || low.includes("om co") || low.includes("nghen u")) pose = "clutch_throat";
+    else if (low.includes("vung tay dinh dam") || low.includes("lao toi dinh dam")) pose = "punch";
+    else if (low.includes("om cham lay")) pose = "hug";
+    else if (low.includes("bi troi") || low.includes("bi bit mieng")) pose = "tied";
+    else if (/\b(nga lan|nga nhao|nga sap|vap nga|truot nga)\b/.test(low)) pose = "fall";
     else if (low.includes("chay")) pose = "run";
     else if (low.includes("di bo") || low.includes("di dao") || low.includes("buoc vao") || low.includes("di toi")) pose = "walk";
     else if (low.includes("ngoi")) pose = "sit";
