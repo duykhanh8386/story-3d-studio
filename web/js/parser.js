@@ -540,19 +540,10 @@ export function parseScript(scriptText) {
     }
     inMilestones = false;
 
-    // Chapter card
-    if ((m = line.match(/^PHẦN\s*:\s*(.+)$/i))) {
+    // Chapter marker (stored for UI jump chips only — NO in-video black title card, keeping video seamless!)
+    if ((m = line.match(/^(?:PHẦN|CHƯƠNG|HỒI)(?:\s+\d+)?\s*[-–:]\s*(.+)$/i))) {
       curChapter = m[1].trim();
       parsed.chapters.push({ title: curChapter, beatIndex: parsed.beats.length });
-      pushBeat({
-        type: "chapter",
-        speaker: "",
-        emotion: "binh_thuong",
-        rawText: curChapter,
-        text: curChapter,
-        spans: [{ text: curChapter, hi: false }],
-        impact: false,
-      });
       continue;
     }
 
@@ -764,6 +755,7 @@ function parseOverheadValue(raw) {
 function annotateBeats(parsed) {
   let timeMode = "normal";
   let lastScene = -1;
+  let lastChapter = "";
   let heldSeconds = "";
   let inBombSequence = false;
   let curCounterText = "";
@@ -900,13 +892,14 @@ function annotateBeats(parsed) {
     }
     b.overheadNumbers = { ...runningOverhead };
 
-    if (b.type === "chapter") {
-      timeMode = "normal";
+    if (b.chapter && b.chapter !== lastChapter) {
+      lastChapter = b.chapter;
       inBombSequence = false;
-      b.timeMode = "normal";
-      b.sfx.push("chapter_hit");
-      continue;
+      if (!low.includes("van dong bang") && !low.includes("da dong bang")) {
+        timeMode = "normal";
+      }
     }
+
     if (b.type === "ending") {
       timeMode = "normal";
       b.timeMode = "normal";

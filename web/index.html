@@ -95,7 +95,7 @@
 <header>
   <div class="brand">
     <span>🎬 3D Story Video Studio</span>
-    <span class="pill" id="verBadge" title="Phiên bản & commit hiện tại">v2.7.0</span>
+    <span class="pill" id="verBadge" title="Phiên bản & commit hiện tại">v2.7.1</span>
     <span class="pill" id="scultaBadge">Sculta Rust WASM…</span>
     <span class="pill ok" id="ffBadge">FFmpeg OK</span>
   </div>
@@ -668,10 +668,16 @@ function renderSceneChips() {
   if (!summary) return;
   const seen = new Set();
   const chips = [];
-  for (const ev of summary.events) {
-    if (ev.type === "chapter") {
-      chips.push({ label: `📖 ${ev.text}`, t: ev.t0 });
-    } else if (ev.choreo && !seen.has(ev.choreo)) {
+  const chByBeat = new Map();
+  for (const ch of summary.chapters || []) {
+    const idx = Math.max(0, Math.min(summary.events.length - 1, ch.beatIndex || 0));
+    if (summary.events[idx]) chByBeat.set(idx, ch.title);
+  }
+  summary.events.forEach((ev, idx) => {
+    if (chByBeat.has(idx)) {
+      chips.push({ label: `📖 ${chByBeat.get(idx)}`, t: ev.t0 });
+    }
+    if (ev.choreo && !seen.has(ev.choreo)) {
       const labels = {
         throw_eraser: "Ném cục tẩy",
         eraser_freeze: "⏸ Cục tẩy dừng",
@@ -693,7 +699,7 @@ function renderSceneChips() {
         chips.push({ label: labels[ev.choreo], t: ev.t0 });
       }
     }
-  }
+  });
   $("sceneChips").innerHTML = chips.map((c) => `<span class="chip" onclick="jumpTo(${c.t})">${esc(c.label)}</span>`).join("");
 }
 
@@ -1124,7 +1130,7 @@ async function refreshUpdateStatus(silent = true) {
     const l = d.local || {};
     const rem = d.remote || {};
     if (l.short_sha && l.short_sha !== "unknown") {
-      badge.textContent = `v${l.version || "2.7.0"} · ${l.short_sha}`;
+      badge.textContent = `v${l.version || "2.7.1"} · ${l.short_sha}`;
       badge.title = `${l.mode === "git" ? "Git" : "Bundle EXE"} • ${l.message || l.sha}`;
     }
     if (!d.ok) {
@@ -1209,7 +1215,7 @@ async function boot() {
   voiceCatalog = await voicesR.json();
   $("ffBadge").textContent = info.ffmpeg ? "FFmpeg OK" : "Thiếu FFmpeg";
   if (info.version_info && info.version_info.short_sha) {
-    $("verBadge").textContent = `v${info.version_info.version || "2.7.0"} · ${info.version_info.short_sha}`;
+    $("verBadge").textContent = `v${info.version_info.version || "2.7.1"} · ${info.version_info.short_sha}`;
   }
   if (localStorage.getItem("studio3d_ag_auto") === "0" && $("chkAgAuto")) {
     $("chkAgAuto").checked = false;

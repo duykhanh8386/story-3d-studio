@@ -1784,19 +1784,8 @@ export class Studio3DEngine {
     });
   }
 
-  _drawChapterCard(ctx, title, u, labels) {
-    const a = u < 0.18 ? u / 0.18 : u > 0.85 ? (1 - u) / 0.15 : 1;
-    ctx.fillStyle = `rgba(9, 13, 24, ${0.86 * clamp(a)})`;
-    ctx.fillRect(0, 0, this.width, this.height);
-    const s = this.width / 1280;
-    ctx.globalAlpha = clamp(a);
-    ctx.fillStyle = "#38bdf8"; ctx.font = `800 ${Math.round(22 * Math.max(0.8, s))}px ${FONT_STACK}`;
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(labels.nextChapter, this.width / 2, this.height * 0.41);
-    ctx.fillStyle = "#f8fafc"; ctx.font = `900 ${Math.round(52 * Math.max(0.7, s))}px ${FONT_STACK}`;
-    const lines = wrapLines(ctx, title, this.width * 0.82);
-    lines.forEach((ln, i) => ctx.fillText(ln, this.width / 2, this.height * 0.51 + (i - (lines.length - 1) / 2) * 62 * Math.max(0.7, s)));
-    ctx.globalAlpha = 1;
+  _drawChapterCard() {
+    // Intentionally disabled (v2.7.1): keep video seamless with zero in-video PHẦN/chapter screens.
   }
 
   _drawEndingCard(ctx, parts, u) {
