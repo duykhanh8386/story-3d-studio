@@ -994,6 +994,19 @@ function makeAnh2FrameTex(kind = "portrait") {
     ctx.fillStyle = "#dc2626";
     ctx.beginPath(); ctx.moveTo(76, 128); ctx.lineTo(132, 82); ctx.lineTo(188, 128); ctx.closePath(); ctx.fill();
     ctx.fillStyle = "#241b4b"; ctx.fillRect(120, 156, 24, 42);
+  } else if (kind === "paws") {
+    // Cute colorful paw prints & little flowers (Ảnh 2 4th small center-bottom frame!)
+    ctx.fillStyle = "#f4efe1"; ctx.fillRect(0, 0, 256, 256);
+    const cols = ["#4aa58b", "#e8a84a", "#7f63ad"];
+    cols.forEach((col, i) => {
+      const px = 64 + i * 64;
+      const py = 148 + (i === 1 ? -16 : 6);
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.ellipse(px, py, 20, 17, 0, 0, Math.PI * 2); ctx.fill();
+      for (const [ox, oy] of [[-18, -22], [0, -28], [18, -22]]) {
+        ctx.beginPath(); ctx.arc(px + ox, py + oy, 7.5, 0, Math.PI * 2); ctx.fill();
+      }
+    });
   } else {
     // Sunset sailboat painting (Ảnh 2 right frame!)
     const g = ctx.createLinearGradient(0, 0, 0, 256);
@@ -1035,27 +1048,27 @@ function buildPhongKhach(root) {
   const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.86 });
   const wainsMat = new THREE.MeshStandardMaterial({ map: wainsTex, roughness: 0.72 });
 
-  // Split back wall with OPEN doorway on the LEFT (x=-3.55), unbroken center-right wall behind sofa!
-  const backL = new THREE.Mesh(new THREE.BoxGeometry(2.2, 4.6, 0.24), wallMat);
-  backL.position.set(-5.7, 2.3, -3.8); backL.receiveShadow = true; root.add(backL);
-  const backR = new THREE.Mesh(new THREE.BoxGeometry(8.8, 4.6, 0.24), wallMat);
-  backR.position.set(1.85, 2.3, -3.8); backR.receiveShadow = true; root.add(backR);
-  const backTop = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.85, 0.24), wallMat);
-  backTop.position.set(-3.55, 3.68, -3.8); backTop.receiveShadow = true; root.add(backTop);
+  // Split back wall with OPEN doorway on the LEFT (x=-3.25, clear opening [-4.05, -2.45]), flush with zero slit!
+  const backL = new THREE.Mesh(new THREE.BoxGeometry(1.55, 4.6, 0.24), wallMat);
+  backL.position.set(-4.825, 2.3, -3.8); backL.receiveShadow = true; root.add(backL);
+  const backR = new THREE.Mesh(new THREE.BoxGeometry(8.17, 4.6, 0.24), wallMat);
+  backR.position.set(1.635, 2.3, -3.8); backR.receiveShadow = true; root.add(backR);
+  const backTop = new THREE.Mesh(new THREE.BoxGeometry(1.60, 1.94, 0.24), wallMat);
+  backTop.position.set(-3.25, 3.63, -3.8); backTop.receiveShadow = true; root.add(backTop);
 
-  // Sage-green lower wainscoting strips + chair rail & baseboard
-  const wl = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.24, 0.27), wainsMat); wl.position.set(-5.7, 0.62, -3.79); root.add(wl);
-  const wr = new THREE.Mesh(new THREE.BoxGeometry(8.8, 1.24, 0.27), wainsMat); wr.position.set(1.85, 0.62, -3.79); root.add(wr);
-  root.add(makeRoundedBox(2.2, 0.09, 0.34, 0xf6efe0, -5.7, 1.26, -3.78, 0.5, 0.02));
-  root.add(makeRoundedBox(8.8, 0.09, 0.34, 0xf6efe0, 1.85, 1.26, -3.78, 0.5, 0.02));
-  root.add(makeRoundedBox(2.2, 0.16, 0.34, 0xf6efe0, -5.7, 0.08, -3.78, 0.52, 0.02));
-  root.add(makeRoundedBox(8.8, 0.16, 0.34, 0xf6efe0, 1.85, 0.08, -3.78, 0.52, 0.02));
+  // Sage-green lower wainscoting strips (1.16m) + chair rail (1.18m) & baseboard
+  const wl = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.16, 0.27), wainsMat); wl.position.set(-4.825, 0.58, -3.79); root.add(wl);
+  const wr = new THREE.Mesh(new THREE.BoxGeometry(8.17, 1.16, 0.27), wainsMat); wr.position.set(1.635, 0.58, -3.79); root.add(wr);
+  root.add(makeRoundedBox(1.55, 0.09, 0.34, 0xf6efe0, -4.825, 1.18, -3.78, 0.5, 0.02));
+  root.add(makeRoundedBox(8.17, 0.09, 0.34, 0xf6efe0, 1.635, 1.18, -3.78, 0.5, 0.02));
+  root.add(makeRoundedBox(1.55, 0.16, 0.34, 0xf6efe0, -4.825, 0.08, -3.78, 0.52, 0.02));
+  root.add(makeRoundedBox(8.17, 0.16, 0.34, 0xf6efe0, 1.635, 0.08, -3.78, 0.52, 0.02));
 
   // Side walls for true 3/4 corner room depth
   const leftW = new THREE.Mesh(new THREE.BoxGeometry(0.24, 4.6, 11), wallMat); leftW.position.set(-5.6, 2.3, 0.4); root.add(leftW);
-  const leftWains = new THREE.Mesh(new THREE.BoxGeometry(0.27, 1.24, 11), wainsMat); leftWains.position.set(-5.59, 0.62, 0.4); root.add(leftWains);
+  const leftWains = new THREE.Mesh(new THREE.BoxGeometry(0.27, 1.16, 11), wainsMat); leftWains.position.set(-5.59, 0.58, 0.4); root.add(leftWains);
   const rightW = new THREE.Mesh(new THREE.BoxGeometry(0.24, 4.6, 11), wallMat); rightW.position.set(5.6, 2.3, 0.4); root.add(rightW);
-  const rightWains = new THREE.Mesh(new THREE.BoxGeometry(0.27, 1.24, 11), wainsMat); rightWains.position.set(5.59, 0.62, 0.4); root.add(rightWains);
+  const rightWains = new THREE.Mesh(new THREE.BoxGeometry(0.27, 1.16, 11), wainsMat); rightWains.position.set(5.59, 0.58, 0.4); root.add(rightWains);
 
   // Soft ceiling + corner AO
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(13, 11), new THREE.MeshStandardMaterial({ color: 0xf4ecdc, roughness: 0.9 }));
@@ -1063,7 +1076,7 @@ function buildPhongKhach(root) {
   addCornerContactAO(root, 12, 10, -3.68, -5.48, 5.48);
 
   // Open hallway doorway on left revealing lit room behind!
-  addOpenHallwayDoor(root, -3.55, -3.8);
+  addOpenHallwayDoor(root, -3.25, -3.8);
 
   // Tall curtained patio door/window on right wall casting diagonal warm sunlight!
   addCurtainedPatioWindow(root, 5.46, -1.0, false);
@@ -1072,7 +1085,7 @@ function buildPhongKhach(root) {
 
   // --- Cozy Beveled 3-Cushion Teal Fabric Sofa (exact Ảnh 2 centerpiece!) ---
   const sofa = new THREE.Group();
-  sofa.position.set(0.05, 0, -2.55);
+  sofa.position.set(0.05, 0, -2.52);
   const tealMain = 0x136a74;
   const tealDark = 0x0d4f57;
   // Tapered oak legs
@@ -1080,41 +1093,58 @@ function buildPhongKhach(root) {
     const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.036, 0.24, 10), new THREE.MeshStandardMaterial({ color: 0xa67346, roughness: 0.6 }));
     leg.position.set(lx, 0.12, lz); leg.castShadow = true; sofa.add(leg);
   }
-  // Base deck & 3 plush seat cushions
-  sofa.add(makeRoundedBox(3.75, 0.28, 1.18, tealDark, 0, 0.36, 0, 0.85, 0.06));
+  // Base deck & 3 plush seat cushions (top at y=0.54m, backrest top at y=1.10m!)
+  sofa.add(makeRoundedBox(3.75, 0.26, 1.18, tealDark, 0, 0.32, 0, 0.85, 0.06));
   for (const cx of [-1.10, 0.0, 1.10]) {
-    sofa.add(makeRoundedBox(1.06, 0.22, 1.02, tealMain, cx, 0.56, 0.08, 0.88, 0.07));
-    sofa.add(makeRoundedBox(1.04, 0.78, 0.30, tealMain, cx, 1.02, -0.36, 0.88, 0.08));
+    sofa.add(makeRoundedBox(1.06, 0.22, 1.02, tealMain, cx, 0.43, 0.08, 0.88, 0.07));
+    sofa.add(makeRoundedBox(1.04, 0.68, 0.30, tealMain, cx, 0.76, -0.36, 0.88, 0.08));
   }
-  // Rounded sofa armrests with cute wooden button accents!
+  // Rounded sofa armrests with cross-stitched wooden button accents & cute lower-left stitched patch!
   for (const sx of [-1, 1]) {
-    sofa.add(makeRoundedBox(0.36, 0.76, 1.16, tealDark, sx * 1.80, 0.66, 0.0, 0.86, 0.09));
+    sofa.add(makeRoundedBox(0.36, 0.68, 1.16, tealDark, sx * 1.80, 0.54, 0.0, 0.86, 0.09));
     const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.04, 14), new THREE.MeshStandardMaterial({ color: 0xc29560, roughness: 0.5 }));
     btn.rotation.x = Math.PI / 2;
-    btn.position.set(sx * 1.80, 0.60, 0.59);
+    btn.position.set(sx * 1.80, 0.48, 0.59);
     sofa.add(btn);
+    // Tiny cross-stitch "x" mark on wooden button
+    for (const rotZ of [Math.PI / 4, -Math.PI / 4]) {
+      const stMesh = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.014, 0.01), new THREE.MeshBasicMaterial({ color: 0x5c3c1e }));
+      stMesh.position.set(sx * 1.80, 0.48, 0.614);
+      stMesh.rotation.z = rotZ;
+      sofa.add(stMesh);
+    }
   }
+  // Cute triangular stitched fabric patch on lower-left front armrest corner (Ảnh 2!)
+  const patchGeo = new THREE.BufferGeometry();
+  patchGeo.setAttribute("position", new THREE.Float32BufferAttribute([
+    -1.94, 0.21, 0.585,
+    -1.68, 0.21, 0.585,
+    -1.81, 0.39, 0.585,
+  ], 3));
+  patchGeo.computeVertexNormals();
+  sofa.add(new THREE.Mesh(patchGeo, new THREE.MeshStandardMaterial({ color: 0xc7a272, roughness: 0.85, side: THREE.DoubleSide })));
+
   // Cute cream-striped throw pillow on center cushion (Ảnh 2!)
-  sofa.add(makeRoundedBox(0.62, 0.54, 0.16, 0xede2d4, 0.04, 0.94, -0.14, 0.92, 0.07));
-  for (const py of [0.84, 0.96, 1.08]) {
-    sofa.add(makeBox(0.50, 0.035, 0.18, 0x9b5a68, 0.04, py, -0.135, 0.9));
+  sofa.add(makeRoundedBox(0.60, 0.50, 0.16, 0xede2d4, 0.02, 0.80, -0.14, 0.92, 0.07));
+  for (const py of [0.71, 0.81, 0.91]) {
+    sofa.add(makeBox(0.48, 0.032, 0.18, 0x9b5a68, 0.02, py, -0.135, 0.9));
   }
   root.add(sofa);
 
   // --- Warm Glowing Floor Lamp beside right sofa armrest (Ảnh 2!) ---
   const lampG = new THREE.Group();
-  lampG.position.set(2.38, 0, -2.52);
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.04, 2.02, 10), new THREE.MeshStandardMaterial({ color: 0xb07c49, roughness: 0.5 }));
-  pole.position.y = 1.01; lampG.add(pole);
+  lampG.position.set(2.24, 0, -2.46);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.04, 1.72, 10), new THREE.MeshStandardMaterial({ color: 0xb07c49, roughness: 0.5 }));
+  pole.position.y = 0.86; lampG.add(pole);
   const base = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.06, 16), new THREE.MeshStandardMaterial({ color: 0x8f6237, roughness: 0.55 }));
   base.position.y = 0.03; lampG.add(base);
   const shade = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.26, 0.42, 0.52, 20, 1, false),
-    new THREE.MeshStandardMaterial({ color: 0xfff5cb, emissive: 0xffd166, emissiveIntensity: 0.85, roughness: 0.5 })
+    new THREE.CylinderGeometry(0.26, 0.42, 0.48, 20, 1, false),
+    new THREE.MeshStandardMaterial({ color: 0xfff5cb, emissive: 0xffd166, emissiveIntensity: 0.88, roughness: 0.5 })
   );
-  shade.position.y = 2.05; lampG.add(shade);
-  const warmHalo = new THREE.PointLight(0xffb85c, 1.35, 6.8, 1.6);
-  warmHalo.position.set(0, 2.05, 0.35);
+  shade.position.y = 1.76; lampG.add(shade);
+  const warmHalo = new THREE.PointLight(0xffb85c, 1.45, 6.8, 1.6);
+  warmHalo.position.set(0, 1.76, 0.35);
   lampG.add(warmHalo);
   root.add(lampG);
 
@@ -1124,10 +1154,11 @@ function buildPhongKhach(root) {
   const sLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.72, 12), new THREE.MeshStandardMaterial({ color: 0x3b7d82, roughness: 0.55 }));
   sLeg.position.set(3.25, 0.36, -1.65); root.add(sLeg);
 
-  // 3 Framed Wall Artworks above sofa (exact Ảnh 2 composition!)
-  addWallArtFrame(root, -1.05, 2.68, -3.65, 0.74, 0.90, 0x9b6639, "portrait");
-  addWallArtFrame(root, -0.05, 2.86, -3.65, 0.62, 0.52, 0x5c8b78, "house");
-  addWallArtFrame(root, 0.98, 2.64, -3.65, 1.12, 0.78, 0xf1ece2, "sailboat");
+  // 4 Framed Wall Artworks positioned cleanly above chair rail behind sofa (exact Ảnh 2 composition!)
+  addWallArtFrame(root, -1.02, 1.88, -3.65, 0.70, 0.86, 0x9b6639, "portrait");
+  addWallArtFrame(root, -0.12, 2.16, -3.65, 0.58, 0.48, 0x5c8b78, "house");
+  addWallArtFrame(root, -0.10, 1.62, -3.65, 0.48, 0.38, 0xc2935b, "paws");
+  addWallArtFrame(root, 0.94, 1.92, -3.65, 1.10, 0.76, 0xf1ece2, "sailboat");
 
   // Pastel patterned play-rug in foreground center
   const rug = new THREE.Mesh(
@@ -1143,9 +1174,8 @@ function buildPhongKhach(root) {
     root.add(makeRoundedBox(0.24, 0.24, 0.24, col, 1.85, 0.12 + bi * 0.24, 0.32, 0.48, 0.03));
   });
 
-  const clock = makeClock(-2.15, 2.86, -3.65);
-  root.add(clock.group);
-  return { clock, sofaSeatZ: -1.78, sofaSeatY: 0.04 };
+  // Clean upper-left wall above doorway molding + portrait frame (exact Ảnh 2 composition, no wall clock)
+  return { clock: null, sofaSeatZ: -1.86, sofaSeatY: 0.0 };
 }
 
 function buildVanPhong(root, labels) {

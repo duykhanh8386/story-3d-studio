@@ -1029,8 +1029,26 @@ export class Studio3DEngine {
         return { camPos, camLook, camRoll, camFov, camTag, chars, props, thoughtAnchorName, showGlass, bombClock, particleProg, debrisProg, showSpeedLines };
       }
 
-      const zBase = loc === "hanh_lang" ? -1.4 : loc === "thanh_pho_co" ? -1.4 : loc === "lop_hoc" ? 0.5 : 0.25;
+      const isSofaScene = loc === "phong_khach" && this.envMeta && typeof this.envMeta.sofaSeatZ === "number";
+      const sceneEvsAll = (this.timeline && this.timeline.events) || [];
+      const isSofaAction = (a) => a.action === "use_phone" || a.action === "phone" || a.action === "cradle_baby" || a.action === "sit";
+      const hasSofaInScene = isSofaScene && sceneEvsAll.some((se) => se.sceneIndex === ev.sceneIndex && Array.isArray(se.actions) && se.actions.some(isSofaAction));
+      const sofaHolderWho = hasSofaInScene
+        ? sceneEvsAll
+          .filter((se) => se.sceneIndex === ev.sceneIndex && se.id <= ev.id && Array.isArray(se.actions))
+          .flatMap((se) => se.actions)
+          .filter((a) => a.action === "cradle_baby")
+          .map((a) => a.who)
+          .pop()
+        : null;
+      const isBabyName = (nm) => {
+        const rt = (this.parsed?.roles?.[nm]?.roleType || "").toLowerCase();
+        return /\b(em be|baby|toddler|be bo|be na|be )\b/.test(`${nm.toLowerCase()} ${rt}`);
+      };
+      const cradledBabyName = (sofaHolderWho && cast.find((nm) => nm !== sofaHolderWho && isBabyName(nm))) || null;
+      const zBase = hasSofaInScene ? this.envMeta.sofaSeatZ : (loc === "hanh_lang" ? -1.4 : loc === "thanh_pho_co" ? -1.4 : loc === "lop_hoc" ? 0.5 : 0.25);
       const n = cast.length;
+      let hasSofaSeated = false;
 
       cast.forEach((name, idx) => {
         const isActor = name === actor;
@@ -1135,40 +1153,36 @@ export class Studio3DEngine {
         if (loc === "hai_dang" && (rType.includes("thuyen") || rType.includes("boat") || name.toLowerCase().includes("thuyen"))) {
           x = 2.65; z = -6.8;
         }
-        // Living-room cozy teal sofa seating (matches Ảnh 2 sofa scene!)
+        // Living-room cozy teal sofa seating (exact Ảnh 2 composition + composite Mom cradling baby!)
         let ySeat = 0;
-        if (loc === "phong_khach" && this.envMeta && typeof this.envMeta.sofaSeatZ === "number") {
-          const sceneEvs = (this.timeline && this.timeline.events) || [];
-          const isSofaAct = (a) => a.action === "use_phone" || a.action === "phone" || a.action === "cradle_baby" || a.action === "sit";
-          const hasSofaInScene = sceneEvs.some((se) => se.sceneIndex === ev.sceneIndex && Array.isArray(se.actions) && se.actions.some(isSofaAct));
-          const priorAct = hasSofaInScene
-            ? sceneEvs.filter((se) => se.sceneIndex === ev.sceneIndex && se.id <= ev.id && Array.isArray(se.actions))
-              .flatMap((se) => se.actions)
-              .filter((a) => a.who === name && isSofaAct(a))
-              .pop()
-            : null;
+        let extraPoseOpts = {};
+        if (hasSofaInScene) {
+          const priorAct = sceneEvsAll
+            .filter((se) => se.sceneIndex === ev.sceneIndex && se.id <= ev.id && Array.isArray(se.actions))
+            .flatMap((se) => se.actions)
+            .filter((a) => a.who === name && isSofaAction(a))
+            .pop();
           if (priorAct && !["fall", "slip_trash", "run", "walk", "punch", "jump_lunge"].includes(pose)) {
             pose = priorAct.action;
           }
           const isSofaPose = pose === "sit" || pose === "use_phone" || pose === "phone" || pose === "cradle_baby";
-          const isBabyRole = /\b(em be|baby|toddler|be bo|be na|be )\b/.test(`${name.toLowerCase()} ${rType}`);
-          const holderWho = sceneEvs
-            .filter((se) => se.sceneIndex === ev.sceneIndex && se.id <= ev.id && Array.isArray(se.actions))
-            .flatMap((se) => se.actions)
-            .filter((a) => a.action === "cradle_baby")
-            .map((a) => a.who)
-            .pop();
-          if (isBabyRole && holderWho && chars.has(holderWho)) {
-            const hd = chars.get(holderWho);
-            pose = "sit";
-            x = hd.x + 0.22;
-            ySeat = 0.28;
-            z = this.envMeta.sofaSeatZ + 0.14;
-          } else if (isSofaPose) {
+          // Hide standalone baby mesh when cradled inside Mom's composite 1024x1280 puppet layer (zero Z-fighting!)
+          if (cradledBabyName && name === cradledBabyName) {
+            return;
+          }
+          if (sofaHolderWho && name === sofaHolderWho && cradledBabyName) {
+            const babyLip = lipFor(cradledBabyName);
+            const babyEmo = (ev.speaker === cradledBabyName ? ev.emotion : "binh_thuong") || "binh_thuong";
+            extraPoseOpts = { cradleBaby: true, babyEmotion: babyEmo, babyMouthOpen: babyLip.open };
+          }
+          if (isSofaPose) {
+            hasSofaSeated = true;
             z = this.envMeta.sofaSeatZ;
-            ySeat = this.envMeta.sofaSeatY || 0.04;
-            if (n === 2) x = idx === 0 ? -0.68 : 0.72;
-            else if (n >= 3) x = idx === 0 ? -0.82 : idx === 1 ? 0.62 : 0.96;
+            ySeat = this.envMeta.sofaSeatY || 0.0;
+            const sofaAdults = cast.filter((nm) => nm !== cradledBabyName);
+            const aIdx = sofaAdults.indexOf(name);
+            if (sofaAdults.length === 2) x = aIdx === 0 ? -0.88 : 0.86;
+            else if (sofaAdults.length >= 3) x = aIdx === 0 ? -1.04 : aIdx === 1 ? 0.0 : 1.04;
           }
         }
         // Keep street actors clear of bottom subtitle band & keep cat darting clearly across foreground
@@ -1184,10 +1198,10 @@ export class Studio3DEngine {
         // Natural gaze: face active partner/speaker rather than staring stiffly forward!
         const actorXGuess = n === 1 ? 0 : (cast.indexOf(actor) === 0 ? -0.58 : 0.58);
         const faceTarget = isActor ? (target ? (x < 0 ? 0.82 : -0.82) : 0.12) : (x < actorXGuess ? 0.72 : -0.72);
-        const isSofaSeated = loc === "phong_khach" && (pose === "sit" || pose === "use_phone" || pose === "phone" || pose === "cradle_baby");
-        const rotY = isSofaSeated ? ((pose === "use_phone" || pose === "phone") ? 0.05 : -0.18) : (isHeroAction && isActor ? 0.08 : (mt === "pace_think" && isActor ? (Math.cos(u * Math.PI * 2) >= 0 ? 0.9 : -0.9) : (n === 1 ? 0.08 : faceTarget)));
+        const isSofaSeated = hasSofaInScene && (pose === "sit" || pose === "use_phone" || pose === "phone" || pose === "cradle_baby");
+        const rotY = isSofaSeated ? ((pose === "use_phone" || pose === "phone") ? 0.04 : (pose === "cradle_baby" ? -0.58 : -0.18)) : (isHeroAction && isActor ? 0.08 : (mt === "pace_think" && isActor ? (Math.cos(u * Math.PI * 2) >= 0 ? 0.9 : -0.9) : (n === 1 ? 0.08 : faceTarget)));
         const lookX = isHeroAction && isActor ? 0 : n === 1 ? 0 : (rotY >= 0 ? 0.35 : -0.35);
-        addChar(name, x, ySeat, z, rotY, { pose, emotion: emo, mouthOpen: talkLip.open, viseme: talkLip.viseme, frozen: isFrozen && !isActor, lookX });
+        addChar(name, x, ySeat, z, rotY, { pose, emotion: emo, mouthOpen: talkLip.open, viseme: talkLip.viseme, frozen: isFrozen && !isActor, lookX, ...extraPoseOpts });
         if (ev.type === "thought" && ev.speaker === name) thoughtAnchorName = name;
       });
 
@@ -1279,6 +1293,13 @@ export class Studio3DEngine {
         camPos.set(-1.2, 2.8 + groundY, 7.2 * distMult);
         camLook.set(0.4, 0.6 + groundY, -0.4);
         camTag = "race_side";
+      } else if (hasSofaSeated && ["", "establish_crane", "wide", "wide_establish", "diagonal_two_shot", "medium_close"].includes(camMode)) {
+        // Exact Ảnh 2 living-room sofa framing (~80% character height overlapping lower frame edges!)
+        const push = easeOutCubic(u) * 0.14;
+        camPos.set(-0.16 + push * 0.20, 1.02 + groundY, (zBase + 3.05 - push * 0.8) * distMult);
+        camLook.set(0.04, 0.94 + groundY, -2.05);
+        camFov = 35;
+        camTag = "sofa_two_shot";
       } else if (camMode === "establish_crane") {
         const craneK = easeOutCubic(u);
         camPos.set(lerp(-2.25, -1.35, craneK), lerp(2.55, 1.48, craneK) + groundY, lerp(5.45, 4.35, craneK) * distMult);
