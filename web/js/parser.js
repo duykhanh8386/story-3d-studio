@@ -113,11 +113,21 @@ export function normalizePropKey(raw) {
 
 export function normalizeEmotion(raw) {
   const s = stripNorm(raw);
-  if (s.includes("cuoi") || s.includes("vui") || s.includes("mung")) return "cuoi";
-  if (s.includes("gian") || s.includes("tuc") || s.includes("cau") || s.includes("quat")) return "gian";
-  if (s.includes("ngac nhien") || s.includes("bat ngo") || s.includes("soc") || s.includes("het")) return "ngac_nhien";
-  if (s.includes("lo") || s.includes("so") || s.includes("hoang")) return "lo";
-  if (s.includes("khoc") || s.includes("buon")) return "khoc";
+  if (s.includes("cuoi lon") || s.includes("haha") || s.includes("pha len") || s.includes("laugh")) return "haha";
+  if (s.includes("cuoi khay") || s.includes("khinh") || s.includes("smug")) return "khinh";
+  if (s.includes("nua mieng") || s.includes("nhech mep") || s.includes("nghi ngo") || s.includes("nua")) return "nua";
+  if (s.includes("lanh lung") || s.includes("vo cam") || s.includes("lanh") || s.includes("do mat")) return "lanh";
+  if (s.includes("chet lang") || s.includes("choang") || s.includes("soc") || s.includes("shock")) return "soc";
+  if (s.includes("hoang loan") || s.includes("hoang") || s.includes("run ray") || s.includes("kinh hai") || s.includes("so hai")) return "hoang";
+  if (s.includes("gao") || s.includes("het") || s.includes("shout")) return "het";
+  if (s.includes("xau ho") || s.includes("ngai") || s.includes("nguong") || s.includes("shy")) return "ngai";
+  if (s.includes("suy nghi") || s.includes("dan do") || s.includes("nghi") || s.includes("think")) return "nghi";
+  if (s.includes("that vong") || s.includes("buon") || s.includes("sad")) return "buon";
+  if (s.includes("khoc") || s.includes("nuoc mat") || s.includes("cry")) return "khoc";
+  if (s.includes("cuoi") || s.includes("vui") || s.includes("mung") || s.includes("happy")) return "cuoi";
+  if (s.includes("gian") || s.includes("tuc") || s.includes("cau") || s.includes("quat") || s.includes("angry")) return "gian";
+  if (s.includes("ngac nhien") || s.includes("bat ngo") || /\bo\b/.test(s)) return "ngac_nhien";
+  if (s.includes("lo") || s.includes("cang thang") || s.includes("so")) return "lo";
   return "binh_thuong";
 }
 
@@ -143,6 +153,9 @@ export function normalizeActionInfo(raw) {
   if (s.includes("be em be") || s.includes("om con") || s.includes("be con") || s.includes("cradle")) return { key: "cradle_baby", matched: true, custom: false };
   if (s.includes("be ") || s.includes("om ")) return { key: "carry", matched: true, custom: false };
   if (s.includes("nem do") || s.includes("nem")) return { key: "throw", matched: true, custom: false };
+  if (s.includes("ngoi san") || s.includes("ngoi bet") || s.includes("ngoi choi") || s.includes("sit_floor")) return { key: "sit_floor", matched: true, custom: false };
+  if (s.includes("an banh") || s.includes("cam banh") || s.includes("eat_cookie")) return { key: "eat_cookie", matched: true, custom: false };
+  if (s.includes("vay tay") || s.includes("chao") || s.includes("wave")) return { key: "wave_hand", matched: true, custom: false };
   if (s.includes("ngoi")) return { key: "sit", matched: true, custom: false };
   if (s.includes("di lai") || s.includes("di dao")) return { key: "walk_around", matched: true, custom: false };
   if (s.includes("di toi") || s.includes("buoc toi")) return { key: "walk_in", matched: true, custom: false };

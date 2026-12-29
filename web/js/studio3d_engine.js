@@ -14,7 +14,7 @@ import { parseScript, buildTimeline } from "./parser.js";
 import { ScultaPropFactory } from "./sculta_props.js";
 import { createCharacter3D, computePoseState, applyPoseState, applyBlendedPose, poseCharacter } from "./characters3d.js";
 import { createToiCharacter3D, computeToiPoseState, applyToiPoseState, applyToiBlendedPose } from "./toi3d_character.js";
-import { buildEnvironment3D } from "./scenes3d.js";
+import { buildEnvironment3D, applyFreestyleToonEdges } from "./scenes3d.js";
 import { Vector2DEngine } from "./vector2d_engine.js";
 import { Stickman25DEngine } from "./stickman25d_engine.js";
 import { Studio3DExtensions, loadCustomExtensions } from "./custom_extensions.js";
@@ -80,23 +80,43 @@ function roundRectPath(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function textToViseme(text, u, emotion) {
+function estimatePhonemeMouth(text, u, rmsOpen = 0, viseme = "closed") {
   const s = String(text || "").trim();
-  if (!s) return { open: 0, viseme: "closed" };
+  if (!s) return { open: rmsOpen, width: 1.0, viseme };
   const idx = Math.min(s.length - 1, Math.floor(clamp(u) * s.length));
   const ch = s[idx].toLowerCase();
-  if (" .,!?;:…\"'。、！？".includes(ch)) return { open: 0.04, viseme: "closed" };
+  const prevCh = idx > 0 ? s[idx - 1].toLowerCase() : "";
+  const pair = prevCh + ch;
+  if ("mbp".includes(ch) && rmsOpen < 0.22) {
+    return { open: Math.min(rmsOpen, 0.06), width: 0.92, viseme: "closed" };
+  }
+  if (pair === "oo" || "oôơòóỏõọồốổỗộờớởỡợuưùúủũụừứửữựㅗㅛㅜㅠ".includes(ch)) {
+    return { open: rmsOpen, width: 0.65, viseme: viseme === "closed" ? "oh" : viseme };
+  }
+  if (pair === "ai" || "iìíỉĩịyỳýỷỹỵeèéẻẽẹêềếểễệaăâàáảãạằắẳẵặầấẩẫậㅏㅐㅑㅒㅔㅖㅣ".includes(ch)) {
+    return { open: rmsOpen, width: 1.12, viseme: viseme === "closed" ? "ee" : viseme };
+  }
+  return { open: rmsOpen, width: 1.0, viseme };
+}
+
+function textToViseme(text, u, emotion) {
+  const s = String(text || "").trim();
+  if (!s) return { open: 0, width: 1.0, viseme: "closed" };
+  const idx = Math.min(s.length - 1, Math.floor(clamp(u) * s.length));
+  const ch = s[idx].toLowerCase();
+  if (" .,!?;:…\"'。、！？".includes(ch)) return { open: 0.04, width: 0.95, viseme: "closed" };
   const wave = 0.48 + 0.52 * Math.abs(Math.sin(u * Math.PI * Math.max(4, (s.split(/\s+/).length || 5) * 1.4)));
+  if ("mbp".includes(ch)) return { open: 0.04, width: 0.90, viseme: "closed" };
   if ("aăâàáảãạằắẳẵặầấẩẫậㅏㅐㅑㅒ".includes(ch)) {
-    return { open: wave, viseme: emotion === "gian" ? "shout" : "aa" };
+    return estimatePhonemeMouth(s, u, wave, emotion === "gian" ? "shout" : "aa");
   }
   if ("oôơòóỏõọồốổỗộờớởỡợuưùúủũụừứửữựㅗㅛㅜㅠ".includes(ch)) {
-    return { open: wave * 0.9, viseme: "oh" };
+    return estimatePhonemeMouth(s, u, wave * 0.9, "oh");
   }
   if ("eêiỳýỷỹỵèéẻẽẹềếểễệìíỉĩịyㅔㅖㅣ".includes(ch)) {
-    return { open: wave * 0.85, viseme: "ee" };
+    return estimatePhonemeMouth(s, u, wave * 0.85, "ee");
   }
-  return { open: wave * 0.45, viseme: "aa" };
+  return estimatePhonemeMouth(s, u, wave * 0.45, "aa");
 }
 
 export class Studio3DEngine {
@@ -429,21 +449,60 @@ export class Studio3DEngine {
       });
       this.bokehPass.enabled = this.dofEnabled && this.styleMode === "roblox_cinema";
 
-      // Wrap BokehPass render so translucent FX/dust/shadows/stasis shards NEVER corrupt depth buffer!
-      const origBokehRender = this.bokehPass.render.bind(this.bokehPass);
-      this.bokehPass.render = (renderer, writeBuffer, readBuffer, deltaTime, maskActive) => {
+      // Custom depth+bokeh pass so alphaTest customDepthMaterial on 2.5D puppets writes TRUE cutout silhouettes
+      // (default BokehPass overrideMaterial ignores customDepthMaterial and creates a solid rectangular DoF halo!)
+      const bp = this.bokehPass;
+      bp.render = (renderer, writeBuffer, readBuffer) => {
         const hidden = [];
+        const savedMats = [];
+        const oldOverride = this.scene.overrideMaterial;
+        const oldClearColor = new THREE.Color();
+        renderer.getClearColor(oldClearColor);
+        const oldClearAlpha = renderer.getClearAlpha();
+        const oldAutoClear = renderer.autoClear;
+        const prevTarget = renderer.getRenderTarget();
+
         this.scene.traverse((obj) => {
-          if (obj.visible && obj.userData && obj.userData.noDepthFX) {
+          if (!obj.visible) return;
+          if (obj.userData && obj.userData.noDepthFX) {
             obj.visible = false;
             hidden.push(obj);
+            return;
+          }
+          if (obj.isMesh && obj.material) {
+            savedMats.push([obj, obj.material]);
+            obj.material = obj.customDepthMaterial || bp.materialDepth;
           }
         });
+
         try {
-          origBokehRender(renderer, writeBuffer, readBuffer, deltaTime, maskActive);
+          this.scene.overrideMaterial = null;
+          renderer.autoClear = false;
+          renderer.setClearColor(0xffffff);
+          renderer.setClearAlpha(1.0);
+          renderer.setRenderTarget(bp.renderTargetDepth);
+          renderer.clear();
+          renderer.render(this.scene, this.camera);
         } finally {
+          for (const [obj, mat] of savedMats) obj.material = mat;
           for (const obj of hidden) obj.visible = true;
+          this.scene.overrideMaterial = oldOverride;
         }
+
+        bp.uniforms["tColor"].value = readBuffer.texture;
+        bp.uniforms["nearClip"].value = this.camera.near;
+        bp.uniforms["farClip"].value = this.camera.far;
+        if (bp.renderToScreen) {
+          renderer.setRenderTarget(null);
+          bp.fsQuad.render(renderer);
+        } else {
+          renderer.setRenderTarget(writeBuffer);
+          renderer.clear();
+          bp.fsQuad.render(renderer);
+        }
+        renderer.setRenderTarget(prevTarget);
+        renderer.setClearColor(oldClearColor, oldClearAlpha);
+        renderer.autoClear = oldAutoClear;
       };
 
       this.composer.addPass(this.bokehPass);
@@ -459,7 +518,7 @@ export class Studio3DEngine {
   }
 
   _isToiMode() {
-    return this.styleMode === "stickman_25d" || this.styleMode === "toi_3d";
+    return this.styleMode === "stickman_25d" || this.styleMode === "toi_3d" || this.styleMode === "paper_cut_25d" || this.styleMode === "clay_stopmo_25d";
   }
 
   _findPrimaryHeroName() {
@@ -522,7 +581,7 @@ export class Studio3DEngine {
   }
 
   setStyleMode(mode) {
-    if (mode === "stickman_25d" || mode === "toi_3d" || mode === "flat_2d_story" || mode === "roblox_toon" || mode === "roblox_pbr") this.styleMode = mode;
+    if (mode === "stickman_25d" || mode === "toi_3d" || mode === "paper_cut_25d" || mode === "clay_stopmo_25d" || mode === "flat_2d_story" || mode === "roblox_toon" || mode === "roblox_pbr") this.styleMode = mode;
     else this.styleMode = "roblox_cinema";
     const toon = this.styleMode === "roblox_toon";
     const isToi = this._isToiMode();
@@ -536,6 +595,9 @@ export class Studio3DEngine {
         e.root.visible = !isToi;
         e.setVisualStyle ? e.setVisualStyle(this.styleMode) : (e.setToonMode && e.setToonMode(toon));
       });
+    }
+    if (this.envGroup) {
+      applyFreestyleToonEdges(this.envGroup, isToi);
     }
     if (this.bokehPass) {
       this.bokehPass.enabled = this.dofEnabled && (this.styleMode === "roblox_cinema" || isToi);
@@ -666,6 +728,7 @@ export class Studio3DEngine {
       });
     }
     this.scene.add(this.envGroup);
+    applyFreestyleToonEdges(this.envGroup, this._isToiMode());
     this.currentEnvKey = key;
     this.scene.background = new THREE.Color(this.envMeta.skyColor);
     if (location === "hanh_tinh") {
@@ -720,26 +783,28 @@ export class Studio3DEngine {
   }
 
   _sampleLipSync(ev, u) {
-    if (!ev || ev.type !== "dialogue") return { open: 0, viseme: "closed" };
+    if (!ev || ev.type !== "dialogue") return { open: 0, width: 1.0, viseme: "closed" };
+    const text = ev.displayText || ev.text;
     if (ev.lipSync && ev.lipSync.length > 0) {
       const idx = Math.min(ev.lipSync.length - 1, Math.floor(u * ev.lipSync.length));
       const frame = ev.lipSync[idx];
       if (Array.isArray(frame)) {
         const rms = clamp(frame[0], 0, 1);
         const vName = VISEME_NAMES[frame[1]] || (rms > 0.12 ? "aa" : "closed");
-        return { open: rms, viseme: ev.emotion === "gian" && rms > 0.55 ? "shout" : vName };
+        const finV = ev.emotion === "gian" && rms > 0.55 ? "shout" : vName;
+        return estimatePhonemeMouth(text, u, rms, finV);
       }
       const rms = clamp(Number(frame) || 0, 0, 1);
-      return { open: rms, viseme: rms > 0.15 ? (ev.emotion === "gian" ? "shout" : "aa") : "closed" };
+      return estimatePhonemeMouth(text, u, rms, rms > 0.15 ? (ev.emotion === "gian" ? "shout" : "aa") : "closed");
     }
-    return textToViseme(ev.displayText || ev.text, u, ev.emotion);
+    return textToViseme(text, u, ev.emotion);
   }
 
   _computeBeatState(ev, u, t) {
     const isFrozen = ev.timeMode === "freeze";
     const isRewind = ev.timeMode === "rewind";
     const lip = this._sampleLipSync(ev, u);
-    const lipFor = (who) => (ev.type === "dialogue" && ev.speaker === who ? lip : { open: 0, viseme: "closed" });
+    const lipFor = (who) => (ev.type === "dialogue" && ev.speaker === who ? lip : { open: 0, width: 1.0, viseme: "closed" });
     const hasChar = (n) => this.characters.has(n);
     const groundY = (this.envMeta && this.envMeta.terraceY) || 0;
 
@@ -1075,8 +1140,8 @@ export class Studio3DEngine {
           pose = "hands_on_hips";
           emo = "cuoi";
         } else if (isActor) {
-          pose = basePose;
-          emo = ev.emotion || "binh_thuong";
+          pose = (charAct && charAct.action) ? charAct.action : basePose;
+          emo = (charAct && charAct.emotion) ? charAct.emotion : (ev.emotion || "binh_thuong");
           if (ev.type === "dialogue" && ev.speaker === name) talkLip = lip;
         } else if (ev.type === "dialogue" && ev.speaker === name) {
           pose = "talk"; emo = ev.emotion || "binh_thuong"; talkLip = lip;
@@ -1201,7 +1266,7 @@ export class Studio3DEngine {
         const isSofaSeated = hasSofaInScene && (pose === "sit" || pose === "use_phone" || pose === "phone" || pose === "cradle_baby");
         const rotY = isSofaSeated ? ((pose === "use_phone" || pose === "phone") ? 0.04 : (pose === "cradle_baby" ? -0.58 : -0.18)) : (isHeroAction && isActor ? 0.08 : (mt === "pace_think" && isActor ? (Math.cos(u * Math.PI * 2) >= 0 ? 0.9 : -0.9) : (n === 1 ? 0.08 : faceTarget)));
         const lookX = isHeroAction && isActor ? 0 : n === 1 ? 0 : (rotY >= 0 ? 0.35 : -0.35);
-        addChar(name, x, ySeat, z, rotY, { pose, emotion: emo, mouthOpen: talkLip.open, viseme: talkLip.viseme, frozen: isFrozen && !isActor, lookX, ...extraPoseOpts });
+        addChar(name, x, ySeat, z, rotY, { pose, emotion: emo, mouthOpen: talkLip.open, mouthWidth: talkLip.width ?? 1.0, viseme: talkLip.viseme, frozen: isFrozen && !isActor, lookX, ...extraPoseOpts });
         if (ev.type === "thought" && ev.speaker === name) thoughtAnchorName = name;
       });
 
@@ -1294,10 +1359,10 @@ export class Studio3DEngine {
         camLook.set(0.4, 0.6 + groundY, -0.4);
         camTag = "race_side";
       } else if (hasSofaSeated && ["", "establish_crane", "wide", "wide_establish", "diagonal_two_shot", "medium_close"].includes(camMode)) {
-        // Exact Ảnh 2 living-room sofa framing (~80% character height overlapping lower frame edges!)
+        // Exact Ảnh 2 living-room sofa framing (~80% character height, shoes clearly visible at bottom edge!)
         const push = easeOutCubic(u) * 0.14;
-        camPos.set(-0.16 + push * 0.20, 1.02 + groundY, (zBase + 3.05 - push * 0.8) * distMult);
-        camLook.set(0.04, 0.94 + groundY, -2.05);
+        camPos.set(-0.16 + push * 0.20, 1.00 + groundY, (zBase + 3.34 - push * 0.8) * distMult);
+        camLook.set(0.04, 0.89 + groundY, -2.05);
         camFov = 35;
         camTag = "sofa_two_shot";
       } else if (camMode === "establish_crane") {
@@ -1652,7 +1717,8 @@ export class Studio3DEngine {
       const charHeroActive = isFrozen && !charFrozen;
       if (c.setStasisAura) c.setStasisAura({ frozen: charFrozen, heroActive: charHeroActive });
 
-      const ageSc = (ev.charAges && typeof ev.charAges[name] === "number") ? ev.charAges[name] : 1.0;
+      const rawAgeSc = (ev.charAges && typeof ev.charAges[name] === "number") ? ev.charAges[name] : 1.0;
+      const ageSc = (c.isToi3D && c.st && c.st.isChild) ? 1.0 : rawAgeSc;
       c.root.scale.setScalar(ageSc);
 
       const pData = prevState && prevState.chars.get(name);
@@ -1743,31 +1809,46 @@ export class Studio3DEngine {
       });
     }
 
-    // Apply per-beat steady cinematic push-in + 0.02 subtle organic drift BEFORE blending
+    // Apply per-beat steady cinematic push-in + 0.02 subtle organic drift + TOI rungTay micro-float & impact shake
+    const isClay = this.styleMode === "clay_stopmo_25d";
+    const qT = isClay ? Math.floor(this.curTime * 12) / 12 : this.curTime;
+    const qU = isClay ? Math.floor(u * 12) / 12 : u;
     const applyCamMotion = (pos, targetEv, targetU, targetT) => {
       const out = pos.clone();
       if (targetEv.timeMode !== "freeze" && targetEv.cameraHint !== "closeup_prop" && targetEv.location !== "hanh_tinh") {
         out.x += Math.sin(targetT * 0.48) * 0.055 + Math.sin(targetT * 1.15) * 0.02 + (targetU - 0.5) * 0.06;
         out.y += Math.cos(targetT * 0.92) * 0.02;
         out.z -= easeOutCubic(targetU) * 0.16;
+        // TOI rungTay micro-float from youtube-machine phim.js
+        if (this._isToiMode()) {
+          out.x += Math.sin(targetT * 1.65) * 0.006;
+          out.y += Math.sin(targetT * 2.2 + 1.1) * 0.004;
+        }
       }
       if (targetEv.impact) {
         out.z *= 0.90;
         out.x += Math.sin(targetU * 42) * 0.035 * (1 - targetU);
       }
+      // Exponential impact shake on shock emotions or shockwave beat
+      if (this._isToiMode() && (["soc", "het", "hoang"].includes(targetEv.emotion || "") || targetEv.shockwave)) {
+        const shk = Math.exp(-targetU * 7.5) * 0.045;
+        out.x += Math.sin(targetT * 52) * shk;
+        out.y += Math.cos(targetT * 61) * shk * 0.7;
+      }
       return out;
     };
 
     const sameShotBlend = prevState && blend < 0.999 && prevState.camTag === curState.camTag;
-    const curCam = applyCamMotion(curState.camPos, ev, u, this.curTime);
+    const qBlend = isClay ? Math.floor(blend * 12) / 12 : blend;
+    const curCam = applyCamMotion(curState.camPos, ev, qU, qT);
     const camPos = sameShotBlend
-      ? applyCamMotion(prevState.camPos, prevEv, 1.0, prevEv.t1).lerp(curCam, blend)
+      ? applyCamMotion(prevState.camPos, prevEv, 1.0, prevEv.t1).lerp(curCam, qBlend)
       : curCam;
     const camLook = sameShotBlend
-      ? prevState.camLook.clone().lerp(curState.camLook, blend)
+      ? prevState.camLook.clone().lerp(curState.camLook, qBlend)
       : curState.camLook.clone();
-    const camRoll = sameShotBlend ? lerp(prevState.camRoll, curState.camRoll, blend) : curState.camRoll;
-    const camFov = sameShotBlend ? lerp(prevState.camFov, curState.camFov, blend) : curState.camFov;
+    const camRoll = sameShotBlend ? lerp(prevState.camRoll, curState.camRoll, qBlend) : curState.camRoll;
+    const camFov = sameShotBlend ? lerp(prevState.camFov, curState.camFov, qBlend) : curState.camFov;
 
     if (Math.abs(this.camera.fov - camFov) > 0.05) {
       this.camera.fov = camFov;
@@ -1779,6 +1860,33 @@ export class Studio3DEngine {
 
     // --- TOI 2.5D/3D STYLIZED TOON MODE: Real 3D Outlined Characters + Speaker-Tracked DoF + Projected 2D HUD ---
     if (this._isToiMode()) {
+      // Smart Camera Occlusion Guard (s.che from youtube-machine phim.js)
+      const isTightCam = ["closeup_emotion", "closeup_speaker", "ots_left", "ots_right", "thirds_left", "thirds_right"].includes(curState.camTag);
+      if (isTightCam) {
+        const actorName = ev.activeActor || ev.speaker || "";
+        const targetName = ev.targetActor || "";
+        const aObj = actorName && this.characters.get(actorName);
+        if (aObj && aObj.root.visible) {
+          const aPos3 = new THREE.Vector3();
+          aObj.root.getWorldPosition(aPos3);
+          const ray = new THREE.Vector3().subVectors(aPos3, camPos);
+          const dist = ray.length();
+          if (dist > 0.6) {
+            const dir = ray.clone().divideScalar(dist);
+            const bPos = new THREE.Vector3();
+            this.characters.forEach((chObj, nm) => {
+              if (!chObj.root.visible || nm === actorName || nm === targetName) return;
+              chObj.root.getWorldPosition(bPos);
+              const toB = bPos.sub(camPos);
+              const proj = toB.dot(dir);
+              if (proj > 0.15 && proj < dist - 0.25) {
+                const perp = Math.sqrt(Math.max(0, toB.lengthSq() - proj * proj));
+                if (perp < 0.42) chObj.root.visible = false;
+              }
+            });
+          }
+        }
+      }
       const hiddenTop = [];
       if (curState.camTag === "top_down" && this.envGroup) {
         this.envGroup.traverse((o) => {

@@ -148,6 +148,7 @@ import elevenlabs_tts as EL  # noqa: E402
 import translator as TR  # noqa: E402
 import updater as UPD  # noqa: E402
 import antigravity_bridge as AGB  # noqa: E402
+import blender_exporter as BEXP  # noqa: E402
 
 AGB.ensure_compiled_js(DATA_DIR)
 
@@ -792,10 +793,27 @@ class Studio3DHandler(BaseHTTPRequestHandler):
             self._json(res, 200 if res.get("ok") else 400)
             return
 
+        if p == "/api/export/blender_pack":
+            try:
+                res = BEXP.export_blender_pack(
+                    DATA_DIR,
+                    title=str(d.get("title") or "story"),
+                    roles=d.get("roles") if isinstance(d.get("roles"), list) else [],
+                    sprites=d.get("sprites") if isinstance(d.get("sprites"), list) else [],
+                    timeline=d.get("timeline") if isinstance(d.get("timeline"), dict) else {},
+                    width=int(d.get("width") or 1280),
+                    height=int(d.get("height") or 720),
+                    fps=int(d.get("fps") or 30),
+                )
+                self._json(res, 200)
+            except Exception as exc:
+                self._json({"ok": False, "error": str(exc)}, 500)
+            return
+
         if p == "/api/update/apply":
             res = UPD.apply_update(ROOT, TMP_DIR, force=bool(d.get("force")))
             if res.get("ok") and not res.get("already_latest"):
-                for mod in (EL, TR, UPD, AGB):
+                for mod in (EL, TR, UPD, AGB, BEXP):
                     try:
                         importlib.reload(mod)
                     except Exception:

@@ -372,7 +372,7 @@
   <div class="brand">
     <span class="brand-logo">🎬</span>
     <span>3D Story Video Studio</span>
-    <span class="pill" id="verBadge" title="Phiên bản &amp; commit hiện tại">v3.3.0</span>
+    <span class="pill" id="verBadge" title="Phiên bản &amp; commit hiện tại">v4.0.0</span>
     <span class="pill dim" id="scultaBadge">Sculta WASM…</span>
     <span class="pill ok" id="ffBadge">FFmpeg OK</span>
   </div>
@@ -414,6 +414,7 @@
             <option value="step1">Mẫu 5: Stickman $1/Bước</option>
             <option value="toi">Mẫu 6: TOI &amp; Kể Hình Ảnh</option>
             <option value="sofa_toi">Mẫu 7: Gia Đình Sofa (Chuẩn TOI Ảnh 2)</option>
+            <option value="family_playroom">Mẫu 8: Đại Gia Đình Phòng Khách (Chuẩn TOI Ảnh 6 — 5 Khuôn Mẫu)</option>
           </select>
           <select id="recentScriptsSel" onchange="onPickRecentScript(this.value)" title="Khôi phục kịch bản đã dùng gần đây">
             <option value="">🕘 Gần đây (0)</option>
@@ -445,6 +446,12 @@
           <span id="parseSummary">Đang nạp kịch bản…</span>
           <span class="save-badge" id="draftSaveBadge" title="Tự lưu đồng thời ở trình duyệt &amp; local_data/workspace_draft.json">✓ Tự lưu nháp</span>
         </div>
+
+        <div class="row" style="gap:6px;flex-wrap:nowrap;">
+          <button type="button" class="sm" style="flex:1;" onclick="runScriptAudit()" title="Kiểm tra hook 30s đầu, độ dài câu TTS, nhịp kể và CHỮ BÌA">🩺 Soát Hook &amp; Nhịp</button>
+          <button type="button" class="sm accent-soft" style="flex:1;" onclick="runScriptAutoPolish()" title="Tự tách câu dài, gắn cảm xúc thoại &amp; thêm CHỮ BÌA (tự lưu bản cũ vào Gần đây)">🪄 Tối Ưu Nhịp AI</button>
+        </div>
+        <div id="linterDrawer" class="section-box hidden" style="padding:8px 9px;font-size:11.6px;"></div>
 
         <div id="agPanel">
           <div class="row" style="justify-content:space-between;margin-bottom:6px;">
@@ -528,6 +535,8 @@
           <label for="exportStyleSel" style="margin-top:0;">Phong cách nhân vật &amp; đồ họa 3D (đồng bộ với thanh dưới)</label>
           <select id="exportStyleSel" onchange="onStyleChange(this.value)">
             <option value="stickman_25d" selected>🎭 TOI 2.5D/3D (Nét vẽ Ảnh 2 + Phòng 3D DoF)</option>
+            <option value="paper_cut_25d">✂ Rối Giấy 2.5D (Viền Kem + Đinh Tán)</option>
+            <option value="clay_stopmo_25d">🏺 Đất Sét 12fps (Stop-Motion 2.5D)</option>
             <option value="roblox_cinema">Roblox Điện Ảnh GFX (Viền nét &amp; Cel-Shade 3D)</option>
             <option value="flat_2d_story">🎨 2D Flat Vector Art (Explainer / Motion Graphics)</option>
             <option value="roblox_toon">Roblox Hoạt Hình (Viền Đậm)</option>
@@ -588,6 +597,15 @@
           </div>
           <div class="muted" style="margin-top:6px;">Dùng để xuất nhanh bản cắt thử mà vẫn giữ nguyên trạng thái <code>ĐẾM:</code>, <code>SỐ TRÊN ĐẦU:</code>, <code>TUỔI:</code>.</div>
         </div>
+
+        <div class="section-box">
+          <label style="margin-top:0;">🧊 Xuất dự án ngoài &amp; Ảnh bìa YouTube</label>
+          <div class="row" style="gap:6px;margin-top:6px;">
+            <button type="button" class="sm accent-soft" style="flex:1;" onclick="openThumbnailStudio()">🖼 Thumbnail YouTube</button>
+            <button type="button" class="sm" style="flex:1;" id="btnExportBlender" onclick="exportBlenderPack()">📦 Xuất Gói Blender 2.5D</button>
+          </div>
+          <div id="blenderExportMsg" class="muted" style="margin-top:6px;font-size:11.2px;"></div>
+        </div>
       </section>
     </div>
 
@@ -598,6 +616,8 @@
           <label for="styleSel" style="margin:0;white-space:nowrap;color:#cbd5e1;font-size:11.5px;">🎭 Phong cách nhân vật</label>
           <select id="styleSel" onchange="onStyleChange(this.value)" style="flex:1;padding:5px 8px;font-size:11.8px;font-weight:600;">
             <option value="stickman_25d" selected>🎭 TOI 2.5D/3D (Chuẩn Ảnh 2)</option>
+            <option value="paper_cut_25d">✂ Rối Giấy 2.5D</option>
+            <option value="clay_stopmo_25d">🏺 Đất Sét 12fps</option>
             <option value="roblox_cinema">Roblox Điện Ảnh GFX 3D</option>
             <option value="flat_2d_story">🎨 2D Flat Vector Art</option>
             <option value="roblox_toon">Roblox Hoạt Hình (Viền Đậm)</option>
@@ -651,11 +671,14 @@
         <div class="row" style="gap:6px;">
           <select id="stageStyleSel" onchange="onStyleChange(this.value)" title="Đổi nhanh phong cách nhân vật trực tiếp trên Sân khấu 3D" style="width:auto;padding:4px 8px;font-size:11.5px;font-weight:600;border-color:rgba(56,189,248,0.38);">
             <option value="stickman_25d" selected>🎭 TOI 2.5D/3D (Ảnh 2)</option>
+            <option value="paper_cut_25d">✂ Rối Giấy 2.5D</option>
+            <option value="clay_stopmo_25d">🏺 Đất Sét 12fps</option>
             <option value="roblox_cinema">Roblox GFX 3D</option>
             <option value="flat_2d_story">2D Flat Vector</option>
             <option value="roblox_toon">Roblox Toon</option>
             <option value="roblox_pbr">Roblox PBR</option>
           </select>
+          <button class="sm" onclick="openThumbnailStudio()" title="Mở YouTube Thumbnail Studio (1280×720 + xem trước 3 cỡ)">🖼 Thumbnail</button>
           <button class="sm" onclick="downloadStageSnapshot()" title="Chụp khung hình 3D hiện tại (.jpg)">📸 Chụp</button>
           <button class="sm" onclick="toggleStageFullscreen()" title="Xem toàn màn hình">⛶ Phóng to</button>
           <span class="timecode" id="curBeatBadge">00:00 / 00:00</span>
@@ -748,10 +771,77 @@
   </main>
 </div>
 
+<div id="thumbModal" class="hidden" style="position:fixed;inset:0;z-index:9990;background:rgba(4,7,14,0.82);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:18px;">
+  <div class="card" style="width:min(960px,96vw);max-height:92vh;overflow-y:auto;border-color:rgba(56,189,248,0.45);">
+    <div class="card-head" style="margin-bottom:10px;">
+      <div class="card-title">🖼 YouTube Thumbnail Studio <span class="pill">1280×720 JPG</span></div>
+      <button type="button" class="sm" onclick="closeThumbnailStudio()">✕ Đóng</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 340px;gap:14px;align-items:start;">
+      <div>
+        <canvas id="thumbMainCanvas" width="1280" height="720" style="width:100%;aspect-ratio:16/9;border-radius:10px;border:1px solid var(--border);background:#0f172a;display:block;"></canvas>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">
+          <div>
+            <label for="thumbTextInput" style="margin-top:0;">Chữ trên ảnh bìa (tự lấy từ <code>CHỮ BÌA:</code>)</label>
+            <input type="text" id="thumbTextInput" placeholder="VD: Đừng bao giờ dừng thời gian!" oninput="renderThumbnailPreviews()">
+            <div id="thumbWordWarn" class="muted" style="margin-top:4px;font-size:11px;"></div>
+          </div>
+          <div class="grid2" style="gap:6px;">
+            <div>
+              <label for="thumbPosSel" style="margin-top:0;">Vị trí chữ (né góc dưới-phải)</label>
+              <select id="thumbPosSel" onchange="renderThumbnailPreviews()">
+                <option value="left">Trái (Cân bằng)</option>
+                <option value="right">Phải (Trên)</option>
+                <option value="top_left">Trên-Trái</option>
+                <option value="bottom_left">Dưới-Trái</option>
+              </select>
+            </div>
+            <div>
+              <label for="thumbThemeSel" style="margin-top:0;">Bảng màu Viral</label>
+              <select id="thumbThemeSel" onchange="renderThumbnailPreviews()">
+                <option value="gold_red">Vàng / Đỏ Kịch Tính</option>
+                <option value="cyan_white">Trắng / Xanh Cyan</option>
+                <option value="lime_dark">Xanh Chanh / Tối</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px;justify-content:flex-end;gap:8px;">
+          <button type="button" class="sm" onclick="refreshThumbnailBackdrop()">🔄 Lấy lại khung hình 3D</button>
+          <button type="button" class="amber" onclick="downloadThumbnailJpg()">⬇ Tải Thumbnail 1280×720 (.jpg)</button>
+        </div>
+      </div>
+      <div class="section-box" style="display:flex;flex-direction:column;gap:10px;">
+        <b style="font-size:12px;color:#7dd3fc;">So sánh hiển thị YouTube (3 kích thước)</b>
+        <div>
+          <div class="muted" style="font-size:10.8px;margin-bottom:4px;">Trang chủ / Đề xuất (320×180)</div>
+          <canvas id="thumbPrevHome" width="320" height="180" style="width:100%;border-radius:7px;border:1px solid var(--border);display:block;"></canvas>
+        </div>
+        <div style="background:#0f0f0f;padding:8px;border-radius:8px;border:1px solid #27272a;">
+          <div style="font-size:10.5px;color:#a1a1aa;margin-bottom:5px;">Cột phải YouTube Dark (168×94)</div>
+          <div style="display:flex;gap:7px;align-items:flex-start;">
+            <canvas id="thumbPrevDark" width="168" height="94" style="width:168px;height:94px;border-radius:5px;flex-shrink:0;"></canvas>
+            <div style="font-size:10.5px;color:#f4f4f5;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;" id="thumbPrevTitleDark"></div>
+          </div>
+        </div>
+        <div style="background:#f8fafc;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+          <div style="font-size:10.5px;color:#475569;margin-bottom:5px;">Cột phải YouTube Light (168×94)</div>
+          <div style="display:flex;gap:7px;align-items:flex-start;">
+            <canvas id="thumbPrevLight" width="168" height="94" style="width:168px;height:94px;border-radius:5px;flex-shrink:0;"></canvas>
+            <div style="font-size:10.5px;color:#0f172a;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;" id="thumbPrevTitleLight"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="toastContainer"></div>
 
 <script type="module">
 import { Studio3DEngine } from "/js/studio3d_engine.js";
+import { TOI_ARCHETYPE_LABELS, renderToiSpriteDataUrl } from "/js/toi3d_character.js";
+import { auditScreenplay, autoPolishScreenplay } from "/js/script_linter.js";
 
 const engine = new Studio3DEngine();
 window.Studio3D = engine;
@@ -760,6 +850,8 @@ const DRAFT_LS_KEY = "studio3d_workspace_v3";
 const STYLE_SHORT_LABELS = {
   stickman_25d: "TOI 3D",
   toi_3d: "TOI 3D",
+  paper_cut_25d: "Rối Giấy",
+  clay_stopmo_25d: "Đất Sét 12fps",
   roblox_cinema: "Roblox GFX",
   flat_2d_story: "2D Vector",
   roblox_toon: "Roblox Toon",
@@ -1109,6 +1201,210 @@ window.downloadScriptTxt = () => {
   showToast(`💾 Đã tải xuống ${title}.txt`, "ok");
 };
 
+let thumbBackdropImg = null;
+const THUMB_THEMES = {
+  gold_red: { top: "#ffe042", bot: "#ff5a1f", stroke: "#181028", badgeBg: "#dc2626", badgeFg: "#fffbeb" },
+  cyan_white: { top: "#ffffff", bot: "#5ce1ff", stroke: "#14182e", badgeBg: "#0284c7", badgeFg: "#f0f9ff" },
+  lime_dark: { top: "#d9ff4d", bot: "#22c55e", stroke: "#101816", badgeBg: "#0f172a", badgeFg: "#d9ff4d" },
+};
+
+window.refreshThumbnailBackdrop = () => {
+  try {
+    const dataUrl = engine.grabFrameBase64(0.96);
+    const img = new Image();
+    img.onload = () => {
+      thumbBackdropImg = img;
+      window.renderThumbnailPreviews();
+    };
+    img.src = dataUrl;
+  } catch (e) {
+    showToast("Không chụp được sân khấu 3D: " + e.message, "err");
+  }
+};
+
+window.openThumbnailStudio = () => {
+  const modal = $("thumbModal");
+  if (!modal) return;
+  modal.classList.remove("hidden");
+  const cover = (summary && summary.social && summary.social.coverText) || extractLocalTitle($("scriptInput")?.value || "").split(/\s+/).slice(0, 6).join(" ");
+  if ($("thumbTextInput") && !($("thumbTextInput").value || "").trim()) {
+    $("thumbTextInput").value = cover;
+  }
+  const titleStr = (summary && summary.title) || extractLocalTitle($("scriptInput")?.value || "");
+  if ($("thumbPrevTitleDark")) $("thumbPrevTitleDark").textContent = titleStr;
+  if ($("thumbPrevTitleLight")) $("thumbPrevTitleLight").textContent = titleStr;
+  window.refreshThumbnailBackdrop();
+};
+
+window.closeThumbnailStudio = () => {
+  const modal = $("thumbModal");
+  if (modal) modal.classList.add("hidden");
+};
+
+function wrapThumbLines(ctx, text, maxW) {
+  const words = String(text || "").trim().split(/\s+/).filter(Boolean);
+  const lines = [];
+  let cur = "";
+  for (const w of words) {
+    const t = cur ? cur + " " + w : w;
+    if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; }
+    else cur = t;
+  }
+  if (cur) lines.push(cur);
+  return lines.slice(0, 3);
+}
+
+window.renderThumbnailPreviews = () => {
+  const main = $("thumbMainCanvas");
+  if (!main) return;
+  const ctx = main.getContext("2d");
+  const W = 1280, H = 720;
+  ctx.clearRect(0, 0, W, H);
+  if (thumbBackdropImg) {
+    const ir = thumbBackdropImg.width / Math.max(1, thumbBackdropImg.height);
+    const cr = W / H;
+    let sw = thumbBackdropImg.width, sh = thumbBackdropImg.height, sx = 0, sy = 0;
+    if (ir > cr) { sw = sh * cr; sx = (thumbBackdropImg.width - sw) / 2; }
+    else { sh = sw / cr; sy = (thumbBackdropImg.height - sh) / 2; }
+    ctx.filter = "contrast(112%) saturate(122%)";
+    ctx.drawImage(thumbBackdropImg, sx, sy, sw, sh, 0, 0, W, H);
+    ctx.filter = "none";
+  } else {
+    ctx.fillStyle = "#1e293b"; ctx.fillRect(0, 0, W, H);
+  }
+
+  const pos = $("thumbPosSel")?.value || "left";
+  const theme = THUMB_THEMES[$("thumbThemeSel")?.value || "gold_red"] || THUMB_THEMES.gold_red;
+  const rawTxt = String($("thumbTextInput")?.value || "").replace(/\|/g, " ").trim();
+  const wordCount = rawTxt ? rawTxt.split(/\s+/).filter(Boolean).length : 0;
+  const warnEl = $("thumbWordWarn");
+  if (warnEl) {
+    warnEl.style.color = wordCount > 6 ? "#fbbf24" : "#4ade80";
+    warnEl.textContent = wordCount > 6
+      ? `⚠ ${wordCount} chữ (nên <= 6 chữ để dễ đọc trên điện thoại!)`
+      : `✓ ${wordCount}/6 chữ — cực gọn & dễ bấm`;
+  }
+
+  // Contrast gradient behind text side (keep bottom-right YouTube timestamp corner clean!)
+  const grad = ctx.createLinearGradient(pos === "right" ? W : 0, 0, pos === "right" ? W * 0.35 : W * 0.65, 0);
+  grad.addColorStop(0, "rgba(10,12,26,0.72)");
+  grad.addColorStop(1, "rgba(10,12,26,0.0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  if (rawTxt) {
+    ctx.save();
+    const fs = wordCount > 4 ? 84 : 104;
+    ctx.font = `900 ${fs}px "Segoe UI", system-ui, sans-serif`;
+    ctx.textBaseline = "top";
+    const lines = wrapThumbLines(ctx, rawTxt.toUpperCase(), 680);
+    const lineH = Math.round(fs * 1.10);
+    const totalH = lines.length * lineH;
+    let x = 58, y = (H - totalH) / 2;
+    ctx.textAlign = "left";
+    if (pos === "right") { x = W - 58; y = 78; ctx.textAlign = "right"; }
+    else if (pos === "top_left") { x = 58; y = 66; }
+    else if (pos === "bottom_left") { x = 58; y = Math.max(80, H - totalH - 72); }
+
+    lines.forEach((ln, idx) => {
+      const ly = y + idx * lineH;
+      const g = ctx.createLinearGradient(0, ly, 0, ly + lineH * 0.88);
+      g.addColorStop(0, idx === 0 ? "#ffffff" : theme.top);
+      g.addColorStop(1, idx === 0 ? theme.top : theme.bot);
+      ctx.lineJoin = "round";
+      ctx.miterLimit = 2;
+      ctx.shadowColor = "rgba(0,0,0,0.68)";
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetY = 8;
+      ctx.strokeStyle = theme.stroke;
+      ctx.lineWidth = 22;
+      ctx.strokeText(ln, x, ly);
+      ctx.shadowColor = "transparent";
+      ctx.fillStyle = g;
+      ctx.fillText(ln, x, ly);
+    });
+    ctx.restore();
+  }
+
+  // Render 3 comparison sizes with simulated YouTube duration badge at bottom-right
+  const stampDemo = (c, w, h) => {
+    const cx = c.getContext("2d");
+    cx.clearRect(0, 0, w, h);
+    cx.drawImage(main, 0, 0, w, h);
+    const bw = Math.round(w * 0.21), bh = Math.round(h * 0.14);
+    cx.fillStyle = "rgba(0,0,0,0.82)";
+    cx.fillRect(w - bw - 4, h - bh - 4, bw, bh);
+    cx.fillStyle = "#fff";
+    cx.font = `700 ${Math.max(9, Math.round(h * 0.085))}px sans-serif`;
+    cx.textAlign = "center"; cx.textBaseline = "middle";
+    cx.fillText(fmtTime((summary && summary.totalDuration) || 65), w - bw / 2 - 4, h - bh / 2 - 4);
+  };
+  if ($("thumbPrevHome")) stampDemo($("thumbPrevHome"), 320, 180);
+  if ($("thumbPrevDark")) stampDemo($("thumbPrevDark"), 168, 94);
+  if ($("thumbPrevLight")) stampDemo($("thumbPrevLight"), 168, 94);
+};
+
+window.downloadThumbnailJpg = () => {
+  const main = $("thumbMainCanvas");
+  if (!main) return;
+  const title = extractLocalTitle($("scriptInput")?.value || "").replace(/[\\/:*?"<>|]+/g, "_").slice(0, 40) || "thumbnail";
+  const a = document.createElement("a");
+  a.href = main.toDataURL("image/jpeg", 0.94);
+  a.download = `${title}_1280x720.jpg`;
+  a.click();
+  showToast("⬇ Đã tải xuống Thumbnail 1280×720 (.jpg)!", "ok");
+};
+
+window.exportBlenderPack = async () => {
+  const btn = $("btnExportBlender");
+  const msg = $("blenderExportMsg");
+  if (!summary) return showToast("Hãy nạp kịch bản trước khi xuất Blender.", "warn");
+  if (btn) btn.disabled = true;
+  if (msg) msg.textContent = "⏳ Đang vẽ sprite PNG 2.5D & đóng gói…";
+  try {
+    const rolesObj = summary.roles || {};
+    const roleNames = Object.keys(rolesObj);
+    const rolesArr = roleNames.map((nm) => ({ name: nm, roleType: (rolesObj[nm] && rolesObj[nm].roleType) || "" }));
+    const poses = ["idle", "talk", "sit", "sit_floor", "wave_hand"];
+    const sprites = [];
+    for (const nm of roleNames) {
+      const rt = (rolesObj[nm] && rolesObj[nm].roleType) || "";
+      const isHero = nm === engine.primaryHeroName;
+      for (const pose of poses) {
+        const dataUrl = renderToiSpriteDataUrl(nm, rt, isHero, pose, "binh_thuong", "lamp_cozy", $("styleSel")?.value || "stickman_25d");
+        sprites.push({ role: nm, pose, dataUrl });
+      }
+    }
+    const r = await fetch("/api/export/blender_pack", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: summary.title || "story",
+        roles: rolesArr,
+        sprites,
+        timeline: {
+          totalDuration: summary.totalDuration || 10,
+          events: (summary.events || []).slice(0, 60).map((e) => ({
+            id: e.id, t0: e.t0, t1: e.t1, speaker: e.speaker, location: e.location, emotion: e.emotion, pose: e.inferredPose, text: e.text,
+          })),
+        },
+        width: 1280,
+        height: 720,
+        fps: Number($("fpsSel")?.value || 30),
+      }),
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error(d.error || "Xuất thất bại");
+    if (msg) msg.textContent = `✓ Đã xuất ${d.sprite_count} PNG vào: ${d.pack_dir}`;
+    showToast(`📦 Đã xuất gói Blender 2.5D (${d.sprite_count} sprites)!`, "ok", 4500);
+  } catch (e) {
+    if (msg) msg.textContent = "❌ " + e.message;
+    showToast("Lỗi xuất Blender: " + e.message, "err");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+};
+
 window.downloadStageSnapshot = () => {
   try {
     const dataUrl = engine.grabFrameBase64(0.95);
@@ -1151,6 +1447,7 @@ window.onPickSampleTemplate = async (key) => {
   else if (key === "step1") await window.loadStickmanStepSample();
   else if (key === "toi") await window.loadToiCinemaSample();
   else if (key === "sofa_toi") await window.loadToiSofaSample();
+  else if (key === "family_playroom") await window.loadToiFamilyPlayroomSample();
   if (sel) sel.value = "";
   await saveDraftNow(true, true);
   showToast("📚 Đã nạp mẫu (bản cũ được lưu trong 🕘 Gần đây)", "info");
@@ -1539,6 +1836,67 @@ Mẹ (cuoi): Yên tâm đi con, cả nhà luôn ở bên cạnh con mà!`;
   await applyPreview();
 };
 
+window.loadToiFamilyPlayroomSample = async () => {
+  syncStyleSelectors("stickman_25d");
+  engine.setStyleMode("stickman_25d");
+  $("aspectSel").value = "16:9";
+  window.onFormatChange();
+  $("scriptInput").value = `TÊN: Đại Gia Đình Phòng Khách — Chuẩn TOI Ảnh 6 (5 Khuôn Mẫu)
+NHẠC: tươi
+GIỌNG KỂ: Quốc Tuấn
+VAI: Léo = em be an banh
+VAI: Bé Na = be gai toc hai chum
+VAI: Tí = cau be ao yem
+VAI: Mẹ = me
+VAI: Chị Mai = chi toc tet
+
+PHẦN: Buổi Chiều Rộn Ràng Ở Phòng Chơi
+CẢNH: phòng khách, sáng | Mẹ, Chị Mai, Léo, Bé Na, Tí
+[Léo: ngồi sàn]
+[Bé Na: ngồi sàn]
+[Mẹ: vẫy tay]
+Mẹ (cuoi): Các con chơi ngoan nhé, bánh quy mới nướng xong rồi đây!
+Léo (haha): Măm măm! Bánh quy ngon quá mẹ ơi!
+Bé Na (ngac_nhien): Anh Tí xếp tháp gỗ cao sắp đụng trần luôn kìa!
+Chị Mai (cuoi): Cả nhà lại đây vẫy tay chụp một tấm ảnh kỷ niệm nào!
+CHỮ BÌA: Cả Nhà Rộn Ràng 5 Khuôn Mẫu`;
+  await applyPreview();
+};
+
+window.runScriptAudit = () => {
+  const txt = $("scriptInput")?.value || "";
+  const res = auditScreenplay(txt, engine.parsed, engine.timeline);
+  const box = $("linterDrawer");
+  if (!box) return;
+  box.classList.remove("hidden");
+  const pillCls = res.score >= 85 ? "ok" : res.score >= 60 ? "warn" : "dim";
+  const rows = res.issues.map((it) => {
+    const ic = it.severity === "err" ? "🔴" : it.severity === "warn" ? "🟡" : "🟢";
+    return `<div style="margin-top:4px;line-height:1.38;">${ic} <b>${esc(it.lineHint || "")}</b>: ${esc(it.msg)}</div>`;
+  }).join("");
+  box.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:4px;">
+      <b>🩺 Điểm Hook &amp; Nhịp</b>
+      <span class="row" style="gap:5px;">
+        <span class="pill ${pillCls}">${res.score}/100</span>
+        <button type="button" class="xs" onclick="$('linterDrawer').classList.add('hidden')">✕</button>
+      </span>
+    </div>
+    <div class="muted" style="font-size:10.8px;">30s đầu: ${res.hookStats.openingWords} chữ · Câu dài: ${res.hookStats.longTtsCount} · Chuỗi KỂ max: ${res.hookStats.maxNarrationRun} · CHỮ BÌA: ${res.hookStats.hasCoverText ? "✓" : "Thiếu"}</div>
+    ${rows}`;
+};
+
+window.runScriptAutoPolish = async () => {
+  const txt = $("scriptInput")?.value || "";
+  if (!txt.trim()) return showToast("Kịch bản đang trống.", "warn");
+  await archiveCurrentBeforeReplace();
+  const res = autoPolishScreenplay(txt);
+  $("scriptInput").value = res.text;
+  await applyPreview();
+  await saveDraftNow(true, true);
+  window.runScriptAudit();
+  showToast(`🪄 ${res.changes.join(" · ")}`, "ok", 4200);
+};
+
 window.onFormatChange = () => {
   const aspect = $("aspectSel").value;
   const wrap = $("stageWrap");
@@ -1570,20 +1928,72 @@ function renderVoiceOptions(selected = "") {
   return html;
 }
 
+function updateRoleArchetypeInScript(charName, newRoleKey) {
+  const ta = $("scriptInput");
+  if (!ta) return;
+  const lines = ta.value.split(/\r?\n/);
+  const escRe = charName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pat = new RegExp(`^\\s*VAI\\s*:\\s*${escRe}\\s*=.*$`, "i");
+  const nextLine = newRoleKey ? `VAI: ${charName} = ${newRoleKey}` : `VAI: ${charName} = nhan vat`;
+  let found = false;
+  for (let i = 0; i < lines.length; i++) {
+    if (pat.test(lines[i])) {
+      if (!newRoleKey) {
+        // Keep existing voice override if any
+        const mVoice = lines[i].match(/,\s*(giọng\s+[^,]+)$/i);
+        lines[i] = `VAI: ${charName} = ${mVoice ? mVoice[1] : "nhan vat"}`;
+      } else {
+        const mVoice = lines[i].match(/,\s*(giọng\s+[^,]+)$/i);
+        lines[i] = mVoice ? `${nextLine}, ${mVoice[1]}` : nextLine;
+      }
+      found = true;
+      break;
+    }
+  }
+  if (!found && newRoleKey) {
+    let insertAt = 0;
+    for (let i = 0; i < lines.length; i++) {
+      if (/^\s*(TÊN|NHẠC|GIỌNG KỂ|VAI)\s*:/i.test(lines[i])) insertAt = i + 1;
+    }
+    lines.splice(insertAt, 0, nextLine);
+  }
+  ta.value = lines.join("\n");
+  scheduleWorkspaceSave(false);
+}
+
 function renderCastUI() {
   if (!summary) return;
   const speakers = ["Người kể", ...Object.keys(summary.roles || {})];
   const uniq = [...new Set(speakers)];
+  const archOpts = TOI_ARCHETYPE_LABELS.map((a) => `<option value="${esc(a.key)}">${esc(a.label)}</option>`).join("");
   $("castList").innerHTML = uniq.map((name) => {
     const val = castVoices[name] || "";
-    return `<div class="cast-row"><b>${esc(name)}</b><select data-char="${esc(name)}"><option value="">Tự động theo bộ giọng</option>${renderVoiceOptions(val).replace("selected", "")}</select></div>`;
+    const curRoleRaw = String((summary.roles && summary.roles[name] && summary.roles[name].roleType) || "").toLowerCase();
+    const isNarr = name === "Người kể";
+    const archSelect = isNarr ? "" : `<select class="cast-arch-sel" data-arch-char="${esc(name)}" title="Chọn khuôn mẫu nhân vật TOI 2.5D/3D (cập nhật dòng VAI:)" style="margin-top:4px;grid-column:2;font-size:11.2px;padding:4px 7px;">${archOpts}</select>`;
+    return `<div class="cast-row" style="margin-top:8px;">
+      <b>${esc(name)}</b>
+      <select class="cast-voice-sel" data-char="${esc(name)}"><option value="">Tự động theo bộ giọng</option>${renderVoiceOptions(val).replace("selected", "")}</select>
+      ${archSelect}
+    </div>`;
   }).join("");
-  document.querySelectorAll("#castList select").forEach((sel) => {
+  document.querySelectorAll("#castList select.cast-voice-sel").forEach((sel) => {
     const ch = sel.dataset.char;
     if (castVoices[ch]) sel.value = castVoices[ch];
     sel.onchange = () => {
       castVoices[ch] = sel.value;
       scheduleWorkspaceSave();
+    };
+  });
+  document.querySelectorAll("#castList select.cast-arch-sel").forEach((sel) => {
+    const ch = sel.dataset.archChar;
+    const roleRaw = String((summary.roles && summary.roles[ch] && summary.roles[ch].roleType) || "").toLowerCase().trim();
+    const matched = TOI_ARCHETYPE_LABELS.find((a) => a.key && roleRaw.includes(a.key.toLowerCase()));
+    sel.value = matched ? matched.key : "";
+    sel.onchange = async () => {
+      updateRoleArchetypeInScript(ch, sel.value);
+      await applyPreview(true, curTime);
+      showToast(`🎭 Đã đổi khuôn mẫu ${ch} → ${sel.selectedOptions[0]?.textContent || "mặc định"}`, "ok");
     };
   });
 }
@@ -2339,7 +2749,7 @@ async function refreshUpdateStatus(silent = true) {
     const l = d.local || {};
     const rem = d.remote || {};
     if (l.short_sha && l.short_sha !== "unknown") {
-      badge.textContent = `v${l.version || "3.3.0"} · ${l.short_sha}`;
+      badge.textContent = `v${l.version || "4.0.0"} · ${l.short_sha}`;
       badge.title = `${l.mode === "git" ? "Git" : "Bundle EXE"} • ${l.message || l.sha}`;
     }
     if (!d.ok) {
@@ -2479,7 +2889,7 @@ async function boot() {
   $("ffBadge").textContent = info.ffmpeg ? "FFmpeg OK" : "Thiếu FFmpeg";
   if (info.version_info && info.version_info.short_sha) {
     bootShortSha = info.version_info.short_sha;
-    $("verBadge").textContent = `v${info.version_info.version || "3.3.0"} · ${bootShortSha}`;
+    $("verBadge").textContent = `v${info.version_info.version || "4.0.0"} · ${bootShortSha}`;
   }
   $("voicePreset").innerHTML = renderVoiceOptions();
 

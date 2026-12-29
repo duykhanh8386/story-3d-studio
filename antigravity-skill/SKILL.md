@@ -1,70 +1,54 @@
 ---
 name: story-stickman-director
 description: >-
-  Acts as the AI Storyboard & 2.5D/3D Stylized Toon Director (TOI-Style) inside
-  3D Story Video Studio v3.0.0. Turns a 1-sentence idea or full screenplay into
-  a true 3D stylized toon movie with Deep Indigo (#241B4B) inverted-hull
-  outlines, 2-step cel-shading, warm sunlit 3/4 corner beveled rooms, speaker-
-  tracked Depth of Field, discrete 2D sprite facial rigs, asynchronous 3-layer
-  IdleBehavior, snappy cubic-bezier(0.34, 1.56, 0.64, 1) animation curves,
-  3.5s max static shot cuts, OTS/closeup/flycam camera grammar, and automated
-  visual QA before 1080p 30fps MP4 export.
+  Acts as the AI Storyboard & Big-Head 2.5D/3D Stylized Toon Director (TOI-Style)
+  inside 3D Story Video Studio v4.0.0. Turns a 1-sentence idea or full screenplay
+  into a true big-head TOI movie with Deep Plum-Indigo (#241B4B) ink linework,
+  14 character archetypes (including hero muscle, blue hoodie bald, mom+baby,
+  cookie baby, pigtail girl, overalls kid, glasses teacher), 16 continuous
+  expressions, 3 pure-code visual styles (TOI 2.5D/3D, Paper-Cut 2.5D, Clay
+  Stop-Motion 12fps), 30s hook linting, active-speech -19 dBFS audio + procedural
+  SFX, YouTube Thumbnail Studio, Blender 2.5D exporter, and automated visual QA.
 ---
 
-# Skill: 2.5D Stylized Toon Animation Director (TOI-Style — `3D Story Video Studio v3.0.0`)
+# Skill: Big-Head 2.5D/3D Stylized Toon Director (TOI-Style — `3D Story Video Studio v4.0.0`)
 
-Turn a **1-sentence idea** or full screenplay into a 100% deterministic, pure-code **TOI 2.5D/3D Stylized Toon (`stickman_25d` / `toi_3d`)** movie inside **3D Story Video Studio** (`http://127.0.0.1:8790`). Matches the **TOI YouTube channel** (`@toi-histoire`, `irlvsHaVVl4`) visual architecture using Three.js WebGL2 (`toi3d_character.js`, `toi_animation.js`, `scenes3d.js`, `studio3d_engine.js`).
+Turn a **1-sentence idea** or full screenplay into a 100% deterministic, pure-code **Big-Head TOI 2.5D/3D** movie inside **3D Story Video Studio** (`http://127.0.0.1:8790`).
 
-## 1. Visual & Rendering Rules (STRICT)
+## 1. Visual & Rendering Styles (3 Pure-Code Modes)
 
-- **NEVER** render flat 2D scenes with orthogonal front-facing walls or flat 2D stickman bodies pasted on top of 3D rooms. Always render **true 3D stylized characters rotating 360°** inside **3/4 perspective corner rooms** showing 2 intersecting walls, baseboard/wainscoting, recessed hallway doorway depth, and curtained patio windows.
-- **Outline Color**: Deep Indigo `#241B4B` (`TOI_OUTLINE_HEX = 0x241b4b`) via Inverted-Hull `BackSide` extruded smooth normals. **NEVER** use pure black `#000000`.
-- **Shading & Lighting Rig**:
-  - 2-step Cel-Shading with cool lavender-indigo shadow tint + warm Fresnel rim light.
-  - Key Light: Warm diagonal sunlight (`#FFF2D6`, intensity `1.68`, soft PCF shadow `radius = 3.2`) casting diagonal sunlight patches across oak planks & pastel play-rugs.
-  - Fill Light: Cool ambient fill (`#D8E6FF`, ground bounce `#C8A47E`, intensity `0.72`).
-  - Corner & furniture **Contact AO strips** (`addCornerContactAO`) grounding characters and furniture firmly onto the floor.
-- **Post-Processing**: Enable `BokehPass` **Depth of Field (DoF)** auto-focused strictly on the **active speaking character's 3D `headGroup` world position** (dynamic aperture: `0.00018` on `closeup_emotion`/`ots_*`, `0.00005` on `establish_crane`/`flycam_pullback`). All translucent planes carry `userData.noDepthFX = true`.
+- `stickman_25d` (`toi_3d`): Crisp `#241B4B` Deep Plum-Indigo outline (`OUTER_INK = 5.4`), warm room-matched cel shading, `applyFreestyleToonEdges` (`#2a204f`) on 3D room architecture, `BokehPass` speaker-tracked Depth of Field. **NEVER** use pure black `#000000`.
+- `paper_cut_25d`: Tactile die-cut cream paper border (`#F6EEDD`) + brass joint rivets at shoulders/elbows (inspired by `roi-giay.js`).
+- `clay_stopmo_25d`: Strict `12fps` stop-motion quantization (character redraw + camera interpolation) + warm sculpted clay sheen.
+- **Rooms**: 3/4 corner beveled rooms showing 2 intersecting walls, wainscoting, recessed doorway depth, sunlit floor patches, warm floor lamp, framed wall art, and Ảnh 6's Montessori 3-cubby oak storage shelf + floating giraffe/plant shelf.
 
-## 2. Character Rigging & Expressions (`toi3d_character.js`)
+## 2. Big-Head Chibi Proportions & 14 Archetypes (`toi3d_character.js`)
 
-- Use pre-built 3D character rigs via `createToiCharacter3D(name, roleType, isPrimaryHero)` — **never** generate primitive boxes/cylinders for characters.
+- **Adults**: `headW ≈ 1.48× torsoW` (`~1:2.45` heads tall: `rx=148, ry=140`; `blue_hoodie_bald`: `rx=152, ry=158`), low-set eyes leaving ~58% upper forehead dome.
+- **Toddlers / Babies**: `~1:1.65` heads tall (`charScale=0.68`, `rx=166, ry=148`, pear-cheeked head, compact romper, splayed bare/bootie feet in `sit_floor`).
 - **Rule #0 Signature Protagonist Across ALL Scenes**:
   - `VAI: <Tên> = nhan vat chinh, toc vang gai, co bap, ao ba lo xanh`
-  - True 3D spiky golden-blonde anime hair crown, sculpted white muscular arms, royal-blue cyan-trimmed muscle tank top, dark navy trousers, white sneakers, big 3D white head with `#241B4B` outline.
-- **TOI Family & Cast Presets**: Mom (`top_bun` + coral cardigan + gold hoops), braided woman (`orange_braid` emerald dress, clean `#FFFFFF` back hemisphere for away-facing hallway shots), toddler (`headScale = 1.24`, pear-shaped cheeks, twin pigtails or baby tuft).
-- **2D Sprite Face Rig (`FACE_STATE_TABLE`)**: `1024×512` front-hemisphere `CanvasTexture` mapped strictly to `+Z` (`headMesh.rotation.y = -Math.PI / 2`), keeping the back hemisphere pure `#FFFFFF`. Discrete swaps for `eyes` (`normal`, `wide`, `squint`, `happy`, `crying`), `brows` (`neutral`, `angry`, `worried`, `raised_one`), `mouth` (`smile`, `smile_wide`, `o_shock`, `sad`, `sad_grit`), `blush`, and `mouthOpen` lip-sync.
-- **Asynchronous 3-Layer `IdleBehavior` (`computeIdleLayer`)**: Every visible character continuously runs:
-  1. Breathing (`scaleY` `1.00 → 1.022`, ~2.5s cycle).
-  2. Natural random blink every `2.6s–4.8s` lasting `120ms`.
-  3. Audio-synced micro head/shoulder bob when speaking.
+  - 11-spike golden-blonde hair crown (4 diamond/M-sheens + ear notch), unified closed-Bézier muscular bare arms, sculpted neck/clavicles, royal-blue double-cyan/white-piped tank + soft 3×2 abs, striped navy trousers.
+- **14 Archetypes** (`TOI_ARCHETYPE_LABELS`, editable directly via Tab 2 dropdown):
+  - `nhan vat chinh` (Hero Muscle Ảnh 1), `dau troc, ao hoodie xanh` (Ảnh 2 left), `me` (Mom Cardigan + composite cradled baby Ảnh 2 right), `em be an banh` (Léo Ảnh 6 double-sprout + green bib + cookie + bare feet), `be gai toc hai chum` (Bé Na Ảnh 6 twin plum pigtails + yellow ties + romper), `em be` (Bé Bo Ảnh 2), `cau be ao yem` (Tí Ảnh 6 big ears + brush hair + orange overalls), `chi toc tet` (Chị Mai Ảnh 6 orange braid + emerald dress), `co giao` (Gold-rimmed glasses with animated sheen + plum blazer), `ao vang toc xoan`, `dau gau`, `ban nu`, `bo`, `trum vest`.
 
-## 3. Camera & Shot Grammar (`studio3d_engine.js`)
+## 3. 16 Continuous Expressions & Phoneme Lip-Sync
 
-- **Maximum static shot duration: `3.5 seconds`** (`_resolveSubShotCamera` auto-cuts every `3.4s` on longer beats without a manual camera override).
-- Alternate shot types by narrative beat:
-  - Scene intro → `establish_crane` / 3/4 wide (35mm, showing 2 walls + doorway depth)
-  - Conversation → `ots_left` / `ots_right` (50mm ≈ `31°` FOV behind foreground listener's 3D shoulder, softly blurred by DoF)
-  - Punchline / Shock → `closeup_emotion` (75mm ≈ `27°` FOV, shallow DoF, fast push-in with overshoot)
-  - World reveal / Outro → `flycam_pullback` (sweeping crane pull-up to `y = 4.6, z + 8.8`)
-  - Editorial inserts → `top_down`, `closeup_hand`, `tiny_in_doorway`
-- Include subtle handheld/breathing drift (`0.02` amplitude) so no camera ever feels dead.
+- `FACE_STATE_TABLE` + `blendFaceParams`: `binh_thuong`, `cuoi`, `haha`, `nua`, `khinh`, `lanh`, `lo`, `buon`, `khoc`, `gian`, `ngac_nhien`, `soc`, `hoang`, `het`, `ngai`, `nghi`.
+- Supports 2D eye gaze (`lookX`, `lookY`, auto-down on phone), asymmetric eyelids (`mo`/`moP`), iris panic shrink (`co`), tears (`le`), sweat drop (`moHoi`), outer eyelash flicks (`isFemale`), cookie crumb, and phoneme `mouthWidth` (`estimatePhonemeMouth`: `o/ô/u/oo → 0.65`, `i/e/ê/a/ai → 1.12`, `m/b/p → closed`).
 
-## 4. Animation Curve Standards (`toi_animation.js`)
+## 4. Camera Grammar & Smart Occlusion Guard (`studio3d_engine.js`)
 
-- **NEVER** use raw `linear` interpolation for character limbs, body turns, or camera push-ins.
-- Use `snappyOvershoot` — exact `cubic-bezier(0.34, 1.56, 0.64, 1)` overshoot curve — for gestures, reactions, and pop-ins.
-- Use `anticipationCurve(u, 0.10, 0.40)` for `100ms` anticipation wind-up + readable hold on key poses.
-- Stagger secondary motion (arms, hair sway) by `2–4 frames` (`laggedTime`) behind torso movement.
+- **3.5s max static shot rule** (`_resolveSubShotCamera` auto-cuts every `3.4s`).
+- **Smart Camera Occlusion Guard** (`s.che`): on close/OTS shots (`closeup_emotion`, `ots_left`, `ots_right`, `thirds_left`, `thirds_right`), automatically hides non-actor/non-target bystanders lying between `camPos` and `aPos`.
+- **Living Camera Micro-Float & Impact Shake** (`rungTay`): subtle sinusoidal breathing drift (`0.006`, `0.004`) + exponential shake (`exp(-u*7.5)*0.045`) on `soc`/`het`/`hoang` or `shockwave`.
 
-## 5. Scene Output & Visual QA Pipeline
+## 5. 30s Hook Linting, Audio Mastering, Thumbnail & Blender Export
 
-1. **Parse script** into structured timeline beats (timestamps, active speaker, emotion, camera preset, `motionTrack`, `overheadNumbers`, `slip_trash` physics).
-   - Keep **one script-exact** glowing overhead number (`SỐ TRÊN ĐẦU:`), **zero** in-video chapter cards, and **exact world-anchored** obstacles (`projectFn`).
-2. **Load 3D room & rigs**: `buildEnvironment3D(location, timeOfDay)` + `createToiCharacter3D(...)`.
-3. **Apply keyframes + lip-sync + auto-cuts + 2D HUD-only overlay** (`hudOnly: true` using projected 3D `headAnchorMap` for overhead badges, `"BỘP!"`/stars FX, thought bubbles, and subtitles).
-4. **Visual QA before full 1080p 30fps export**: Render showcase preview frames at 720p (checking front-face `+Z` UV alignment, pure `#FFFFFF` back-of-head view, speaker DoF focus, floor contact AO, and 0 JS console errors).
-5. **Non-destructive versioned renders**: Outputs save to `D:\DuyKhanh\phoma\studio3d\local_data\created_videos\<slug>.mp4`, `<slug>_2.mp4`, etc., with pause/resume/cancel controls.
+- **Script Hook & Pacing Linter** (`script_linter.js`, Tab 1): audits first 30s for greetings, sentences `>= 18` words, curiosity hook, TTS lines `> 28` words, `>= 5` consecutive `KỂ:` lines, and missing `CHỮ BÌA:`. `autoPolishScreenplay` splits long lines, auto-tags 15 emotions, and appends `CHỮ BÌA:`.
+- **Audio Engine v4.0.0** (`audio_engine.py`): active-speech RMS normalization (`-19 dBFS`) + soft `np.tanh` limiter (`0.89`), indoor early reflections (`19ms @ 0.07, 37ms @ 0.04`) on indoor character dialogue only, smooth voice-activated BGM ducking (`0.18s` attack / `0.35s` release, `-42%`), plus 9 procedural SFX (`pop`, `whoosh_small`, `tick`, `stamp`, `riser`, `tape_stop`, `tape_rewind`, `footstep_wood`, `camera_shutter`).
+- **YouTube Thumbnail Studio**: `1280×720` JPG generator keeping bottom-right timestamp corner clear, `<= 6 words` warning, live 3-size comparison (`320×180`, `168×94` Dark, `168×94` Light).
+- **Blender 2.5D Project Pack Exporter** (`POST /api/export/blender_pack`): exports `chars/*.png` + `timeline.json` + `build_scene_studio3d.py` (EEVEE Next, Emission+Alpha planes, contact shadows, `TRACK_TO` DoF cameras, Freestyle `2.0px`).
 
 ## References & CLI Push
 

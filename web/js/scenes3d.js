@@ -775,7 +775,6 @@ function buildPhongNgu(root, timeOfDay = "sang") {
     new THREE.MeshStandardMaterial({ map: makePlayRugTexture(), roughness: 0.95 })
   );
   rug.rotation.x = -Math.PI / 2; rug.position.set(-0.2, 0.008, -0.4); rug.receiveShadow = true;
-  rug.userData.noDepthFX = true;
   root.add(rug);
 
   // Wall framed art & cozy wall shelf (replacing plain flat poster!)
@@ -1166,15 +1165,75 @@ function buildPhongKhach(root) {
     new THREE.MeshStandardMaterial({ map: makePlayRugTexture(), roughness: 0.95 })
   );
   rug.rotation.x = -Math.PI / 2; rug.position.set(0.15, 0.008, 0.45); rug.receiveShadow = true;
-  rug.userData.noDepthFX = true;
   root.add(rug);
 
   const blkCols = [0x6e85c2, 0xe8a84a, 0x7cb57e, 0xd96e7d];
   blkCols.forEach((col, bi) => {
-    root.add(makeRoundedBox(0.24, 0.24, 0.24, col, 1.85, 0.12 + bi * 0.24, 0.32, 0.48, 0.03));
+    root.add(makeRoundedBox(0.24, 0.24, 0.24, col, 2.46, 0.12 + bi * 0.24, 0.22, 0.48, 0.03));
   });
 
   // Clean upper-left wall above doorway molding + portrait frame (exact Ảnh 2 composition, no wall clock)
+
+  // --- Ảnh 6 Left-Wall Montessori 3-Cubby Oak Storage Shelf + Floating Upper Shelf ---
+  const shelfG = new THREE.Group();
+  shelfG.position.set(-4.85, 0, -1.25);
+  shelfG.rotation.y = Math.PI / 2;
+  const oakHex = 0xc9965c;
+  const oakDark = 0xa8753e;
+  // Back panel, top/bottom, outer sides, 2 internal dividers (3 cubbies)
+  shelfG.add(makeRoundedBox(2.28, 0.88, 0.04, oakDark, 0, 0.44, -0.22, 0.65, 0.01));
+  shelfG.add(makeRoundedBox(2.32, 0.06, 0.48, oakHex, 0, 0.88, 0, 0.58, 0.015));
+  shelfG.add(makeRoundedBox(2.32, 0.08, 0.48, oakHex, 0, 0.04, 0, 0.58, 0.015));
+  for (const sx of [-1.12, -0.37, 0.37, 1.12]) {
+    shelfG.add(makeRoundedBox(0.06, 0.82, 0.46, oakHex, sx, 0.45, 0, 0.6, 0.01));
+  }
+  // Cubby 1: Yellow woven toy basket
+  shelfG.add(makeRoundedBox(0.58, 0.44, 0.38, 0xe5b84b, -0.74, 0.30, 0.02, 0.88, 0.04));
+  // Cubby 2: Cat-art & House-art storybook boxes (Ảnh 6!)
+  shelfG.add(makeRoundedBox(0.28, 0.50, 0.06, 0x9ec09f, -0.17, 0.33, 0.14, 0.55, 0.01));
+  const catArt = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.42), new THREE.MeshBasicMaterial({ map: makeAnh2FrameTex("paws") }));
+  catArt.position.set(-0.17, 0.33, 0.175); catArt.userData.noDepthFX = true; shelfG.add(catArt);
+  shelfG.add(makeRoundedBox(0.28, 0.50, 0.06, 0xf2d0c2, 0.16, 0.33, 0.14, 0.55, 0.01));
+  const houseArt = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.42), new THREE.MeshBasicMaterial({ map: makeAnh2FrameTex("house") }));
+  houseArt.position.set(0.16, 0.33, 0.175); houseArt.userData.noDepthFX = true; shelfG.add(houseArt);
+  // Cubby 3: Mauve woven toy basket + tiny colorful ring inside
+  shelfG.add(makeRoundedBox(0.60, 0.42, 0.38, 0xa86b86, 0.74, 0.29, 0.02, 0.88, 0.04));
+  const ringToy = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.025, 8, 16), new THREE.MeshStandardMaterial({ color: 0xf4c542, roughness: 0.45 }));
+  ringToy.position.set(0.84, 0.53, 0.04); shelfG.add(ringToy);
+  const blockToy = makeRoundedBox(0.14, 0.14, 0.14, 0xd95b43, 0.62, 0.53, 0.0, 0.5, 0.02);
+  shelfG.add(blockToy);
+  // Tiny wooden sailboat resting on top of Montessori shelf
+  const boatG = new THREE.Group();
+  boatG.position.set(0.32, 0.91, 0.02);
+  boatG.add(makeRoundedBox(0.38, 0.09, 0.14, 0x8f5d32, 0, 0.045, 0, 0.6, 0.02));
+  const sailGeo = new THREE.ConeGeometry(0.14, 0.30, 3);
+  const sail = new THREE.Mesh(sailGeo, new THREE.MeshStandardMaterial({ color: 0xfbf5e6, roughness: 0.8 }));
+  sail.position.set(-0.04, 0.24, 0); sail.scale.set(1, 1, 0.22); boatG.add(sail);
+  const sail2 = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.22, 3), new THREE.MeshStandardMaterial({ color: 0xf2c94c, roughness: 0.8 }));
+  sail2.position.set(0.08, 0.20, 0); sail2.scale.set(1, 1, 0.22); boatG.add(sail2);
+  shelfG.add(boatG);
+  // Floating upper shelf with yellow giraffe toy & potted green plant
+  shelfG.add(makeRoundedBox(1.55, 0.07, 0.30, oakHex, -0.25, 2.02, -0.09, 0.58, 0.015));
+  shelfG.add(makeRoundedBox(0.06, 0.22, 0.22, oakDark, -0.78, 1.88, -0.11, 0.6, 0.01));
+  shelfG.add(makeRoundedBox(0.06, 0.22, 0.22, oakDark, 0.28, 1.88, -0.11, 0.6, 0.01));
+  // Cute yellow giraffe plush toy
+  const girG = new THREE.Group();
+  girG.position.set(-0.52, 2.06, -0.06);
+  const girMat = new THREE.MeshStandardMaterial({ color: 0xf0be43, roughness: 0.72 });
+  const spotMat = new THREE.MeshStandardMaterial({ color: 0x9b5a25, roughness: 0.8 });
+  girG.add(makeRoundedBox(0.16, 0.20, 0.14, 0xf0be43, 0, 0.10, 0, 0.75, 0.04));
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.055, 0.22, 10), girMat);
+  neck.position.set(0, 0.28, 0.01); girG.add(neck);
+  const gHead = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 10), girMat);
+  gHead.position.set(0, 0.42, 0.02); girG.add(gHead);
+  for (const sx of [-0.04, 0.04]) {
+    const h = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.06, 6), spotMat);
+    h.position.set(sx, 0.50, 0.02); girG.add(h);
+  }
+  shelfG.add(girG);
+  shelfG.add(makePottedPlant(-0.02, 2.06, -0.06, 0.42));
+  root.add(shelfG);
+
   return { clock: null, sofaSeatZ: -1.86, sofaSeatY: 0.0 };
 }
 
@@ -2057,6 +2116,48 @@ export const SCENE_HELPERS = {
   makeClock,
   addSunShafts,
 };
+
+// Blender-style Freestyle 2.0px toon outline edges (#2a204f) on simple architectural/prop meshes
+export function applyFreestyleToonEdges(envGroup, enabled = true) {
+  if (!envGroup) return;
+  envGroup.traverse((obj) => {
+    if (!obj.isMesh || !obj.geometry) return;
+    const ud = obj.userData || {};
+    if (ud.noDepthFX || ud.isFreestyleLine || ud.noEdges) return;
+    let line = obj.children.find((ch) => ch.userData && ch.userData.isFreestyleLine);
+    if (!enabled) {
+      if (line) line.visible = false;
+      return;
+    }
+    if (line) {
+      line.visible = true;
+      return;
+    }
+    const gType = obj.geometry.type || "";
+    const isSimple = gType === "BoxGeometry" || gType === "RoundedBoxGeometry" || gType === "CylinderGeometry";
+    if (!isSimple) return;
+    const pos = obj.geometry.attributes && obj.geometry.attributes.position;
+    if (!pos || pos.count > 1200) return;
+    const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+    if (!mat || mat.transparent || mat.isMeshBasicMaterial) return;
+    // Skip huge sky/wall planes
+    if (gType === "BoxGeometry") {
+      obj.geometry.computeBoundingBox();
+      const bb = obj.geometry.boundingBox;
+      if (bb) {
+        const sx = bb.max.x - bb.min.x, sy = bb.max.y - bb.min.y, sz = bb.max.z - bb.min.z;
+        if (Math.max(sx, sy, sz) > 16) return;
+      }
+    }
+    try {
+      const eGeo = new THREE.EdgesGeometry(obj.geometry, 34);
+      const eMat = new THREE.LineBasicMaterial({ color: 0x2a204f, transparent: true, opacity: 0.24 });
+      line = new THREE.LineSegments(eGeo, eMat);
+      line.userData = { isFreestyleLine: true, noDepthFX: true };
+      obj.add(line);
+    } catch (_) {}
+  });
+}
 
 export function buildEnvironment3D(locationKey, timeOfDay = "sang", lang = "vi") {
   const root = new THREE.Group();
