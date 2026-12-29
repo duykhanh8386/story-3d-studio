@@ -84,7 +84,8 @@ def main() -> None:
     fps = int(job.get("fps") or 24)
     voice_preset = str(job.get("voice_preset") or "capcut:vi:BV075_streaming")
     cast_voices = job.get("cast_voices") or {}
-    style_mode = str(job.get("style_mode") or "roblox_pbr")
+    style_mode = str(job.get("style_mode") or "roblox_cinema")
+    subtitle_style = str(job.get("subtitle_style") or "kinetic")
     show_subtitles = job.get("show_subtitles", True) is not False
     target_lang = str(job.get("target_lang") or "vi").strip().lower()[:2] or "vi"
     translation = job.get("translation") if isinstance(job.get("translation"), dict) else None
@@ -111,8 +112,8 @@ def main() -> None:
 
         page.goto(f"{server_url}/render.html", wait_until="networkidle")
         summary = page.evaluate(
-            "async ({script, w, h, styleMode, showSub, lang}) => { const s = await window.initRender(script, w, h, styleMode); window.Studio3D.setShowSubtitles(showSub); window.Studio3D.setLanguage(lang, null); return s; }",
-            {"script": script, "w": w, "h": h, "styleMode": style_mode, "showSub": show_subtitles, "lang": target_lang},
+            "async ({script, w, h, styleMode, subStyle, showSub, lang}) => { const s = await window.initRender(script, w, h, styleMode, subStyle); window.Studio3D.setShowSubtitles(showSub); window.Studio3D.setLanguage(lang, null); return s; }",
+            {"script": script, "w": w, "h": h, "styleMode": style_mode, "subStyle": subtitle_style, "showSub": show_subtitles, "lang": target_lang},
         )
 
         events = summary.get("events", [])
@@ -156,13 +157,15 @@ def main() -> None:
         full_durations = durations if max_beats <= 0 else (durations + [0.1] * max(0, len(summary.get("events", [])) - len(durations)))
         full_lips = lip_syncs if max_beats <= 0 else (lip_syncs + [[] for _ in range(max(0, len(summary.get("events", [])) - len(lip_syncs)))])
         tl = page.evaluate(
-            """async ({script, durs, lips, showSub, lang, tr}) => {
+            """async ({script, durs, lips, styleMode, subStyle, showSub, lang, tr}) => {
                 await window.Studio3D.loadScript(script, durs, lips);
+                window.Studio3D.setStyleMode(styleMode);
+                window.Studio3D.setSubtitleStyle(subStyle);
                 window.Studio3D.setShowSubtitles(showSub);
                 window.Studio3D.setLanguage(lang, tr);
                 return window.Studio3D.getTimelineSummary();
             }""",
-            {"script": script, "durs": full_durations, "lips": full_lips, "showSub": show_subtitles, "lang": target_lang, "tr": translation},
+            {"script": script, "durs": full_durations, "lips": full_lips, "styleMode": style_mode, "subStyle": subtitle_style, "showSub": show_subtitles, "lang": target_lang, "tr": translation},
         )
 
         tl_events = tl["events"][: len(events)]

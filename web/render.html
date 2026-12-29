@@ -23,10 +23,11 @@ import { Studio3DEngine } from "/js/studio3d_engine.js";
 
 const engine = new Studio3DEngine();
 window.Studio3D = engine;
-window.initRender = async (script, width, height, styleMode = "roblox_pbr") => {
+window.initRender = async (script, width, height, styleMode = "roblox_cinema", subtitleStyle = "kinetic") => {
   const c = document.getElementById("stage");
   await engine.init(c, { width, height, wasmUrl: "/vendor/sculta/sculta.wasm" });
   engine.setStyleMode(styleMode);
+  engine.setSubtitleStyle(subtitleStyle);
   return await engine.loadScript(script);
 };
 </script>

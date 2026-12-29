@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version (e.g. 1.2.0)'
+        description: 'Release version (e.g. 2.0.0)'
         required: false
-        default: '1.2.0'
+        default: '2.0.0'
 
 permissions:
   contents: write
@@ -34,9 +34,9 @@ jobs:
           } elseif ('${{ github.ref }}' -like 'refs/tags/v*') {
             $ver = '${{ github.ref_name }}'.Trim().TrimStart('v')
           } else {
-            $ver = '1.2.0'
+            $ver = '2.0.0'
           }
-          if (-not $ver) { $ver = '1.2.0' }
+          if (-not $ver) { $ver = '2.0.0' }
           "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           Write-Host "Release version: v$ver"
 
@@ -125,7 +125,7 @@ jobs:
               '    s = pg.evaluate("() => window.Studio3D.getTimelineSummary()")'
               '    wasm_n = sum(1 for x in s.get("propStats", []) if x.get("loadedVia") == "sculta-wasm")'
               '    print("WASM_PROPS:", wasm_n, "/", len(s.get("propStats", [])))'
-              '    assert wasm_n >= 11, f"Expected >=11 sculta-wasm props, got {wasm_n}"'
+              '    assert wasm_n >= 13, f"Expected >=13 sculta-wasm props, got {wasm_n}"'
               '    b.close()'
               'print("SMOKE_B_OK")'
             ) -join "`n"
@@ -185,11 +185,13 @@ jobs:
             - **Bộ cài đặt `.exe` 1 chạm (`Story-3D-Studio-Setup-${{ steps.meta.outputs.version }}.exe`)**: Tải về bấm đúp cài đặt, không cần quyền Admin, tự chọn ổ `D:\Story 3D Studio` (nếu có ổ `D:`), tạo icon **3D Story Video Studio** trên Desktop & Start Menu và tự mở app khi cài xong.
             - **Bản Portable giải nén chạy ngay (`Story-3D-Studio-Portable-${{ steps.meta.outputs.version }}.zip`)**: Giải nén và bấm đúp `Story_3D_Studio.exe`.
 
-            ### Tính năng có sẵn
-            - **Sculta Rust WASM** biên dịch 11/11 đạo cụ 3D `.glb` tức thì (cục tẩy, đôi giày, mặt nạ, cây chổi, đồng hồ bom, chậu hoa, súng, viên đạn, khay cơm, tia lửa, bài thi).
-            - **Three.js WebGL2** dựng nhân vật 3D có biểu cảm + lip-sync, 5 bối cảnh 3D, hiệu ứng đóng băng trắng đen + sóng xung kích và tua ngược thời gian.
-            - **121 giọng đọc ElevenLabs & CapCut** đa ngôn ngữ (tự tách cao độ từng nhân vật khi dùng CapCut VI).
-            - Tích hợp sẵn **FFmpeg** + tự dùng **Chrome/Edge** có sẵn trên Windows 10/11.
+            ### Tính năng có sẵn (v${{ steps.meta.outputs.version }})
+            - **Cinema Roblox 3D Engine**: Nhân vật bo tròn `RoundedBoxGeometry` kiểu clay/vinyl, quần áo 3D nhiều lớp (thắt lưng, cổ áo, balo, râu 3D, mũ lông vũ), mắt hoạt hình 2D to có đồng tử biểu cảm & lip-sync 7 khẩu hình.
+            - **Ánh sáng điện ảnh HDRI IBL + Post-Processing**: `RoomEnvironment` PBR, bóng đổ mềm `2048px`, `UnrealBloomPass` & `BokehPass` (tự lấy nét theo nhân vật).
+            - **Chuyển động 12 nguyên lý hoạt hình & Camera Director**: Squash & Stretch, overshoot `easeOutBack`, tự bước chân khi di chuyển, góc máy OTS / Low-angle Dutch tilt, speed lines & mảnh vỡ 3D.
+            - **Sculta Rust WASM** biên dịch **14/14 đạo cụ 3D `.glb`** tức thì (thêm Thần Khí Kiếm cổ đại) + **13 bối cảnh 3D** (thêm Thành Phố Cổ & Hành Tinh Thần Khí).
+            - **Phụ đề Viral Reels (Pop-in)** nổi không nền tối + nút bật/tắt phụ đề + **Đa ngôn ngữ (VI / EN / KO / JA / ZH)** đồng bộ sub, bảng biển 3D & giọng đọc.
+            - **121 giọng đọc ElevenLabs & CapCut**, tích hợp sẵn **FFmpeg** + tự dùng **Chrome/Edge** trên Windows 10/11.
           files: |
             dist_release/Story-3D-Studio-Setup-*.exe
             dist_release/Story-3D-Studio-Portable-*.zip

@@ -13,6 +13,8 @@ function stripNorm(s) {
 
 export function normalizeLocation(raw) {
   const s = stripNorm(raw);
+  if (s.includes("hanh tinh") || s.includes("vu tru") || s.includes("than khi") || s.includes("thien ha") || s.includes("planet")) return "hanh_tinh";
+  if (s.includes("thanh pho co") || s.includes("co dai") || s.includes("vuong quoc") || s.includes("quang truong") || s.includes("lau dai") || s.includes("dau truong") || s.includes("de che")) return "thanh_pho_co";
   if (s.includes("hanh lang") || s.includes("tu do") || s.includes("locker") || s.includes("hallway")) return "hanh_lang";
   if (s.includes("lop hoc") || s.includes("phong hoc") || s.includes("truong hoc")) return "lop_hoc";
   if (s.includes("phong ngu") || s.includes("nha rieng") || s.includes("phong tro")) return "phong_ngu";
@@ -53,6 +55,7 @@ export function normalizePropKey(raw) {
   if (s.includes("khay") || s.includes("canh")) return "khay_com";
   if (s.includes("dien thoai")) return "dien_thoai";
   if (s.includes("bai thi") || s.includes("to giay")) return "bai_thi";
+  if (s.includes("kiem") || s.includes("than khi") || s.includes("sword")) return "kiem";
   return s.replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
 }
 
@@ -91,6 +94,7 @@ export function normalizeAction(raw) {
   if (s.includes("nga")) return "fall";
   if (s.includes("bop co") || s.includes("ban")) return "shoot";
   if (s.includes("het len") || s.includes("het")) return "shout";
+  if (s.includes("thuc tinh") || s.includes("phong toi") || s.includes("vung kiem") || s.includes("lao len") || s.includes("jump_lunge")) return "jump_lunge";
   if (s.includes("cuoi")) return "laugh";
   if (s.includes("khoc")) return "cry";
   if (s.includes("dam") || s.includes("danh")) return "fight";
@@ -727,6 +731,7 @@ function inferGenericBeat(b, parsed) {
     else if (low.includes("nga")) pose = "fall";
     else if (low.includes("khoc")) pose = "cry";
     else if (low.includes("het len")) pose = "shout";
+    else if (low.includes("thuc tinh") || low.includes("phong toi") || low.includes("vung kiem") || low.includes("lao len") || low.includes("but pha")) pose = "jump_lunge";
     else if (low.includes("danh nhau") || low.includes("dam")) pose = "fight";
     else if (low.includes("doc sach") || low.includes("xem bai")) pose = "read";
     else if (b.type === "dialogue") pose = "talk";
@@ -741,12 +746,14 @@ function inferGenericBeat(b, parsed) {
     else if (low.includes("bai thi")) autoProp = "bai_thi";
     else if (low.includes("cay choi")) autoProp = "cay_choi";
     else if (low.includes("sung")) autoProp = "sung";
+    else if (low.includes("vung kiem") || low.includes("rut kiem")) autoProp = "kiem";
   }
 
   // Rotate camera framing cleanly across consecutive beats in generic scenes
   if (b.cameraHint === "medium") {
     const cycle = ["wide_establish", "two_shot", "closeup_speaker", "ots_confront"];
     if (pose === "grab_collar") b.cameraHint = "ots_confront";
+    else if (pose === "jump_lunge" || pose === "shout") b.cameraHint = "hero_low_dutch";
     else if (b.type === "dialogue" && b.id % 2 === 1) b.cameraHint = "closeup_speaker";
     else b.cameraHint = cycle[b.id % cycle.length];
   }

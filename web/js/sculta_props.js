@@ -111,6 +111,16 @@ chassis = box(0.12, 0.018, 0.24) | bevel("all", 0.008) | mat("phone", color=(0.1
 screen = box(0.105, 0.006, 0.215) | move(0, 0.01, 0) | mat("screen", color=(0.22, 0.72, 0.96), roughness=0.1)
 `,
   },
+  kiem: {
+    label: "Thần khí kiếm cổ đại",
+    code: `
+blade = box(0.13, 0.028, 0.88) | move(0, 0, 0.58) | bevel("all", 0.01) | mat("blade_steel", color=(0.24, 0.36, 0.52), metallic=0.85, roughness=0.22)
+rune = box(0.032, 0.034, 0.72) | move(0, 0, 0.55) | mat("rune_glow", color=(0.28, 0.88, 1.0), roughness=0.12)
+guard = box(0.36, 0.065, 0.085) | move(0, 0, 0.12) | bevel("all", 0.022) | mat("guard_metal", color=(0.48, 0.54, 0.62), metallic=0.8, roughness=0.3)
+grip = cyl(0.034, 0.28) | move(0, 0, -0.05) | mat("grip_leather", color=(0.22, 0.15, 0.12), roughness=0.78)
+pommel = sphere(0.055, segs=14) | move(0, 0, -0.21) | mat("pommel_glow", color=(0.55, 0.92, 1.0), roughness=0.15)
+`,
+  },
 };
 
 export class ScultaPropFactory {

@@ -1,6 +1,15 @@
-// Master 3D Story Video Engine v1.2:
-// Fluid Continuous 3D Motion + Cross-Beat Pose Blending + Subtitle Toggle + Full Multilingual Text & 3D Signs
+// Master 3D Story Video Engine v2.0 — Cinema Roblox 3D + 2D-Anime Motion & VFX:
+// HDRI RoomEnvironment IBL + 2048px PCF Shadows + EffectComposer (UnrealBloomPass + Focus-Tracked BokehPass)
+// + Dynamic OTS/Dutch-Tilt Cinema Camera Director + Squash-and-Stretch / Auto Walk-In
+// + 3D Embers/Debris + Radial Anime Speed Lines + Viral Kinetic Pop-In Captions + Multilingual 3D Signs
 import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { BokehPass } from "three/addons/postprocessing/BokehPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+
 import { parseScript, buildTimeline } from "./parser.js";
 import { ScultaPropFactory } from "./sculta_props.js";
 import { createCharacter3D, computePoseState, applyPoseState, applyBlendedPose, poseCharacter } from "./characters3d.js";
@@ -20,7 +29,6 @@ const HUD_LABELS = {
 function wrapLines(ctx, text, maxWidth) {
   const s = String(text || "").trim();
   if (!s) return [];
-  // Support both space-delimited (VI/EN/KO) and CJK (JA/ZH) wrapping
   const hasSpaces = s.includes(" ");
   const units = hasSpaces ? s.split(/\s+/).filter(Boolean) : [...s];
   const sep = hasSpaces ? " " : "";
@@ -42,6 +50,11 @@ function wrapLines(ctx, text, maxWidth) {
 function clamp(v, a = 0, b = 1) { return Math.max(a, Math.min(b, v)); }
 function lerp(a, b, t) { return a + (b - a) * t; }
 function easeOutCubic(t) { const x = clamp(t); return 1 - Math.pow(1 - x, 3); }
+function easeOutBack(x) {
+  const t = clamp(x);
+  const c1 = 1.70158;
+  return 1 + (c1 + 1) * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+}
 function smoothstep(edge0, edge1, x) {
   const t = clamp((x - edge0) / Math.max(1e-5, edge1 - edge0));
   return t * t * (3 - 2 * t);
@@ -88,12 +101,17 @@ export class Studio3DEngine {
     this.ctx = null;
     this.glCanvas = null;
     this.renderer = null;
+    this.composer = null;
+    this.bloomPass = null;
+    this.bokehPass = null;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 100);
     this.width = 1280;
     this.height = 720;
-    this.styleMode = "roblox_pbr";
+    this.styleMode = "roblox_cinema"; // "roblox_cinema" | "roblox_toon" | "roblox_pbr"
+    this.subtitleStyle = "kinetic"; // "kinetic" | "classic"
     this.showSubtitles = true;
+    this.dofEnabled = true;
     this.lang = "vi";
     this.translationData = null;
     this.propFactory = new ScultaPropFactory();
@@ -106,39 +124,79 @@ export class Studio3DEngine {
     this.characters = new Map();
     this.props = new Map();
     this.particles = [];
+    this.debris = [];
+    this.dustMotes = [];
     this.particleGroup = new THREE.Group();
     this.scene.add(this.particleGroup);
 
-    this.hemiLight = new THREE.HemisphereLight(0xffffff, 0x64748b, 1.25);
-    this.dirLight = new THREE.DirectionalLight(0xfffbeb, 1.9);
-    this.dirLight.position.set(5, 10, 7);
+    // Rich Cinematic Three-Point Studio Lighting + Controlled HDRI IBL (NO washed-out haze!)
+    this.hemiLight = new THREE.HemisphereLight(0xf8fbff, 0x6b5344, 0.56);
+    this.dirLight = new THREE.DirectionalLight(0xfff0d4, 1.48);
+    this.dirLight.position.set(5.5, 9.5, 7.5);
     this.dirLight.castShadow = true;
-    this.dirLight.shadow.mapSize.set(1024, 1024);
+    this.dirLight.shadow.mapSize.set(2048, 2048);
     this.dirLight.shadow.camera.near = 1;
-    this.dirLight.shadow.camera.far = 30;
-    this.dirLight.shadow.camera.left = -10;
-    this.dirLight.shadow.camera.right = 10;
-    this.dirLight.shadow.camera.top = 10;
-    this.dirLight.shadow.camera.bottom = -10;
-    this.rimLight = new THREE.DirectionalLight(0x93c5fd, 0.72);
-    this.rimLight.position.set(-5, 5, -4);
+    this.dirLight.shadow.camera.far = 28;
+    this.dirLight.shadow.camera.left = -8.5;
+    this.dirLight.shadow.camera.right = 8.5;
+    this.dirLight.shadow.camera.top = 8.5;
+    this.dirLight.shadow.camera.bottom = -8.5;
+    this.dirLight.shadow.bias = -0.0005;
+    this.dirLight.shadow.normalBias = 0.025;
+    this.rimLight = new THREE.DirectionalLight(0x7cc4ff, 0.58);
+    this.rimLight.position.set(-5.5, 5.2, -4.5);
     this.scene.add(this.hemiLight, this.dirLight, this.rimLight);
 
-    const pMatBase = [0xfef08a, 0xfb923c, 0xef4444, 0xf8fafc, 0xc4b5fd];
-    for (let i = 0; i < 42; i++) {
+    // Explosion & ember bloom particles
+    const pColors = [0xfef08a, 0xfb923c, 0xef4444, 0xfffbeb, 0x38bdf8];
+    for (let i = 0; i < 48; i++) {
+      const col = pColors[i % pColors.length];
       const m = new THREE.Mesh(
-        new THREE.SphereGeometry(0.055 + (i % 4) * 0.025, 8, 6),
-        new THREE.MeshBasicMaterial({ color: pMatBase[i % pMatBase.length] })
+        new THREE.SphereGeometry(0.05 + (i % 4) * 0.022, 8, 6),
+        new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 2.0, roughness: 0.2 })
       );
-      const ang = (i / 42) * Math.PI * 2 * 3;
-      const elev = ((i % 7) - 2.5) * 0.25;
+      const ang = (i / 48) * Math.PI * 2 * 3;
+      const elev = ((i % 7) - 2.2) * 0.28;
       m.userData = {
         dir: new THREE.Vector3(Math.cos(ang), elev + 0.35, Math.sin(ang)).normalize(),
-        speed: 1.6 + (i % 6) * 0.55,
+        speed: 1.5 + (i % 6) * 0.52,
       };
       m.visible = false;
       this.particleGroup.add(m);
       this.particles.push(m);
+    }
+
+    // Tumbling 3D action debris shards (Screenshot 3!)
+    const debMat = new THREE.MeshStandardMaterial({ color: 0x3b2a1e, roughness: 0.72 });
+    const debFireMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 1.9, roughness: 0.3 });
+    for (let i = 0; i < 24; i++) {
+      const m = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(0.065 + (i % 3) * 0.025, 0),
+        i % 3 === 0 ? debFireMat : debMat
+      );
+      const ang = (i / 24) * Math.PI * 2;
+      m.userData = {
+        dir: new THREE.Vector3(Math.cos(ang) * 1.1, 0.25 + (i % 5) * 0.22, Math.sin(ang) * 0.8 + 0.35).normalize(),
+        speed: 1.1 + (i % 5) * 0.45,
+        spin: 4 + (i % 4) * 2.5,
+      };
+      m.visible = false;
+      this.particleGroup.add(m);
+      this.debris.push(m);
+    }
+
+    // Ambient floating warm dust motes (Pixar depth!)
+    const moteMat = new THREE.MeshBasicMaterial({ color: 0xfff5d6, transparent: true, opacity: 0.45 });
+    for (let i = 0; i < 28; i++) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 4), moteMat);
+      m.userData = {
+        bx: ((i * 1.73) % 8.4) - 4.2,
+        by: 0.6 + ((i * 0.91) % 3.4),
+        bz: ((i * 1.37) % 5.2) - 2.6,
+        ph: i * 0.85,
+      };
+      this.particleGroup.add(m);
+      this.dustMotes.push(m);
     }
 
     this.curTime = 0;
@@ -166,20 +224,79 @@ export class Studio3DEngine {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.12;
+    this.renderer.toneMappingExposure = 0.92;
     this.camera.aspect = this.width / this.height;
     this.camera.updateProjectionMatrix();
 
+    // Controlled HDRI Studio IBL via RoomEnvironment (sculpts rounded bevels WITHOUT bleaching!)
+    try {
+      const pmrem = new THREE.PMREMGenerator(this.renderer);
+      const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      this.scene.environment = envTex;
+      this.scene.environmentIntensity = 0.28;
+      pmrem.dispose();
+    } catch (e) {
+      console.warn("RoomEnvironment IBL unavailable:", e);
+    }
+
+    this._buildComposer();
     await this.propFactory.init(opts.wasmUrl || "/vendor/sculta/sculta.wasm");
   }
 
+  _buildComposer() {
+    try {
+      this.composer = new EffectComposer(this.renderer);
+      this.composer.setSize(this.width, this.height);
+      const renderPass = new RenderPass(this.scene, this.camera);
+      this.composer.addPass(renderPass);
+
+      // Selective cinematic bloom: ONLY true emissives (rune swords, lamps, fire) glow!
+      this.bloomPass = new UnrealBloomPass(
+        new THREE.Vector2(this.width, this.height),
+        0.22, // strength
+        0.42, // radius
+        1.05  // threshold > 1.0 so bright walls/skin NEVER bloom!
+      );
+      this.composer.addPass(this.bloomPass);
+
+      // Subtle focus-tracked Depth of Field (keeps faces sharp, softens distant skyline!)
+      this.bokehPass = new BokehPass(this.scene, this.camera, {
+        focus: 4.5,
+        aperture: 0.000055,
+        maxblur: 0.0038,
+      });
+      this.bokehPass.enabled = this.dofEnabled && this.styleMode === "roblox_cinema";
+      this.composer.addPass(this.bokehPass);
+
+      const outputPass = new OutputPass();
+      this.composer.addPass(outputPass);
+    } catch (e) {
+      console.warn("EffectComposer fallback to direct render:", e);
+      this.composer = null;
+      this.bloomPass = null;
+      this.bokehPass = null;
+    }
+  }
+
   setStyleMode(mode) {
-    this.styleMode = mode === "roblox_toon" ? "roblox_toon" : "roblox_pbr";
+    if (mode === "roblox_toon" || mode === "roblox_pbr") this.styleMode = mode;
+    else this.styleMode = "roblox_cinema";
     const toon = this.styleMode === "roblox_toon";
     this.characters.forEach((c) => c.setToonMode && c.setToonMode(toon));
     if (this.envMeta && this.envMeta.extras) {
       this.envMeta.extras.forEach((e) => e.setToonMode && e.setToonMode(toon));
     }
+    if (this.bokehPass) {
+      this.bokehPass.enabled = this.dofEnabled && this.styleMode === "roblox_cinema";
+    }
+    if (this.bloomPass) {
+      this.bloomPass.strength = this.styleMode === "roblox_cinema" ? 0.26 : this.styleMode === "roblox_pbr" ? 0.14 : 0.06;
+    }
+    if (this.timeline) this.seek(this.curTime);
+  }
+
+  setSubtitleStyle(style) {
+    this.subtitleStyle = style === "classic" ? "classic" : "kinetic";
     if (this.timeline) this.seek(this.curTime);
   }
 
@@ -192,7 +309,6 @@ export class Studio3DEngine {
     this.lang = (String(lang || "vi").toLowerCase().slice(0, 2)) || "vi";
     this.translationData = this.lang === "vi" ? null : (translationData || this.translationData);
     this._applyTranslationToTimeline();
-    // Force environment signboards to rebuild in new language
     this.currentEnvKey = "";
     if (this.timeline) this.seek(this.curTime);
   }
@@ -223,6 +339,8 @@ export class Studio3DEngine {
     if (this.stageCanvas) { this.stageCanvas.width = width; this.stageCanvas.height = height; }
     if (this.glCanvas) { this.glCanvas.width = width; this.glCanvas.height = height; }
     if (this.renderer) this.renderer.setSize(width, height, false);
+    if (this.composer) this.composer.setSize(width, height);
+    if (this.bloomPass) this.bloomPass.setSize(width, height);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     if (this.timeline) this.seek(this.curTime);
@@ -258,6 +376,10 @@ export class Studio3DEngine {
     this.timeline = buildTimeline(this.parsed, durationsSec, lipSyncEnvelopes);
     this._applyTranslationToTimeline();
 
+    // Reset cached characters when switching completely different cast/roles
+    this.characters.forEach((c) => this.scene.remove(c.root));
+    this.characters.clear();
+
     const neededChars = new Set(Object.keys(this.parsed.roles || {}));
     for (const s of this.parsed.scenes || []) (s.cast || []).forEach((n) => neededChars.add(n));
     for (const cName of neededChars) await this._ensureCharacter(cName);
@@ -286,26 +408,34 @@ export class Studio3DEngine {
     this.scene.add(this.envGroup);
     this.currentEnvKey = key;
     this.scene.background = new THREE.Color(this.envMeta.skyColor);
-    this.scene.fog = new THREE.Fog(this.envMeta.skyColor, 20, 48);
-
-    if (timeOfDay === "toi") {
-      this.hemiLight.intensity = 0.92;
-      this.dirLight.intensity = 1.15;
-      this.dirLight.color.setHex(0xe0e7ff);
+    if (location === "hanh_tinh") {
+      this.scene.fog = null;
+      this.hemiLight.intensity = 0.55;
+      this.dirLight.intensity = 1.65;
+      this.dirLight.color.setHex(0xdbeafe);
+      this.rimLight.color.setHex(0x38bdf8);
+      this.rimLight.intensity = 1.35;
+    } else if (timeOfDay === "toi") {
+      this.scene.fog = null;
+      this.hemiLight.intensity = 0.52;
+      this.dirLight.intensity = 1.05;
+      this.dirLight.color.setHex(0xdbeafe);
       this.rimLight.color.setHex(0xfde68a);
-      this.rimLight.intensity = 0.95;
+      this.rimLight.intensity = 0.85;
     } else if (timeOfDay === "chieu") {
-      this.hemiLight.intensity = 1.12;
-      this.dirLight.intensity = 1.85;
-      this.dirLight.color.setHex(0xfed7aa);
-      this.rimLight.color.setHex(0x93c5fd);
-      this.rimLight.intensity = 0.72;
+      this.scene.fog = location === "thanh_pho_co" ? new THREE.Fog(0xefd0a8, 18, 56) : null;
+      this.hemiLight.intensity = 0.58;
+      this.dirLight.intensity = 1.55;
+      this.dirLight.color.setHex(0xffd2a1);
+      this.rimLight.color.setHex(0x7cc4ff);
+      this.rimLight.intensity = 0.65;
     } else {
-      this.hemiLight.intensity = 1.28;
-      this.dirLight.intensity = 1.95;
-      this.dirLight.color.setHex(0xfffbeb);
-      this.rimLight.color.setHex(0x93c5fd);
-      this.rimLight.intensity = 0.70;
+      this.scene.fog = location === "thanh_pho_co" ? new THREE.Fog(0xe8eef5, 18, 58) : null;
+      this.hemiLight.intensity = 0.62;
+      this.dirLight.intensity = 1.62;
+      this.dirLight.color.setHex(0xfff1d6);
+      this.rimLight.color.setHex(0x7cc4ff);
+      this.rimLight.intensity = 0.62;
     }
   }
 
@@ -344,26 +474,48 @@ export class Studio3DEngine {
     const lip = this._sampleLipSync(ev, u);
     const lipFor = (who) => (ev.type === "dialogue" && ev.speaker === who ? lip : { open: 0, viseme: "closed" });
     const hasChar = (n) => this.characters.has(n);
+    const groundY = (this.envMeta && this.envMeta.terraceY) || 0;
 
     const chars = new Map();
     const props = [];
-    let camPos = new THREE.Vector3(0, 2.05, 5.4);
-    let camLook = new THREE.Vector3(0, 1.38, -0.4);
+    let camPos = new THREE.Vector3(0, 2.0 + groundY, 5.2);
+    let camLook = new THREE.Vector3(0, 1.38 + groundY, -0.4);
+    let camRoll = 0;
+    let camFov = 42;
+    let camTag = "normal";
     let thoughtAnchorName = "";
     let showGlass = false;
     let bombClock = "";
     let particleProg = -1;
+    let debrisProg = -1;
+    let showSpeedLines = false;
 
     const addChar = (name, x, y, z, rotY, poseOpts) => {
       if (!hasChar(name)) return;
-      chars.set(name, { x, y, z, rotY, poseOpts: { t, u, ...poseOpts } });
+      chars.set(name, { x, y: y + groundY, z, rotY, poseOpts: { t, u, ...poseOpts } });
     };
     const addProp = (key, x, y, z, rx = 0, ry = 0, rz = 0, s = 1) => {
       if (!this.props.has(key)) return;
-      props.push({ key, x, y, z, rx, ry, rz, s });
+      props.push({ key, x, y: y + groundY, z, rx, ry, rz, s });
     };
 
     const ch = ev.choreo || "";
+
+    // COSMIC PLANET ESTABLISHING SHOT (Screenshot 1!)
+    if (ev.location === "hanh_tinh") {
+      const isPortrait = this.height > this.width;
+      camPos.set(Math.sin(t * 0.25) * 0.65, 2.25, isPortrait ? 10.6 : 8.4);
+      camLook.set(0.05, 1.65, -1.35);
+      camFov = isPortrait ? 52 : 44;
+      camTag = "cosmic";
+      if (this.envMeta && this.envMeta.planet) {
+        this.envMeta.planet.rotation.y = 0.55 + t * 0.04;
+      }
+      if (this.envMeta && this.envMeta.sword) {
+        this.envMeta.sword.position.y = 1.35 + Math.sin(t * 1.4) * 0.05;
+      }
+      return { camPos, camLook, camRoll, camFov, camTag, chars, props, thoughtAnchorName, showGlass, bombClock, particleProg, debrisProg, showSpeedLines };
+    }
 
     if (ch === "training_montage" && hasChar("Bi") && ev.location === "phong_ngu") {
       if (u < 0.34) {
@@ -390,15 +542,18 @@ export class Studio3DEngine {
       });
       if (ch === "throw_eraser") {
         const ex = lerp(1.5, -0.78, easeOutCubic(u));
-        const ey = lerp(1.42, 1.40, u) + Math.sin(u * Math.PI) * 0.3;
+        const ey = lerp(1.42, 1.40, u) + Math.sin(u * Math.PI) * 0.32;
         addProp("cuc_tay", ex, ey, 0.52, u * 5, u * 8, u * 4, 1.8);
-        camPos.set(0.2, 1.95, 5.0); camLook.set(0.15, 1.32, 0.45);
+        camPos.set(0.2, 1.92, 4.9); camLook.set(0.15, 1.34, 0.45);
+        showSpeedLines = u > 0.35 && u < 0.82;
       } else if (ch === "eraser_freeze") {
         addProp("cuc_tay", -0.76, 1.36, 0.58, 0.18, 0.45, -0.15, 1.75);
         camPos.set(-0.35, 1.56, 2.95); camLook.set(-1.12, 1.36, 0.55);
+        camTag = "closeup";
       } else {
         addProp("cuc_tay", lerp(-0.76, -3.2, easeOutCubic(u)), 1.45, 0.52, u * 9, u * 11, u * 6, 1.85);
         camPos.set(-1.25, 1.75, 3.65); camLook.set(-1.35, 1.35, 0.52);
+        showSpeedLines = true;
       }
       if (ev.type === "thought" && ev.speaker === "Bi") thoughtAnchorName = "Bi";
     } else if (ch === "exam_walk" && hasChar("Bi")) {
@@ -418,6 +573,7 @@ export class Studio3DEngine {
         addChar("Hùng", 0.65, 0, 0.55, -0.8, { pose: "fall", emotion: "gian", mouthOpen: hLip.open, viseme: hLip.viseme });
         addProp("khay_com", 1.1 + u * 0.55, lerp(1.4, 0.25, easeOutCubic(u)), 0.75, u * 4, u * 3, u * 2, 1.35);
         camPos.set(0.1, 1.85, 4.6); camLook.set(0.1, 0.85, 0.5);
+        debrisProg = easeOutCubic(u);
       }
     } else if (ch === "flowerpot_rescue" && hasChar("Bi") && hasChar("Linh")) {
       const potRescued = ev.text.toLowerCase().includes("bế linh");
@@ -426,6 +582,7 @@ export class Studio3DEngine {
         addChar("Bi", bx, 0, 0.35, -0.9, { pose: "carry", emotion: "lo" });
         addChar("Linh", bx - 0.65, 0.12, 0.45, -0.8, { pose: "idle", emotion: "ngac_nhien", frozen: isFrozen });
         addProp("chau_hoa", 0.35, lerp(4.2, 0.12, easeOutCubic(u)), -0.35, u * 2.5, 0.3, u * 1.8, 1.85);
+        showSpeedLines = true;
       } else {
         addChar("Linh", 0.15, 0, 0.35, 0.4, { pose: "walk", emotion: "binh_thuong" });
         addChar("Bi", lerp(-2.6, -1.2, u), 0, 0.55, 1.15, { pose: "run", emotion: "ngac_nhien" });
@@ -442,6 +599,8 @@ export class Studio3DEngine {
       addProp("cay_choi", 2.05, 0.0, 0.05, 0.2, 0.2, -0.4, 1.15);
       if (ch === "bomb_explode" || ch === "bomb_rewind") {
         particleProg = ch === "bomb_explode" ? easeOutCubic(u) : 1 - easeOutCubic(u);
+        debrisProg = particleProg;
+        showSpeedLines = ch === "bomb_explode";
         addProp("tia_lua", 0, 0.45, -0.45, t, t * 1.5, 0, 0.7 + particleProg * 3.8);
       }
       camPos.set(0, ch === "bomb_countdown" || ch === "bomb_rewind" ? 1.38 : 2.1, ch === "bomb_countdown" || ch === "bomb_rewind" ? 3.1 : 5.2);
@@ -457,6 +616,7 @@ export class Studio3DEngine {
       if (ch === "bullet_freeze" || ch === "dad_swat_bullet") {
         addProp("vien_dan", ch === "bullet_freeze" ? lerp(0.8, -0.5, u) : 0.05, ch === "dad_swat_bullet" ? lerp(1.28, 2.25, easeOutCubic(u)) : 1.28, 0.42, 0, Math.PI, ch === "dad_swat_bullet" ? 0.65 : 0, 3.2);
       }
+      if (ch === "dad_swat_bullet") { showSpeedLines = true; debrisProg = easeOutCubic(u); }
       camPos.set(0.1, 1.95, ch === "bullet_freeze" ? 3.2 : 5.3); camLook.set(0.05, 1.28, 0.3);
       if (ev.type === "thought" && ev.speaker === "Bi") thoughtAnchorName = "Bi";
     } else if ((ch === "robber_reveal" || ch === "frozen_fight" || ch === "robbers_tied" || ch === "crowd_applause") && hasChar("Cướp")) {
@@ -473,36 +633,41 @@ export class Studio3DEngine {
         addChar("Bi", biX, 0, 0.45, 1.1, { pose: ch === "frozen_fight" ? "fight" : "idle", emotion: "lo" });
         addChar("Cướp", robX, 0, 0.35, -1.15, { pose: ch === "frozen_fight" ? "fight" : "idle", emotion: "gian", maskOn: false });
         if (ch === "robber_reveal") addProp("mat_na", robX - 0.15, 1.32, 0.85, 0.15, -0.4, 0, 1.85);
+        if (ch === "frozen_fight") showSpeedLines = true;
         camPos.set(ch === "robber_reveal" ? robX - 0.4 : 0, 1.85, ch === "robber_reveal" ? 2.9 : 5.2);
         camLook.set(ch === "robber_reveal" ? robX : 0, 1.4, 0.35);
       }
     } else {
-      // GENERIC SCRIPT-DRIVEN STAGING
+      // GENERIC SCRIPT-DRIVEN CINEMA DIRECTOR (works for ANY script, including Ancient City / Hallway / Custom!)
       const cast = ev.cast && ev.cast.length ? ev.cast : [...this.characters.keys()].slice(0, 3);
       const loc = ev.location;
       const actor = ev.activeActor || cast[0];
       const target = ev.targetActor || cast.find((x) => x !== actor) || "";
       const basePose = ev.inferredPose || "idle";
       const isConfront = basePose === "grab_collar" || basePose === "pinned";
-      const zBase = loc === "hanh_lang" ? -1.45 : loc === "lop_hoc" ? 0.5 : 0.25;
+      const isHeroAction = basePose === "jump_lunge" || basePose === "shout" || ev.cameraHint === "hero_low_dutch";
+      const zBase = loc === "hanh_lang" ? -1.4 : loc === "thanh_pho_co" ? -1.4 : loc === "lop_hoc" ? 0.5 : 0.25;
       const n = cast.length;
 
       cast.forEach((name, idx) => {
         const isActor = name === actor;
         const isTarget = name === target;
-        let x = n === 1 ? 0 : lerp(-1.25 * Math.min(2.2, (n - 1) * 0.85), 1.25 * Math.min(2.2, (n - 1) * 0.85), idx / Math.max(1, n - 1));
-        let z = zBase + (idx % 2 === 0 ? 0.15 : -0.15);
+        let x = n === 1 ? 0 : lerp(-1.12 * Math.min(2.1, (n - 1) * 0.82), 1.12 * Math.min(2.1, (n - 1) * 0.82), idx / Math.max(1, n - 1));
+        let z = zBase + (idx % 2 === 0 ? 0.12 : -0.12);
         let pose = "idle";
         let emo = "binh_thuong";
         let talkLip = { open: 0, viseme: "closed" };
 
-        if (isConfront && n >= 2 && (isActor || isTarget)) {
+        if (isHeroAction && isActor) {
+          x = 0.0; z = zBase + 0.35; pose = basePose; emo = "ngac_nhien";
+          if (ev.type === "dialogue" && ev.speaker === name) talkLip = lip;
+        } else if (isConfront && n >= 2 && (isActor || isTarget)) {
           if (isActor) { x = -0.68; z = zBase + 0.08; pose = "grab_collar"; emo = ev.emotion || "gian"; }
           if (isTarget) { x = 0.48; z = zBase - 0.12; pose = "pinned"; emo = "lo"; }
           if (ev.type === "dialogue" && ev.speaker === name) talkLip = lip;
         } else if (isConfront) {
           const sideSign = idx % 2 === 0 ? 1 : -1;
-          x = sideSign * (1.75 + Math.floor(idx / 2) * 0.85);
+          x = sideSign * (1.8 + Math.floor(idx / 2) * 0.85);
           z = zBase - 0.05;
           pose = "hands_on_hips";
           emo = "cuoi";
@@ -519,8 +684,8 @@ export class Studio3DEngine {
         if (basePose === "walk" && isActor) x += lerp(-0.85, 0.85, u);
         if (basePose === "run" && isActor) x += lerp(-1.7, 1.3, u);
 
-        const rotY = n === 1 ? 0.12 : x < 0 ? 0.82 : -0.82;
-        const lookX = n === 1 ? 0 : x < 0 ? 0.35 : -0.35;
+        const rotY = isHeroAction && isActor ? 0.08 : n === 1 ? 0.08 : x < 0 ? 0.58 : -0.58;
+        const lookX = isHeroAction && isActor ? 0 : n === 1 ? 0 : x < 0 ? 0.35 : -0.35;
         addChar(name, x, 0, z, rotY, { pose, emotion: emo, mouthOpen: talkLip.open, viseme: talkLip.viseme, frozen: isFrozen && !isActor, lookX });
         if (ev.type === "thought" && ev.speaker === name) thoughtAnchorName = name;
       });
@@ -528,38 +693,68 @@ export class Studio3DEngine {
       const propKey = (ev.prop && ev.prop.key) || ev.autoProp || "";
       if (propKey && this.props.has(propKey)) {
         if (ev.prop && ev.prop.key) {
-          addProp(propKey, 0, 1.35, 0.85, 0.18, t * 0.6, 0, 2.15);
-          camPos.set(0.3, 1.55, 2.9); camLook.set(0, 1.32, 0.8);
-          return { camPos, camLook, chars, props, thoughtAnchorName, showGlass, bombClock, particleProg };
+          addProp(propKey, 0, 1.35, 0.85, 0.18, t * 0.6, 0, propKey === "kiem" ? 1.55 : 2.15);
+          camPos.set(0.3, 1.55 + groundY, 2.9); camLook.set(0, 1.32 + groundY, 0.8);
+          camTag = "closeup";
+          return { camPos, camLook, camRoll, camFov, camTag, chars, props, thoughtAnchorName, showGlass, bombClock, particleProg, debrisProg, showSpeedLines };
         }
         const aData = chars.get(actor);
         if (aData) {
-          const px = aData.x + (aData.x < 0 ? 0.42 : -0.42);
-          addProp(propKey, px, propKey === "cay_choi" ? 0.05 : 1.18, aData.z + 0.36, 0, 0.3, 0, propKey === "dien_thoai" ? 1.5 : 1.1);
+          const px = aData.x + (aData.x < 0 ? 0.48 : -0.48);
+          if (propKey === "kiem") {
+            addProp("kiem", px + 0.15, 1.48, aData.z + 0.25, -0.35, 0.2, -0.28, 1.45);
+          } else {
+            addProp(propKey, px, propKey === "cay_choi" ? 0.05 : 1.18, aData.z + 0.36, 0, 0.3, 0, propKey === "dien_thoai" ? 1.5 : 1.1);
+          }
         }
       }
 
       const aPos = chars.get(actor);
-      if (ev.cameraHint === "closeup_speaker" && aPos) {
-        camPos.set(aPos.x + (aPos.x < 0 ? 0.95 : -0.95), 1.66, aPos.z + 2.1);
-        camLook.set(aPos.x, 1.48, aPos.z);
+      const isPortrait = this.height > this.width;
+      const distMult = isPortrait ? 1.62 : 1.0;
+
+      if (isHeroAction && aPos) {
+        // Low-angle Dutch tilt Hero Shot with flying embers & debris (Screenshot 3!)
+        camPos.set(aPos.x - 0.35, 1.12 + groundY, aPos.z + 2.65 * distMult);
+        camLook.set(aPos.x, 1.56 + groundY, aPos.z);
+        camRoll = -0.068;
+        camFov = 48;
+        camTag = "dutch";
+        particleProg = easeOutCubic(Math.min(1, u * 1.35));
+        debrisProg = easeOutCubic(Math.min(1, u * 1.4));
+        showSpeedLines = true;
+      } else if (loc === "thanh_pho_co" && n >= 2) {
+        // Wide two-shot framing BOTH Elder & Boy side by side in front of pillar (Screenshot 2!)
+        camPos.set(0.0, 1.72 + groundY, zBase + 3.85 * distMult);
+        camLook.set(0.0, 1.28 + groundY, zBase - 0.25);
+        camTag = "city_two_shot";
+      } else if (ev.cameraHint === "closeup_speaker" && aPos) {
+        camPos.set(aPos.x + (aPos.x < 0 ? 0.92 : -0.92), 1.62 + groundY, aPos.z + 2.25 * distMult);
+        camLook.set(aPos.x, 1.48 + groundY, aPos.z);
+        camTag = "closeup";
       } else if (isConfront) {
-        camPos.set(0.0, 1.68, zBase + 3.65); camLook.set(0.0, 1.42, zBase);
+        camPos.set(0.0, 1.66 + groundY, zBase + 3.65 * distMult);
+        camLook.set(0.0, 1.42 + groundY, zBase);
+        camTag = "confront";
       } else if (ev.cameraHint === "ots_confront" && aPos) {
-        camPos.set(aPos.x + (aPos.x < 0 ? -1.35 : 1.35), 1.72, aPos.z + 2.7);
-        camLook.set(0, 1.42, zBase);
+        camPos.set(aPos.x + (aPos.x < 0 ? -1.25 : 1.25), 1.68 + groundY, aPos.z + 2.95 * distMult);
+        camLook.set(0, 1.42 + groundY, zBase);
+        camTag = "ots";
       } else {
-        camPos.set(0, 1.98, zBase + 4.95); camLook.set(0, 1.38, zBase);
+        camPos.set(0, 1.92 + groundY, zBase + 4.75 * distMult);
+        camLook.set(0, 1.38 + groundY, zBase);
+        camTag = "wide";
       }
     }
 
-    return { camPos, camLook, chars, props, thoughtAnchorName, showGlass, bombClock, particleProg };
+    return { camPos, camLook, camRoll, camFov, camTag, chars, props, thoughtAnchorName, showGlass, bombClock, particleProg, debrisProg, showSpeedLines };
   }
 
   _hideAllDynamic() {
     this.characters.forEach((c) => { c.root.visible = false; });
     this.props.forEach((p) => { p.visible = false; });
     this.particles.forEach((m) => { m.visible = false; });
+    this.debris.forEach((m) => { m.visible = false; });
     if (this.envMeta && this.envMeta.glassBox) this.envMeta.glassBox.visible = false;
   }
 
@@ -583,7 +778,19 @@ export class Studio3DEngine {
       clock.hourHand.rotation.z = -phase / 12;
     }
 
-    // Animate background crowd extras subtly on non-frozen beats!
+    // Ambient warm sunlit dust motes
+    this.dustMotes.forEach((m) => {
+      m.visible = ev.location !== "hanh_tinh";
+      const d = m.userData;
+      const mt = isFrozen ? 1.0 : this.curTime;
+      m.position.set(
+        d.bx + Math.sin(mt * 0.42 + d.ph) * 0.35,
+        d.by + Math.cos(mt * 0.35 + d.ph) * 0.22,
+        d.bz + Math.sin(mt * 0.28 + d.ph * 1.3) * 0.25
+      );
+    });
+
+    // Background crowd extras
     if (this.envMeta && this.envMeta.extras) {
       this.envMeta.extras.forEach((ex, i) => {
         poseCharacter(ex, {
@@ -595,7 +802,7 @@ export class Studio3DEngine {
       });
     }
 
-    // Compute current beat state + smooth cross-beat interpolation (0.48s) within same scene!
+    // Compute beat state + staggered lead-and-follow blend within same scene
     const curState = this._computeBeatState(ev, u, this.curTime);
     const prevEv = idx > 0 ? this.timeline.events[idx - 1] : null;
     const canBlend = prevEv && prevEv.sceneIndex === ev.sceneIndex && prevEv.type !== "chapter" && ev.type !== "chapter" && ev.type !== "ending";
@@ -603,18 +810,21 @@ export class Studio3DEngine {
     const blend = canBlend ? smoothstep(0, 0.48, localT) : 1.0;
     const prevState = canBlend && blend < 0.999 ? this._computeBeatState(prevEv, 1.0, prevEv.t1) : null;
 
-    // Apply characters with smooth cross-beat joint blending!
+    // Apply characters with automatic stepping walk-in whenever translating!
     curState.chars.forEach((data, name) => {
       const c = this.characters.get(name);
       if (!c) return;
       c.root.visible = true;
       const pData = prevState && prevState.chars.get(name);
       if (pData && blend < 0.999) {
+        const dx = data.x - pData.x;
+        const dz = data.z - pData.z;
+        const moveDist = Math.hypot(dx, dz);
         c.root.position.set(lerp(pData.x, data.x, blend), lerp(pData.y, data.y, blend), lerp(pData.z, data.z, blend));
         c.root.rotation.set(0, lerpAngle(pData.rotY, data.rotY, blend), 0);
         const sA = computePoseState(c, pData.poseOpts);
         const sB = computePoseState(c, data.poseOpts);
-        applyBlendedPose(c, sA, sB, blend, data.poseOpts);
+        applyBlendedPose(c, sA, sB, blend, { ...data.poseOpts, moveSpeed: moveDist / 0.48 });
       } else {
         c.root.position.set(data.x, data.y, data.z);
         c.root.rotation.set(0, data.rotY, 0);
@@ -623,7 +833,7 @@ export class Studio3DEngine {
       }
     });
 
-    // Apply props (smoothly interpolating shared props!)
+    // Apply props (smoothly interpolated when shared!)
     for (const pr of curState.props) {
       const obj = this.props.get(pr.key);
       if (!obj) continue;
@@ -644,46 +854,77 @@ export class Studio3DEngine {
     }
 
     if (this.envMeta && this.envMeta.glassBox) this.envMeta.glassBox.visible = curState.showGlass;
+
+    const pOriginY = ((this.envMeta && this.envMeta.terraceY) || 0) + 0.85;
     if (curState.particleProg >= 0) {
       this.particles.forEach((m) => {
         m.visible = true;
         const d = m.userData.dir;
         const dist = curState.particleProg * m.userData.speed * 1.85;
-        m.position.set(d.x * dist, 0.55 + Math.abs(d.y) * dist, -0.45 + d.z * dist);
+        m.position.set(d.x * dist, pOriginY + Math.abs(d.y) * dist, -0.35 + d.z * dist);
+      });
+    }
+    if (curState.debrisProg >= 0) {
+      this.debris.forEach((m) => {
+        m.visible = true;
+        const d = m.userData.dir;
+        const dist = curState.debrisProg * m.userData.speed * 1.9;
+        m.position.set(d.x * dist, pOriginY + d.y * dist - curState.debrisProg * curState.debrisProg * 0.45, -0.15 + d.z * dist);
+        m.rotation.set(this.curTime * d.spin, this.curTime * d.spin * 0.7, 0);
       });
     }
 
-    // Smooth camera blend + continuous living orbit/breathing float (computed per-beat BEFORE blend for zero cut jump!)
+    // Apply per-beat breathing camera BEFORE blending so cuts stay 100% C0-continuous
     const applyCamMotion = (pos, targetEv, targetU, targetT) => {
       const out = pos.clone();
-      if (targetEv.timeMode !== "freeze" && targetEv.cameraHint !== "closeup_prop") {
-        out.x += Math.sin(targetT * 0.55) * 0.28 + (targetU - 0.5) * 0.18;
+      if (targetEv.timeMode !== "freeze" && targetEv.cameraHint !== "closeup_prop" && targetEv.location !== "hanh_tinh") {
+        out.x += Math.sin(targetT * 0.55) * 0.24 + (targetU - 0.5) * 0.16;
         out.y += Math.sin(targetT * 1.15) * 0.04;
-        out.z -= easeOutCubic(targetU) * 0.16;
+        out.z -= easeOutCubic(targetU) * 0.18;
       }
       if (targetEv.impact) {
-        out.z *= 0.88;
-        out.x += Math.sin(targetU * 38) * 0.03 * (1 - targetU);
+        out.z *= 0.90;
+        out.x += Math.sin(targetU * 42) * 0.035 * (1 - targetU);
       }
       return out;
     };
+
+    const sameShotBlend = prevState && blend < 0.999 && prevState.camTag === curState.camTag;
     const curCam = applyCamMotion(curState.camPos, ev, u, this.curTime);
-    const camPos = prevState && blend < 0.999
+    const camPos = sameShotBlend
       ? applyCamMotion(prevState.camPos, prevEv, 1.0, prevEv.t1).lerp(curCam, blend)
       : curCam;
-    const camLook = prevState && blend < 0.999
+    const camLook = sameShotBlend
       ? prevState.camLook.clone().lerp(curState.camLook, blend)
       : curState.camLook.clone();
+    const camRoll = sameShotBlend ? lerp(prevState.camRoll, curState.camRoll, blend) : curState.camRoll;
+    const camFov = sameShotBlend ? lerp(prevState.camFov, curState.camFov, blend) : curState.camFov;
 
+    if (Math.abs(this.camera.fov - camFov) > 0.05) {
+      this.camera.fov = camFov;
+      this.camera.updateProjectionMatrix();
+    }
     this.camera.position.copy(camPos);
     this.camera.lookAt(camLook);
-    this.renderer.render(this.scene, this.camera);
+    if (Math.abs(camRoll) > 0.0005) this.camera.rotateZ(camRoll);
+
+    // Track exact focus distance to subject for crisp BokehPass DoF!
+    if (this.bokehPass && this.bokehPass.uniforms && this.bokehPass.uniforms.focus) {
+      this.bokehPass.uniforms.focus.value = Math.max(1.2, camPos.distanceTo(camLook));
+      this.bokehPass.enabled = this.dofEnabled && this.styleMode === "roblox_cinema" && ev.location !== "hanh_tinh";
+    }
+
+    if (this.composer && this.styleMode !== "roblox_toon") {
+      this.composer.render();
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
 
     let thoughtPos = null;
     if (curState.thoughtAnchorName && this.characters.has(curState.thoughtAnchorName)) {
       const wp = new THREE.Vector3();
       this.characters.get(curState.thoughtAnchorName).headGroup.getWorldPosition(wp);
-      wp.y += 0.62;
+      wp.y += 0.66;
       wp.project(this.camera);
       thoughtPos = {
         x: (wp.x * 0.5 + 0.5) * this.width,
@@ -691,22 +932,28 @@ export class Studio3DEngine {
       };
     }
 
-    // --- 2D COMPOSITE & LOCALIZED HUD / OPTIONAL SUBTITLES ---
+    // --- 2D COMPOSITE: SPEED LINES, SHOCKWAVE, HUD & KINETIC CAPTIONS ---
     const labels = HUD_LABELS[this.lang] || HUD_LABELS.vi;
     const ctx = this.ctx;
     ctx.save();
     ctx.clearRect(0, 0, this.width, this.height);
     if (isFrozen) ctx.filter = "grayscale(100%) contrast(116%) brightness(100%)";
     else if (isRewind) ctx.filter = "sepia(30%) hue-rotate(215deg) saturate(150%) contrast(112%)";
-    else ctx.filter = "none";
+    else ctx.filter = "contrast(110%) saturate(118%)";
     ctx.drawImage(this.glCanvas, 0, 0, this.width, this.height);
     ctx.filter = "none";
 
-    const vig = ctx.createRadialGradient(this.width / 2, this.height / 2, this.height * 0.34, this.width / 2, this.height / 2, this.width * 0.74);
+    // Subtle filmic vignette
+    const vig = ctx.createRadialGradient(this.width / 2, this.height / 2, this.height * 0.36, this.width / 2, this.height / 2, this.width * 0.76);
     vig.addColorStop(0, "rgba(0,0,0,0)");
-    vig.addColorStop(1, isFrozen ? "rgba(5,12,24,0.52)" : isRewind ? "rgba(38,14,72,0.48)" : "rgba(0,0,0,0.20)");
+    vig.addColorStop(1, isFrozen ? "rgba(5,12,24,0.50)" : isRewind ? "rgba(38,14,72,0.48)" : "rgba(0,0,0,0.22)");
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, this.width, this.height);
+
+    // 2D Anime radial speed lines on explosive action beats!
+    if (curState.showSpeedLines && !isFrozen) {
+      this._drawSpeedLines(ctx, this.curTime);
+    }
 
     if (ev.shockwave && u < 0.55) {
       const p = easeOutCubic(u / 0.55);
@@ -736,8 +983,118 @@ export class Studio3DEngine {
       if (ev.scoreBadge) this._drawBadge(ctx, `★ ${ev.scoreBadge}`, this.width - 180, 22, "rgba(220,38,38,0.92)", "#fef08a");
       if (dispMs && dispMs.length) this._drawMilestones(ctx, dispMs, u, labels);
       if (ev.type === "thought") this._drawThoughtBubble(ctx, dispText, thoughtPos);
-      if (this.showSubtitles) this._drawSubtitle(ctx, ev, dispText, isFrozen, isRewind, labels);
+      if (this.showSubtitles) {
+        if (this.subtitleStyle === "kinetic") this._drawKineticSubtitle(ctx, ev, dispText, u, isFrozen, isRewind);
+        else this._drawSubtitle(ctx, ev, dispText, isFrozen, isRewind, labels);
+      }
     }
+    ctx.restore();
+  }
+
+  _drawSpeedLines(ctx, t) {
+    const cx = this.width / 2;
+    const cy = this.height / 2;
+    const outer = Math.hypot(cx, cy) * 1.05;
+    const innerBase = Math.min(this.width, this.height) * 0.34;
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,255,255,0.28)";
+    ctx.lineCap = "round";
+    for (let i = 0; i < 34; i++) {
+      const ang = (i / 34) * Math.PI * 2 + Math.sin(t * 9 + i) * 0.04;
+      const r0 = innerBase + ((i * 37 + Math.floor(t * 24) * 19) % 70);
+      ctx.lineWidth = (i % 4 === 0) ? 4 : 2;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0);
+      ctx.lineTo(cx + Math.cos(ang) * outer, cy + Math.sin(ang) * outer);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // VIRAL REELS KINETIC POP-IN CAPTIONS (Screenshots 1, 2, 3!)
+  _drawKineticSubtitle(ctx, ev, dispText, u, isFrozen, isRewind) {
+    const raw = String(dispText || "").replace(/\s+/g, " ").trim();
+    if (!raw) return;
+
+    // Preserve *highlighted* word tokens from original text if language is VI
+    const hiWords = new Set();
+    if (this.lang === "vi" && Array.isArray(ev.spans)) {
+      for (const sp of ev.spans) {
+        if (sp.hi) {
+          sp.text.split(/\s+/).forEach((w) => {
+            const cleaned = w.replace(/[.,!?;:"'()]/g, "").toLowerCase();
+            if (cleaned) hiWords.add(cleaned);
+          });
+        }
+      }
+    }
+
+    // Split into short punchy Reels chunks (3-5 words, or 9-12 CJK chars)
+    const hasSpaces = raw.includes(" ");
+    const chunks = [];
+    if (hasSpaces) {
+      const words = raw.split(/\s+/);
+      const chunkSize = this.height > this.width ? 3 : 5;
+      for (let i = 0; i < words.length; i += chunkSize) {
+        chunks.push(words.slice(i, i + chunkSize));
+      }
+    } else {
+      const step = this.height > this.width ? 8 : 12;
+      for (let i = 0; i < raw.length; i += step) {
+        chunks.push([raw.slice(i, i + step)]);
+      }
+    }
+    if (!chunks.length) return;
+
+    const cIdx = Math.min(chunks.length - 1, Math.floor(clamp(u) * chunks.length));
+    const localU = clamp(u * chunks.length - cIdx);
+    const popScale = localU < 0.22 ? lerp(0.76, 1.0, easeOutBack(localU / 0.22)) : 1.0;
+    const words = chunks[cIdx];
+
+    const isPortrait = this.height > this.width;
+    const baseFs = Math.round((this.width / (isPortrait ? 720 : 1280)) * (isPortrait ? 52 : 54));
+    const y = isPortrait ? this.height * 0.72 : this.height * 0.85;
+
+    ctx.save();
+    ctx.translate(this.width / 2, y);
+    ctx.scale(popScale, popScale);
+    ctx.font = `900 ${baseFs}px ${FONT_STACK}`;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    ctx.lineJoin = "round";
+    ctx.miterLimit = 2;
+
+    const upperWords = words.map((w) => (this.lang === "vi" || this.lang === "en") ? w.toUpperCase() : w);
+    const sep = hasSpaces ? " " : "";
+    const fullLine = upperWords.join(sep);
+    const totalW = ctx.measureText(fullLine).width;
+    let x = -totalW / 2;
+
+    const strokeW = Math.max(8, Math.round(baseFs * 0.22));
+    const activeWordIdx = Math.min(words.length - 1, Math.floor(localU * words.length));
+
+    upperWords.forEach((uw, i) => {
+      const origClean = words[i].replace(/[.,!?;:"'()]/g, "").toLowerCase();
+      const isMarked = hiWords.has(origClean);
+      const isHighlight = isMarked || ev.impact || (words.length >= 2 && i === activeWordIdx && (ev.emotion === "gian" || ev.emotion === "ngac_nhien"));
+      const fill = isHighlight
+        ? (isRewind ? "#c4b5fd" : isFrozen ? "#67e8f9" : "#ff4d2e")
+        : "#ffffff";
+
+      // Soft dark drop shadow for crisp lift over bright scenes
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.68)";
+      ctx.shadowBlur = 12;
+      ctx.shadowOffsetY = 5;
+      ctx.strokeStyle = "#09090b";
+      ctx.lineWidth = strokeW;
+      ctx.strokeText(uw, x, 0);
+      ctx.restore();
+
+      ctx.fillStyle = fill;
+      ctx.fillText(uw, x, 0);
+      x += ctx.measureText(uw + sep).width;
+    });
     ctx.restore();
   }
 
@@ -783,134 +1140,104 @@ export class Studio3DEngine {
   }
 
   _drawThoughtBubble(ctx, text, anchor) {
-    const scale = this.width / 1280;
-    const fs = Math.round(22 * Math.max(0.75, scale));
-    ctx.font = `700 ${fs}px ${FONT_STACK}`;
-    const maxW = Math.min(440 * scale, this.width * 0.54);
+    const fs = Math.round((this.width / 1280) * 21);
+    ctx.font = `italic 700 ${fs}px ${FONT_STACK}`;
+    const maxW = Math.min(this.width * 0.44, 420);
     const lines = wrapLines(ctx, text, maxW);
-    const lh = fs * 1.3;
-    const bw = Math.min(this.width - 40, Math.max(...lines.map((l) => ctx.measureText(l).width)) + 40);
-    const bh = lines.length * lh + 28;
-    const cx = anchor ? clamp(anchor.x, bw / 2 + 24, this.width - bw / 2 - 24) : this.width / 2;
-    const cy = anchor ? clamp(anchor.y - bh / 2 - 12, bh / 2 + 44, this.height * 0.52) : this.height * 0.22;
-    ctx.fillStyle = "rgba(255,255,255,0.95)";
-    roundRectPath(ctx, cx - bw / 2, cy - bh / 2, bw, bh, 22); ctx.fill();
-    ctx.strokeStyle = "#1b1442"; ctx.lineWidth = 3; ctx.stroke();
-    ctx.fillStyle = "#1b1442"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    lines.forEach((ln, idx) => ctx.fillText(ln, cx, cy + (idx - (lines.length - 1) / 2) * lh));
+    const padX = 18, padY = 12, lh = fs * 1.28;
+    const bw = Math.min(maxW + padX * 2, Math.max(...lines.map((l) => ctx.measureText(l).width)) + padX * 2);
+    const bh = lines.length * lh + padY * 2;
+    const ax = anchor ? clamp(anchor.x, bw / 2 + 18, this.width - bw / 2 - 18) : this.width * 0.34;
+    const ay = anchor ? clamp(anchor.y - bh - 18, 22, this.height * 0.45) : 72;
+    ctx.fillStyle = "rgba(248, 250, 252, 0.96)";
+    roundRectPath(ctx, ax - bw / 2, ay, bw, bh, 22); ctx.fill();
+    ctx.strokeStyle = "#334155"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.beginPath(); ctx.arc(ax - 12, ay + bh + 10, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(ax - 22, ay + bh + 22, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#0f172a"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    lines.forEach((ln, i) => ctx.fillText(ln, ax, ay + padY + i * lh));
+  }
+
+  _drawSubtitle(ctx, ev, dispText, isFrozen, isRewind, labels) {
+    const scale = Math.min(this.width / 1280, 1.25);
+    const fs = Math.round((this.height > this.width ? 34 : 30) * Math.max(0.75, scale));
+    const maxW = this.width * 0.84;
+    ctx.font = `800 ${fs}px ${FONT_STACK}`;
+    const speakerPrefix = ev.type === "dialogue" ? `${ev.speaker}: ` : ev.type === "thought" ? `${ev.speaker} (${labels.thinks}): ` : "";
+    const fullText = speakerPrefix + dispText;
+    const lines = wrapLines(ctx, fullText, maxW);
+    const lh = fs * 1.32, padX = 24, padY = 14;
+    const boxW = Math.min(this.width * 0.92, Math.max(240, Math.max(...lines.map((l) => ctx.measureText(l).width)) + padX * 2));
+    const boxH = lines.length * lh + padY * 2;
+    const bx = (this.width - boxW) / 2, by = this.height - boxH - (this.height > this.width ? 56 : 24);
+    ctx.fillStyle = isRewind ? "rgba(38, 12, 72, 0.78)" : isFrozen ? "rgba(12, 34, 54, 0.78)" : "rgba(12, 16, 26, 0.72)";
+    roundRectPath(ctx, bx, by, boxW, boxH, 16); ctx.fill();
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    lines.forEach((ln, i) => {
+      const ly = by + padY + i * lh;
+      ctx.lineWidth = 5; ctx.strokeStyle = "rgba(0,0,0,0.88)"; ctx.strokeText(ln, this.width / 2, ly);
+      ctx.fillStyle = ev.type === "thought" ? "#bae6fd" : ev.impact ? "#fde047" : "#f8fafc";
+      ctx.fillText(ln, this.width / 2, ly);
+    });
   }
 
   _drawChapterCard(ctx, title, u, labels) {
-    const fade = u < 0.18 ? u / 0.18 : u > 0.82 ? (1 - u) / 0.18 : 1;
-    ctx.fillStyle = `rgba(11, 16, 32, ${0.84 * clamp(fade)})`;
+    const a = u < 0.18 ? u / 0.18 : u > 0.85 ? (1 - u) / 0.15 : 1;
+    ctx.fillStyle = `rgba(9, 13, 24, ${0.86 * clamp(a)})`;
     ctx.fillRect(0, 0, this.width, this.height);
-    ctx.globalAlpha = clamp(fade);
-    const scale = this.width / 1280;
-    ctx.fillStyle = "#fbbf24";
-    ctx.font = `800 ${Math.round(22 * scale)}px ${FONT_STACK}`;
+    const s = this.width / 1280;
+    ctx.globalAlpha = clamp(a);
+    ctx.fillStyle = "#38bdf8"; ctx.font = `800 ${Math.round(22 * Math.max(0.8, s))}px ${FONT_STACK}`;
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(labels.nextChapter, this.width / 2, this.height / 2 - 44 * scale);
-    ctx.fillStyle = "#ffffff";
-    ctx.font = `900 ${Math.round(52 * scale)}px ${FONT_STACK}`;
-    wrapLines(ctx, title, this.width * 0.82).forEach((ln, idx) => ctx.fillText(ln, this.width / 2, this.height / 2 + 12 * scale + idx * 60 * scale));
+    ctx.fillText(labels.nextChapter, this.width / 2, this.height * 0.41);
+    ctx.fillStyle = "#f8fafc"; ctx.font = `900 ${Math.round(52 * Math.max(0.7, s))}px ${FONT_STACK}`;
+    const lines = wrapLines(ctx, title, this.width * 0.82);
+    lines.forEach((ln, i) => ctx.fillText(ln, this.width / 2, this.height * 0.51 + (i - (lines.length - 1) / 2) * 62 * Math.max(0.7, s)));
     ctx.globalAlpha = 1;
   }
 
   _drawEndingCard(ctx, parts, u) {
-    const fade = clamp(u / 0.2);
-    ctx.fillStyle = `rgba(11, 16, 32, ${0.88 * fade})`;
+    const a = clamp(u / 0.2);
+    ctx.fillStyle = `rgba(10, 14, 26, ${0.90 * a})`;
     ctx.fillRect(0, 0, this.width, this.height);
-    ctx.globalAlpha = fade;
-    const scale = this.width / 1280;
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    parts.forEach((p, idx) => {
-      const isLast = idx === parts.length - 1;
-      const fs = Math.round((isLast ? 28 : 42) * scale);
-      ctx.font = `${isLast ? 600 : 900} ${fs}px ${FONT_STACK}`;
+    const s = this.width / 1280;
+    ctx.globalAlpha = a; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    parts.forEach((pt, idx) => {
+      const isLast = idx === parts.length - 1 && parts.length > 1;
+      const fs = Math.round((isLast ? 28 : 40) * Math.max(0.68, s));
+      ctx.font = `${isLast ? "700" : "900"} ${fs}px ${FONT_STACK}`;
       ctx.fillStyle = isLast ? "#fbbf24" : "#f8fafc";
-      const yBase = this.height * 0.36 + idx * 80 * scale;
-      wrapLines(ctx, p, this.width * 0.82).forEach((ln, li) => ctx.fillText(ln, this.width / 2, yBase + li * fs * 1.25));
+      const lines = wrapLines(ctx, pt, this.width * 0.82);
+      const baseY = this.height * (0.34 + idx * 0.16);
+      lines.forEach((ln, li) => ctx.fillText(ln, this.width / 2, baseY + li * (fs * 1.25)));
     });
     ctx.globalAlpha = 1;
-  }
-
-  _drawSubtitle(ctx, ev, dispText, isFrozen, isRewind, labels) {
-    const scale = Math.max(0.72, this.width / 1280);
-    const fs = Math.round((this.width > this.height ? 29 : 36) * scale);
-    ctx.font = `800 ${fs}px ${FONT_STACK}`;
-    const maxW = this.width * 0.86;
-    const speakerPrefix = ev.type === "dialogue" ? `${ev.speaker}: ` : ev.type === "thought" ? `(${ev.speaker} ${labels.thinks}) ` : "";
-    const fullText = speakerPrefix + dispText;
-    const lines = wrapLines(ctx, fullText, maxW);
-    if (!lines.length) return;
-    const lh = fs * 1.26;
-    const boxH = lines.length * lh + 20 * scale;
-    const boxW = Math.min(this.width * 0.90, Math.max(...lines.map((l) => ctx.measureText(l).width)) + 44 * scale);
-    const bx = (this.width - boxW) / 2, by = this.height - boxH - Math.round(22 * scale);
-
-    ctx.fillStyle = isRewind ? "rgba(46,16,101,0.82)" : isFrozen ? "rgba(8,47,73,0.82)" : "rgba(10,14,26,0.76)";
-    roundRectPath(ctx, bx, by, boxW, boxH, 16 * scale); ctx.fill();
-
-    const hiWords = new Set();
-    if (this.lang === "vi") {
-      for (const sp of ev.spans || []) {
-        if (sp.hi) sp.text.toLowerCase().split(/\s+/).filter(Boolean).forEach((w) => hiWords.add(w.replace(/[.,!?…:;"]/g, "")));
-      }
-    }
-
-    ctx.textBaseline = "middle";
-    ctx.textAlign = "left";
-    lines.forEach((ln, li) => {
-      const y = by + 10 * scale + (li + 0.5) * lh;
-      const lineW = ctx.measureText(ln).width;
-      let x = this.width / 2 - lineW / 2;
-      if (this.lang === "ja" || this.lang === "zh") {
-        ctx.fillStyle = "#ffffff";
-        ctx.fillText(ln, x, y);
-        return;
-      }
-      for (const tok of ln.split(" ")) {
-        const clean = tok.toLowerCase().replace(/[.,!?…:;":()]/g, "");
-        const isHi = hiWords.has(clean) && clean.length > 0;
-        const isSpk = li === 0 && speakerPrefix && tok.endsWith(":");
-        ctx.fillStyle = isSpk ? "#38bdf8" : isHi ? "#fbbf24" : "#ffffff";
-        ctx.fillText(tok, x, y);
-        x += ctx.measureText(tok + " ").width;
-      }
-    });
-  }
-
-  grabFrameBase64(quality = 0.9) {
-    return this.stageCanvas.toDataURL("image/jpeg", quality);
   }
 
   getTimelineSummary() {
     if (!this.timeline) return null;
     return {
-      title: this.timeline.title,
-      music: this.timeline.music,
+      title: this.parsed.title,
+      music: this.parsed.music,
+      roles: this.parsed.roles,
+      chapters: this.parsed.chapters,
+      scenes: this.parsed.scenes,
+      social: this.parsed.social,
+      spokenCount: this.timeline.events.filter((e) => e.type !== "chapter").length,
       totalDuration: this.timeline.totalDuration,
-      eventCount: this.timeline.events.length,
-      spokenCount: this.timeline.spokenCount,
-      scenes: this.timeline.scenes,
-      chapters: this.timeline.chapters,
-      roles: this.timeline.roles,
-      social: this.timeline.social,
       events: this.timeline.events.map((e) => ({
-        id: e.id, type: e.type, speaker: e.speaker, text: e.text,
-        displayText: e.displayText || e.text,
-        milestones: e.milestones || null,
-        endingParts: e.endingParts || null,
-        t0: e.t0, t1: e.t1, dur: e.dur, location: e.location,
-        locationRaw: e.locationRaw, timeMode: e.timeMode, choreo: e.choreo,
-        chapter: e.chapter, inferredPose: e.inferredPose,
+        id: e.id, type: e.type, speaker: e.speaker, text: e.text, displayText: e.displayText || e.text,
+        emotion: e.emotion, t0: e.t0, t1: e.t1, dur: e.dur, timeMode: e.timeMode,
+        choreo: e.choreo, location: e.location, locationRaw: e.locationRaw,
+        milestones: e.milestones, endingParts: e.endingParts,
       })),
       sfxEvents: this.timeline.sfxEvents,
       propStats: this.propFactory.getStats(),
       recipeList: this.propFactory.getRecipeList(),
-      styleMode: this.styleMode,
-      showSubtitles: this.showSubtitles,
-      lang: this.lang,
     };
+  }
+
+  grabFrameBase64(quality = 0.90) {
+    return this.stageCanvas.toDataURL("image/jpeg", quality);
   }
 }

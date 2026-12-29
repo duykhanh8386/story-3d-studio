@@ -113,6 +113,7 @@
         <span class="row">
           <button class="sm" onclick="loadSample()">Mẫu 1</button>
           <button class="sm" onclick="loadHallwaySample()">Mẫu 2: Hành lang</button>
+          <button class="sm" onclick="loadReelSample()">Mẫu 3: Thần Khí (Reel)</button>
           <button class="sm" onclick="copyAiPrompt()">Chép prompt AI</button>
           <button class="sm" onclick="applyPreview()">⟳ Cập nhật 3D</button>
         </span>
@@ -169,8 +170,9 @@
         <div>
           <label for="styleSel">Phong cách nhân vật 3D</label>
           <select id="styleSel" onchange="onStyleChange()">
-            <option value="roblox_pbr">Roblox 3D Chuẩn (Studio)</option>
+            <option value="roblox_cinema" selected>Roblox Điện Ảnh (Pixar / Blender 3D)</option>
             <option value="roblox_toon">Roblox Hoạt Hình (Viền Đậm)</option>
+            <option value="roblox_pbr">Roblox Studio Chuẩn (Sáng nét)</option>
           </select>
         </div>
         <div>
@@ -178,6 +180,22 @@
           <select id="aspectSel" onchange="onFormatChange()">
             <option value="16:9">16:9 Ngang</option>
             <option value="9:16">9:16 Dọc</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid2" style="margin-bottom:8px;">
+        <div>
+          <label for="subStyleSel">Kiểu phụ đề (Sub)</label>
+          <select id="subStyleSel" onchange="onSubStyleChange(this.value)">
+            <option value="kinetic" selected>Viral Reels (Chữ nổi Pop-in)</option>
+            <option value="classic">Khung tối điện ảnh</option>
+          </select>
+        </div>
+        <div>
+          <label for="fpsSel">FPS</label>
+          <select id="fpsSel">
+            <option value="30" selected>30 fps (Mượt)</option>
+            <option value="24">24 fps</option>
           </select>
         </div>
       </div>
@@ -189,18 +207,13 @@
             <option value="1080p">1080p Full HD</option>
           </select>
         </div>
-        <div>
-          <label for="fpsSel">FPS</label>
-          <select id="fpsSel">
-            <option value="30" selected>30 fps (Mượt)</option>
-            <option value="24">24 fps</option>
-          </select>
+        <div style="display:flex;align-items:flex-end;padding-bottom:6px;">
+          <label style="display:flex;align-items:center;gap:8px;margin:0;color:var(--text);cursor:pointer;">
+            <input type="checkbox" id="chkSub" checked onchange="onSubToggle(this.checked)" style="width:18px;height:18px;accent-color:var(--accent);">
+            <span>Bật phụ đề (Sub)</span>
+          </label>
         </div>
       </div>
-      <label style="display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--text);cursor:pointer;">
-        <input type="checkbox" id="chkSub" checked onchange="onSubToggle(this.checked)" style="width:18px;height:18px;accent-color:var(--accent);">
-        <span>Hiển thị phụ đề lời thoại (Sub) trên video</span>
-      </label>
       <div style="margin-top:12px;">
         <button class="primary" id="btnRender" onclick="startRender()">🎬 Render Video MP4 Hoàn Chỉnh</button>
       </div>
@@ -278,6 +291,7 @@ let pollTimer = null;
 let curLang = "vi";
 let curTranslation = null;
 let showSubtitles = true;
+let subtitleStyle = "kinetic";
 
 const $ = (id) => document.getElementById(id);
 const fmtTime = (s) => {
@@ -348,6 +362,11 @@ $("scrubber").addEventListener("input", (e) => {
 
 window.onStyleChange = () => {
   engine.setStyleMode($("styleSel").value);
+};
+
+window.onSubStyleChange = (val) => {
+  subtitleStyle = val === "classic" ? "classic" : "kinetic";
+  engine.setSubtitleStyle(subtitleStyle);
 };
 
 window.onSubToggle = (on) => {
@@ -440,6 +459,30 @@ KỂ: Chiếc điện thoại mới tinh rơi ra trước mặt cả lớp.
 [Minh: cười]
 Minh (cười, chốt): Nhìn kỹ đi, đang *livestream* gửi thẳng thầy hiệu trưởng đấy!
 KẾT: Thông minh luôn thắng | kẻ chỉ biết dùng sức. | Nếu là bạn, bạn sẽ xử lý tình huống này thế nào?`;
+  await applyPreview();
+};
+
+window.loadReelSample = async () => {
+  $("scriptInput").value = `TÊN: Mười Ba Thần Khí Cắm Vào Hành Tinh
+NHẠC: kịch tính
+GIỌNG KỂ: Quốc Tuấn
+VAI: Ông Lão = ông lao
+VAI: Tí = thieu nien
+VAI: Kael = hiep si
+
+PHẦN: Thần Khí Thức Tỉnh
+CẢNH: hành tinh, tối
+KỂ: Mười ba thần khí cắm xuống *khắp phương* của hành tinh cổ xưa!
+
+CẢNH: thành phố cổ, sáng | Ông Lão, Tí
+[Ông Lão: ngồi]
+Ông Lão (ngạc nhiên): Đây là lời tiên tri từ ngàn năm trước về *thần khí*!
+[Tí: chỉ tay]
+Tí (ngạc nhiên): Ông ơi! Bầu trời đang rung chuyển kìa!
+
+CẢNH: thành phố cổ, sáng | Kael
+[Kael: phóng tới]
+Kael (ngạc nhiên, chốt): Thời khắc *thức tỉnh* đã đến rồi!`;
   await applyPreview();
 };
 
@@ -664,6 +707,7 @@ window.startRender = async () => {
         resolution: $("resSel").value,
         fps: Number($("fpsSel").value),
         style_mode: $("styleSel").value,
+        subtitle_style: subtitleStyle,
         show_subtitles: showSubtitles,
         target_lang: curLang,
         translation: curTranslation,

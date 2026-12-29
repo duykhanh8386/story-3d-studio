@@ -1,5 +1,9 @@
-// Bright, Crisp Roblox Studio 3D Environments (11 Locations + Sunlight Shafts + Crowd Extras)
+// Cinema Roblox Studio 3D Environments v2.0 (13 Locations):
+// Beveled RoundedBoxGeometry furniture, procedural PBR bump maps, potted terracotta plants,
+// warm emissive fixtures (UnrealBloomPass), sky backdrops,
+// + NEW Ancient Golden City (thanh_pho_co) & Cosmic Sword Planet (hanh_tinh)!
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { createCharacter3D, poseCharacter } from "./characters3d.js";
 
 const SCENE_LABELS = {
@@ -35,6 +39,9 @@ const SCENE_LABELS = {
   },
 };
 
+const FONT_STACK = `"Segoe UI", system-ui, "Malgun Gothic", "Yu Gothic", "Meiryo", "Microsoft YaHei", sans-serif`;
+const RBOX = (w, h, d, r = 0.04) => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w * 0.42, h * 0.42, d * 0.42));
+
 function makeLabelTexture(text, bg, fg, w = 512, h = 192, fontSize = 48, border = true) {
   const c = document.createElement("canvas");
   c.width = w;
@@ -48,7 +55,7 @@ function makeLabelTexture(text, bg, fg, w = 512, h = 192, fontSize = 48, border 
     ctx.strokeRect(8, 8, w - 16, h - 16);
   }
   ctx.fillStyle = fg;
-  ctx.font = `bold ${fontSize}px "Segoe UI", system-ui, "Malgun Gothic", "Yu Gothic", "Meiryo", "Microsoft YaHei", sans-serif`;
+  ctx.font = `bold ${fontSize}px ${FONT_STACK}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   const lines = text.split("\n");
@@ -58,70 +65,133 @@ function makeLabelTexture(text, bg, fg, w = 512, h = 192, fontSize = 48, border 
   });
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
   return tex;
 }
 
-function makeTileTexture(c1 = "#f1ece2", c2 = "#e6dfd2", grid = 8, w = 512) {
+function makeTileTexture(c1 = "#f1ece2", c2 = "#e6dfd2", grid = 8, w = 512, repeat = 3) {
   const c = document.createElement("canvas");
-  c.width = w;
-  c.height = w;
+  c.width = w; c.height = w;
   const ctx = c.getContext("2d");
+  const b = document.createElement("canvas");
+  b.width = w; b.height = w;
+  const bctx = b.getContext("2d");
+  bctx.fillStyle = "#c8c8c8";
+  bctx.fillRect(0, 0, w, w);
+
   const step = w / grid;
   for (let y = 0; y < grid; y++) {
     for (let x = 0; x < grid; x++) {
       ctx.fillStyle = (x + y) % 2 === 0 ? c1 : c2;
       ctx.fillRect(x * step, y * step, step, step);
-      ctx.strokeStyle = "rgba(15,23,42,0.08)";
-      ctx.lineWidth = 2;
+      // Subtle organic speckle
+      ctx.fillStyle = ((x * 7 + y * 13) % 3 === 0) ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.03)";
+      ctx.fillRect(x * step + 4, y * step + 4, step - 8, step - 8);
+      ctx.strokeStyle = "rgba(15,23,42,0.10)";
+      ctx.lineWidth = 3;
       ctx.strokeRect(x * step, y * step, step, step);
+
+      bctx.strokeStyle = "#303030";
+      bctx.lineWidth = 5;
+      bctx.strokeRect(x * step, y * step, step, step);
     }
+  }
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(repeat, repeat);
+  map.anisotropy = 4;
+  const bumpMap = new THREE.CanvasTexture(b);
+  bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.repeat.set(repeat, repeat);
+  return { map, bumpMap };
+}
+
+function makeWoodTexture(base = "#c79a68", grain = "#b0824f", repeat = 3) {
+  const c = document.createElement("canvas");
+  c.width = 512; c.height = 512;
+  const ctx = c.getContext("2d");
+  const b = document.createElement("canvas");
+  b.width = 512; b.height = 512;
+  const bctx = b.getContext("2d");
+
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, 512, 512);
+  bctx.fillStyle = "#b8b8b8";
+  bctx.fillRect(0, 0, 512, 512);
+
+  for (let p = 0; p < 8; p++) {
+    const py = p * 64;
+    ctx.fillStyle = p % 2 === 0 ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.05)";
+    ctx.fillRect(0, py, 512, 64);
+    ctx.strokeStyle = "rgba(60,34,14,0.22)";
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(512, py); ctx.stroke();
+    bctx.strokeStyle = "#3c3c3c";
+    bctx.lineWidth = 4;
+    bctx.beginPath(); bctx.moveTo(0, py); bctx.lineTo(512, py); bctx.stroke();
+    // Subtle wood streaks
+    for (let s = 0; s < 14; s++) {
+      ctx.fillStyle = grain;
+      ctx.globalAlpha = 0.14;
+      ctx.fillRect(((s * 97 + p * 31) % 480), py + ((s * 17) % 58), 64 + (s % 4) * 28, 3);
+    }
+    ctx.globalAlpha = 1;
+  }
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(repeat, repeat);
+  map.anisotropy = 4;
+  const bumpMap = new THREE.CanvasTexture(b);
+  bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.repeat.set(repeat, repeat);
+  return { map, bumpMap };
+}
+
+function makeSkyTexture(top = "#4f9cf9", mid = "#93ccff", bot = "#f7ead4") {
+  const c = document.createElement("canvas");
+  c.width = 512; c.height = 512;
+  const ctx = c.getContext("2d");
+  const g = ctx.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0.0, top);
+  g.addColorStop(0.55, mid);
+  g.addColorStop(1.0, bot);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 512, 512);
+  // Soft sunlit puffy clouds
+  ctx.fillStyle = "rgba(255,255,255,0.68)";
+  for (const [cx, cy, rx, ry] of [[95, 165, 78, 28], [130, 152, 48, 32], [355, 130, 88, 30], [395, 118, 52, 34], [240, 240, 105, 24]]) {
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(3, 3);
   return tex;
 }
 
 function makePosterTexture(kind = "space") {
   const c = document.createElement("canvas");
-  c.width = 256;
-  c.height = 320;
+  c.width = 256; c.height = 320;
   const ctx = c.getContext("2d");
   if (kind === "space") {
     ctx.fillStyle = "#1e1b4b";
     ctx.fillRect(0, 0, 256, 320);
     ctx.fillStyle = "#f59e0b";
-    ctx.beginPath();
-    ctx.arc(128, 130, 52, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "#fde68a";
-    ctx.lineWidth = 10;
-    ctx.beginPath();
-    ctx.ellipse(128, 130, 88, 22, -0.35, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.beginPath(); ctx.arc(128, 130, 52, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#fde68a"; ctx.lineWidth = 10;
+    ctx.beginPath(); ctx.ellipse(128, 130, 88, 22, -0.35, 0, Math.PI * 2); ctx.stroke();
     ctx.fillStyle = "#e11d48";
-    ctx.beginPath();
-    ctx.arc(68, 230, 24, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.arc(68, 230, 24, 0, Math.PI * 2); ctx.fill();
   } else {
     ctx.fillStyle = "#dcfce7";
     ctx.fillRect(0, 0, 256, 320);
     for (const [x, y, s] of [[78, 240, 1], [148, 215, 1.2], [190, 250, 0.85]]) {
       ctx.fillStyle = "#166534";
-      ctx.beginPath();
-      ctx.moveTo(x, y - 95 * s);
-      ctx.lineTo(x - 42 * s, y);
-      ctx.lineTo(x + 42 * s, y);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = "#78350f";
-      ctx.fillRect(x - 8, y, 16, 26);
+      ctx.beginPath(); ctx.moveTo(x, y - 95 * s); ctx.lineTo(x - 42 * s, y); ctx.lineTo(x + 42 * s, y); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#78350f"; ctx.fillRect(x - 8, y, 16, 26);
     }
   }
-  ctx.strokeStyle = "#1b1442";
-  ctx.lineWidth = 10;
-  ctx.strokeRect(5, 5, 246, 310);
+  ctx.strokeStyle = "#1b1442"; ctx.lineWidth = 10; ctx.strokeRect(5, 5, 246, 310);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -129,31 +199,17 @@ function makePosterTexture(kind = "space") {
 
 function makeLockerFrontTexture(color = "#dc2626") {
   const c = document.createElement("canvas");
-  c.width = 160;
-  c.height = 420;
+  c.width = 160; c.height = 420;
   const ctx = c.getContext("2d");
-  ctx.fillStyle = color;
-  ctx.fillRect(0, 0, 160, 420);
-  ctx.strokeStyle = "#7f1d1d";
-  ctx.lineWidth = 10;
-  ctx.strokeRect(5, 5, 150, 410);
-  // Nameplate
-  ctx.fillStyle = "#f1f5f9";
-  ctx.fillRect(46, 38, 68, 22);
-  ctx.strokeStyle = "#94a3b8";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(46, 38, 68, 22);
-  // Vents
+  ctx.fillStyle = color; ctx.fillRect(0, 0, 160, 420);
+  ctx.strokeStyle = "#7f1d1d"; ctx.lineWidth = 10; ctx.strokeRect(5, 5, 150, 410);
+  ctx.fillStyle = "#f1f5f9"; ctx.fillRect(46, 38, 68, 22);
+  ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 3; ctx.strokeRect(46, 38, 68, 22);
   ctx.fillStyle = "#450a0a";
   for (let i = 0; i < 4; i++) ctx.fillRect(36, 92 + i * 18, 88, 8);
   for (let i = 0; i < 4; i++) ctx.fillRect(36, 312 + i * 18, 88, 8);
-  // Metal handle
-  ctx.fillStyle = "#e2e8f0";
-  ctx.fillRect(116, 190, 18, 56);
-  ctx.fillStyle = "#eab308";
-  ctx.beginPath();
-  ctx.arc(125, 258, 7, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.fillStyle = "#e2e8f0"; ctx.fillRect(116, 190, 18, 56);
+  ctx.fillStyle = "#eab308"; ctx.beginPath(); ctx.arc(125, 258, 7, 0, Math.PI * 2); ctx.fill();
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -163,18 +219,16 @@ function makeClock(x, y, z) {
   const g = new THREE.Group();
   g.position.set(x, y, z);
   const rim = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.42, 0.42, 0.08, 24),
-    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 })
+    new THREE.CylinderGeometry(0.42, 0.42, 0.09, 28),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.3 })
   );
   rim.rotation.x = Math.PI / 2;
-  const face = new THREE.Mesh(new THREE.CircleGeometry(0.36, 24), new THREE.MeshBasicMaterial({ color: 0xfefce8 }));
-  face.position.z = 0.045;
+  const face = new THREE.Mesh(new THREE.CircleGeometry(0.36, 28), new THREE.MeshBasicMaterial({ color: 0xfefce8 }));
+  face.position.z = 0.05;
   const hourHand = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.19, 0.02), new THREE.MeshBasicMaterial({ color: 0x111827 }));
-  hourHand.geometry.translate(0, 0.08, 0);
-  hourHand.position.z = 0.06;
+  hourHand.geometry.translate(0, 0.08, 0); hourHand.position.z = 0.065;
   const minHand = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.27, 0.02), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
-  minHand.geometry.translate(0, 0.12, 0);
-  minHand.position.z = 0.07;
+  minHand.geometry.translate(0, 0.12, 0); minHand.position.z = 0.075;
   g.add(rim, face, hourHand, minHand);
   return { group: g, hourHand, minHand };
 }
@@ -190,18 +244,83 @@ function makeBox(w, h, d, color, x, y, z, rough = 0.65) {
   return m;
 }
 
+function makeRoundedBox(w, h, d, color, x, y, z, rough = 0.55, r = 0.04, extraMat = {}) {
+  const m = new THREE.Mesh(
+    RBOX(w, h, d, r),
+    new THREE.MeshStandardMaterial({ color, roughness: rough, ...extraMat })
+  );
+  m.position.set(x, y, z);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  return m;
+}
+
+function makePottedPlant(x, y, z, scale = 1.0) {
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  g.scale.setScalar(scale);
+  const potMat = new THREE.MeshStandardMaterial({ color: 0xc25e36, roughness: 0.72 });
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.20, 0.42, 18), potMat);
+  pot.position.y = 0.21; pot.castShadow = true; pot.receiveShadow = true;
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.30, 0.08, 18), potMat);
+  rim.position.y = 0.41; rim.castShadow = true;
+  const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.04, 16), new THREE.MeshStandardMaterial({ color: 0x3b281c, roughness: 0.95 }));
+  soil.position.y = 0.43;
+  const leafMat1 = new THREE.MeshStandardMaterial({ color: 0x2f8545, roughness: 0.65 });
+  const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x46a758, roughness: 0.60 });
+  for (let i = 0; i < 6; i++) {
+    const ang = (i / 6) * Math.PI * 2;
+    const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), i % 2 === 0 ? leafMat1 : leafMat2);
+    leaf.scale.set(0.65, 1.55, 0.35);
+    leaf.position.set(Math.cos(ang) * 0.14, 0.68 + (i % 2) * 0.08, Math.sin(ang) * 0.14);
+    leaf.rotation.set(Math.sin(ang) * 0.45, -ang, -Math.cos(ang) * 0.45);
+    leaf.castShadow = true;
+    g.add(leaf);
+  }
+  g.add(pot, rim, soil);
+  return g;
+}
+
+let SHARED_SHAFT_TEX = null;
+function getSunShaftTexture() {
+  if (SHARED_SHAFT_TEX) return SHARED_SHAFT_TEX;
+  const c = document.createElement("canvas");
+  c.width = 256; c.height = 512;
+  const ctx = c.getContext("2d");
+  // Soft feathered gradient on ALL 4 edges -> ZERO harsh rectangular clip line!
+  const hx = ctx.createLinearGradient(0, 0, 256, 0);
+  hx.addColorStop(0.0, "rgba(255,244,196,0)");
+  hx.addColorStop(0.35, "rgba(255,244,196,0.28)");
+  hx.addColorStop(0.5, "rgba(255,248,214,0.34)");
+  hx.addColorStop(0.65, "rgba(255,244,196,0.28)");
+  hx.addColorStop(1.0, "rgba(255,244,196,0)");
+  ctx.fillStyle = hx;
+  ctx.fillRect(0, 0, 256, 512);
+  ctx.globalCompositeOperation = "destination-in";
+  const vy = ctx.createLinearGradient(0, 0, 0, 512);
+  vy.addColorStop(0.0, "rgba(255,255,255,0)");
+  vy.addColorStop(0.22, "rgba(255,255,255,1)");
+  vy.addColorStop(0.75, "rgba(255,255,255,0.7)");
+  vy.addColorStop(1.0, "rgba(255,255,255,0)");
+  ctx.fillStyle = vy;
+  ctx.fillRect(0, 0, 256, 512);
+  SHARED_SHAFT_TEX = new THREE.CanvasTexture(c);
+  return SHARED_SHAFT_TEX;
+}
+
 function addSunShafts(root, positions) {
   const mat = new THREE.MeshBasicMaterial({
-    color: 0xfff7cc,
+    map: getSunShaftTexture(),
     transparent: true,
-    opacity: 0.16,
+    opacity: 0.42,
+    blending: THREE.AdditiveBlending,
     side: THREE.DoubleSide,
     depthWrite: false,
   });
   for (const [x, y, z, rz] of positions) {
-    const plane = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 5.2), mat);
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 5.6), mat);
     plane.position.set(x, y, z);
-    plane.rotation.set(0.35, 0.3, rz);
+    plane.rotation.set(0.25, 0.25, rz);
     root.add(plane);
   }
 }
@@ -216,24 +335,23 @@ function addExtraStudent(root, name, roleType, x, z, rotY, pose = "idle", emotio
 }
 
 function buildHanhLang(root) {
-  const tileTex = makeTileTexture("#efe8da", "#e0d5c1", 10, 512);
+  const tile = makeTileTexture("#efe8da", "#e0d5c1", 10, 512, 3);
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(18, 18),
-    new THREE.MeshStandardMaterial({ map: tileTex, roughness: 0.25, metalness: 0.08 })
+    new THREE.MeshStandardMaterial({ map: tile.map, bumpMap: tile.bumpMap, bumpScale: 0.015, roughness: 0.24, metalness: 0.08 })
   );
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   root.add(floor);
 
-  // Cream hallway walls
-  root.add(makeBox(18, 5.4, 0.25, 0xf3ead8, 0, 2.7, -3.5, 0.85));
-  root.add(makeBox(0.25, 5.4, 18, 0xf5efe0, -5.6, 2.7, 0, 0.85));
-  root.add(makeBox(0.25, 5.4, 18, 0xf5efe0, 5.6, 2.7, 0, 0.85));
+  root.add(makeBox(18, 5.4, 0.25, 0xf3ead8, 0, 2.7, -3.5, 0.82));
+  root.add(makeBox(18, 0.18, 0.30, 0xd6cab5, 0, 0.09, -3.42, 0.65)); // baseboard
+  root.add(makeBox(0.25, 5.4, 18, 0xf5efe0, -5.6, 2.7, 0, 0.82));
+  root.add(makeBox(0.25, 5.4, 18, 0xf5efe0, 5.6, 2.7, 0, 0.82));
 
-  // Long glossy RED school lockers along back wall (iconic school hallway look!)
   const lockTex = makeLockerFrontTexture("#dc2626");
-  const lockMat = new THREE.MeshStandardMaterial({ map: lockTex, roughness: 0.32, metalness: 0.15 });
-  const sideMat = new THREE.MeshStandardMaterial({ color: "#b91c1c", roughness: 0.38 });
+  const lockMat = new THREE.MeshStandardMaterial({ map: lockTex, roughness: 0.28, metalness: 0.18 });
+  const sideMat = new THREE.MeshStandardMaterial({ color: "#b91c1c", roughness: 0.34, metalness: 0.12 });
   for (let i = -5; i <= 5; i++) {
     const lx = i * 0.92;
     const locker = new THREE.Mesh(
@@ -245,33 +363,34 @@ function buildHanhLang(root) {
     locker.receiveShadow = true;
     root.add(locker);
   }
-  // Cardboard box on top of lockers + framed posters above
-  root.add(makeBox(0.85, 0.55, 0.55, 0xd4a373, -0.5, 2.83, -3.05, 0.8));
+  root.add(makeRoundedBox(0.88, 0.55, 0.56, 0xd4a373, -0.5, 2.83, -3.05, 0.78, 0.03));
+  root.add(makePottedPlant(-4.7, 0, -2.5, 1.05));
+  root.add(makePottedPlant(4.7, 0, -2.5, 1.05));
+
   const p1 = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.45), new THREE.MeshBasicMaterial({ map: makePosterTexture("space") }));
   p1.position.set(-2.9, 3.65, -3.36);
   const p2 = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.45), new THREE.MeshBasicMaterial({ map: makePosterTexture("trees") }));
   p2.position.set(2.9, 3.65, -3.36);
   root.add(p1, p2);
 
-  // Sunny windows on left wall + green EXIT sign near back left
   for (const wz of [-1.2, 1.8]) {
-    const w = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.1), new THREE.MeshBasicMaterial({ color: 0xe0f2fe }));
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.1), new THREE.MeshBasicMaterial({ map: makeSkyTexture("#5ca9ff", "#b8dcff", "#fff5db") }));
     w.rotation.y = Math.PI / 2;
     w.position.set(-5.45, 2.55, wz);
     root.add(w);
   }
-  const exitTex = makeLabelTexture("EXIT →", "#16a34a", "#ffffff", 256, 96, 40, false);
-  const exitSign = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.36), new THREE.MeshBasicMaterial({ map: exitTex }));
+  const exitSign = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.95, 0.38),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, map: makeLabelTexture("EXIT →", "#16a34a", "#ffffff", 256, 96, 40, false) })
+  );
   exitSign.position.set(-4.3, 4.15, -3.35);
   root.add(exitSign);
 
-  // Golden sunlight shafts slanting across red lockers
   addSunShafts(root, [[-1.8, 2.2, -1.6, -0.35], [1.4, 2.2, -1.2, -0.35]]);
 
-  // Background bystander students watching from left side
   const extras = [
-    addExtraStudent(root, "bg1", "ban nu", -3.9, -0.4, 1.2, "idle", "ngac_nhien"),
-    addExtraStudent(root, "bg2", "ban nam", -4.4, 1.1, 1.35, "idle", "lo"),
+    addExtraStudent(root, "bg1", "ban nu", -3.85, -0.5, 1.15, "idle", "ngac_nhien"),
+    addExtraStudent(root, "bg2", "ban nam", -4.45, 1.05, 1.32, "idle", "lo"),
     addExtraStudent(root, "bg3", "an", 3.9, -0.6, -1.25, "hands_on_hips", "cuoi"),
   ];
   const clock = makeClock(0, 4.15, -3.35);
@@ -280,52 +399,60 @@ function buildHanhLang(root) {
 }
 
 function buildLopHoc(root, labels) {
+  const wood = makeWoodTexture("#d9b382", "#b98e58", 3);
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(18, 14),
-    new THREE.MeshStandardMaterial({ map: makeTileTexture("#d9b382", "#cea673", 8, 512), roughness: 0.6 })
+    new THREE.MeshStandardMaterial({ map: wood.map, bumpMap: wood.bumpMap, bumpScale: 0.014, roughness: 0.46 })
   );
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   root.add(floor);
 
   root.add(makeBox(18, 5.2, 0.25, 0xf8f3e8, 0, 2.6, -4.6, 0.85));
+  root.add(makeBox(18, 0.22, 0.30, 0x9c7b56, 0, 0.11, -4.48, 0.65)); // warm wood baseboard
   root.add(makeBox(0.25, 5.2, 14, 0xf2ebdc, -8.9, 2.6, 0, 0.85));
   root.add(makeBox(0.25, 5.2, 14, 0xf2ebdc, 8.9, 2.6, 0, 0.85));
 
-  // Green chalkboard pushed clearly forward (zero z-fighting)
-  const boardTex = makeLabelTexture(labels.board, "#1f4d3a", "#f8fafc", 768, 256, 42);
-  const board = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.9), new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.8 }));
-  board.position.set(0, 2.45, -4.38);
+  // Green chalkboard with rounded walnut frame (raised cleanly above characters!)
+  const boardTex = makeLabelTexture(labels.board, "#1b4332", "#f8fafc", 768, 256, 42);
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.9), new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.85 }));
+  board.position.set(0, 2.95, -4.38);
   root.add(board);
-  root.add(makeBox(5.9, 2.15, 0.10, 0x6b4423, 0, 2.45, -4.46, 0.65));
+  root.add(makeRoundedBox(5.95, 2.18, 0.12, 0x6b4423, 0, 2.95, -4.46, 0.58, 0.04));
 
-  // Posters
-  const p1 = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.35), new THREE.MeshBasicMaterial({ map: makePosterTexture("space") }));
-  p1.position.set(-4.3, 2.8, -4.44);
+  // Warm overhead ceiling panel (subtle glow, no blowout)
+  const ceilMat = new THREE.MeshStandardMaterial({ color: 0xfff9eb, emissive: 0xfff2c6, emissiveIntensity: 0.65, roughness: 0.3 });
+  for (const lx of [-2.8, 2.8]) {
+    const pan = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 0.55), ceilMat);
+    pan.position.set(lx, 4.75, -1.2);
+    root.add(pan);
+  }
+
+  const p1 = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.40), new THREE.MeshBasicMaterial({ map: makePosterTexture("space") }));
+  p1.position.set(-4.35, 2.82, -4.44);
   root.add(p1);
+  root.add(makePottedPlant(4.65, 0, -3.75, 1.15));
 
+  // Sunny windows with blue sky gradient outside
   for (const wz of [-2.2, 0.8]) {
-    const win = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.0), new THREE.MeshBasicMaterial({ color: 0xbae6fd }));
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.0), new THREE.MeshBasicMaterial({ map: makeSkyTexture("#57a6ff", "#b8e0ff", "#fff7e0") }));
     win.rotation.y = Math.PI / 2;
     win.position.set(-8.74, 2.45, wz);
     root.add(win);
   }
   addSunShafts(root, [[-3.5, 2.1, -1.5, -0.35], [-1.0, 2.1, -0.4, -0.35]]);
 
-  // Student desks & chairs
+  // Beveled student desks & chairs
   const deskPositions = [[-2.6, -1.6], [0, -1.6], [2.6, -1.6], [-2.6, 0.6], [0, 0.6], [2.6, 0.6]];
   for (const [dx, dz] of deskPositions) {
-    root.add(makeBox(1.55, 0.08, 0.78, 0xd4a373, dx, 0.76, dz, 0.55));
-    root.add(makeBox(0.08, 0.76, 0.08, 0x475569, dx - 0.66, 0.38, dz - 0.30, 0.45));
-    root.add(makeBox(0.08, 0.76, 0.08, 0x475569, dx + 0.66, 0.38, dz - 0.30, 0.45));
-    root.add(makeBox(0.08, 0.76, 0.08, 0x475569, dx - 0.66, 0.38, dz + 0.30, 0.45));
-    root.add(makeBox(0.08, 0.76, 0.08, 0x475569, dx + 0.66, 0.38, dz + 0.30, 0.45));
-    // Notebook on desk
-    root.add(makeBox(0.38, 0.025, 0.28, 0xfefce8, dx - 0.25, 0.815, dz, 0.7));
-    root.add(makeBox(0.62, 0.06, 0.52, 0x9c6644, dx, 0.44, dz + 0.74, 0.6));
+    root.add(makeRoundedBox(1.56, 0.09, 0.80, 0xd8a878, dx, 0.76, dz, 0.45, 0.025));
+    for (const [lx, lz] of [[-0.66, -0.30], [0.66, -0.30], [-0.66, 0.30], [0.66, 0.30]]) {
+      root.add(makeRoundedBox(0.08, 0.76, 0.08, 0x475569, dx + lx, 0.38, dz + lz, 0.4, 0.015));
+    }
+    root.add(makeRoundedBox(0.40, 0.03, 0.30, 0xfefce8, dx - 0.25, 0.82, dz, 0.7, 0.01));
+    root.add(makeRoundedBox(0.64, 0.07, 0.54, 0x9c6644, dx, 0.44, dz + 0.74, 0.52, 0.025));
   }
 
-  // Seated background classmates
   const extras = [
     addExtraStudent(root, "cl1", "ban nam", -2.6, -0.92, Math.PI, "sit", "binh_thuong"),
     addExtraStudent(root, "cl2", "ban nu", 2.6, -0.92, Math.PI, "sit", "cuoi"),
@@ -336,63 +463,62 @@ function buildLopHoc(root, labels) {
 }
 
 function buildPhongNgu(root) {
-  // Bright cozy lavender-blue evening room (NOT pitch black!)
+  const wood = makeWoodTexture("#9e7552", "#845f3f", 3);
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(14, 12),
-    new THREE.MeshStandardMaterial({ map: makeTileTexture("#9b7352", "#8e6848", 6, 512), roughness: 0.7 })
+    new THREE.MeshStandardMaterial({ map: wood.map, bumpMap: wood.bumpMap, bumpScale: 0.016, roughness: 0.55 })
   );
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   root.add(floor);
-  root.add(makeBox(14, 5.0, 0.25, 0x465882, 0, 2.5, -3.8, 0.88));
-  root.add(makeBox(0.25, 5.0, 12, 0x3f5077, -6.5, 2.5, 0, 0.88));
-  root.add(makeBox(0.25, 5.0, 12, 0x3f5077, 6.5, 2.5, 0, 0.88));
+  root.add(makeBox(14, 5.0, 0.25, 0x465882, 0, 2.5, -3.8, 0.85));
+  root.add(makeBox(0.25, 5.0, 12, 0x3f5077, -6.5, 2.5, 0, 0.85));
+  root.add(makeBox(0.25, 5.0, 12, 0x3f5077, 6.5, 2.5, 0, 0.85));
 
-  // Cozy moonlight window + glowing curtain trim
-  const win = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 1.9), new THREE.MeshBasicMaterial({ color: 0x1e3a8a }));
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 1.9), new THREE.MeshBasicMaterial({ map: makeSkyTexture("#0f172a", "#1e3a8a", "#3b82f6") }));
   win.position.set(0, 2.6, -3.65);
   root.add(win);
-  root.add(makeBox(2.7, 0.10, 0.14, 0xe2e8f0, 0, 1.62, -3.62, 0.5));
-  const moon = new THREE.Mesh(new THREE.CircleGeometry(0.36, 22), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+  root.add(makeRoundedBox(2.75, 0.12, 0.18, 0xe2e8f0, 0, 1.62, -3.60, 0.45, 0.03));
+  const moon = new THREE.Mesh(new THREE.CircleGeometry(0.36, 24), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
   moon.position.set(0.55, 2.95, -3.62);
   root.add(moon);
 
-  // Wall poster
   const p1 = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.45), new THREE.MeshBasicMaterial({ map: makePosterTexture("space") }));
   p1.position.set(-2.9, 2.75, -3.64);
   root.add(p1);
 
-  // Bed
-  root.add(makeBox(2.25, 0.48, 3.1, 0x64748b, -3.05, 0.24, -1.75, 0.75));
-  root.add(makeBox(2.10, 0.24, 2.3, 0x3b82f6, -3.05, 0.57, -1.35, 0.78));
-  root.add(makeBox(1.55, 0.18, 0.58, 0xf8fafc, -3.05, 0.64, -2.85, 0.8));
+  // Cozy beveled bed
+  root.add(makeRoundedBox(2.3, 0.48, 3.15, 0x64748b, -3.05, 0.24, -1.75, 0.72, 0.06));
+  root.add(makeRoundedBox(2.14, 0.26, 2.34, 0x3b82f6, -3.05, 0.58, -1.35, 0.75, 0.07));
+  root.add(makeRoundedBox(1.58, 0.20, 0.62, 0xf8fafc, -3.05, 0.65, -2.85, 0.8, 0.08));
 
-  // Desk + warm glowing lamp
-  root.add(makeBox(2.2, 0.08, 0.95, 0xc28f61, 2.45, 0.78, -2.55, 0.6));
-  root.add(makeBox(0.10, 0.78, 0.82, 0x785032, 1.45, 0.39, -2.55, 0.65));
-  root.add(makeBox(0.10, 0.78, 0.82, 0x785032, 3.45, 0.39, -2.55, 0.65));
-  const lampShade = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.34, 16), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+  // Desk + warm blooming lamp
+  root.add(makeRoundedBox(2.25, 0.10, 0.98, 0xc28f61, 2.45, 0.78, -2.55, 0.55, 0.03));
+  root.add(makeRoundedBox(0.12, 0.78, 0.84, 0x785032, 1.45, 0.39, -2.55, 0.6, 0.02));
+  root.add(makeRoundedBox(0.12, 0.78, 0.84, 0x785032, 3.45, 0.39, -2.55, 0.6, 0.02));
+  const lampShade = new THREE.Mesh(
+    new THREE.ConeGeometry(0.28, 0.36, 20),
+    new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfde047, emissiveIntensity: 1.5, roughness: 0.3 })
+  );
   lampShade.position.set(3.0, 1.32, -2.6);
   root.add(lampShade);
-  const lampLight = new THREE.PointLight(0xfef08a, 4.5, 9);
+  const lampLight = new THREE.PointLight(0xfef08a, 5.2, 10);
   lampLight.position.set(2.5, 1.8, -1.8);
   root.add(lampLight);
 
-  // Wooden stool + bright BLUE water basin for dunk_face training!
-  root.add(makeBox(1.15, 0.52, 0.88, 0xb07c4f, 0.2, 0.26, 0.98, 0.65));
+  // Stool + blue water basin
+  root.add(makeRoundedBox(1.18, 0.52, 0.90, 0xb07c4f, 0.2, 0.26, 0.98, 0.6, 0.04));
   const basin = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.46, 0.36, 0.28, 22),
-    new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.3 })
+    new THREE.CylinderGeometry(0.46, 0.36, 0.28, 24),
+    new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.24 })
   );
-  basin.position.set(0.2, 0.66, 0.98);
-  basin.castShadow = true;
+  basin.position.set(0.2, 0.66, 0.98); basin.castShadow = true;
   root.add(basin);
   const waterDisc = new THREE.Mesh(
-    new THREE.CircleGeometry(0.41, 22),
-    new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.9 })
+    new THREE.CircleGeometry(0.41, 24),
+    new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x38bdf8, emissiveIntensity: 0.3, roughness: 0.08, transparent: true, opacity: 0.88 })
   );
-  waterDisc.rotation.x = -Math.PI / 2;
-  waterDisc.position.set(0.2, 0.79, 0.98);
+  waterDisc.rotation.x = -Math.PI / 2; waterDisc.position.set(0.2, 0.79, 0.98);
   root.add(waterDisc);
 
   const clock = makeClock(3.6, 3.1, -3.63);
@@ -401,24 +527,25 @@ function buildPhongNgu(root) {
 }
 
 function buildCangTin(root, labels) {
+  const tile = makeTileTexture("#f8fafc", "#e2e8f0", 10, 512, 3);
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(18, 14),
-    new THREE.MeshStandardMaterial({ map: makeTileTexture("#f8fafc", "#e2e8f0", 10, 512), roughness: 0.35 })
+    new THREE.MeshStandardMaterial({ map: tile.map, bumpMap: tile.bumpMap, bumpScale: 0.012, roughness: 0.3 })
   );
-  floor.rotation.x = -Math.PI / 2;
-  floor.receiveShadow = true;
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
   root.add(floor);
   root.add(makeBox(18, 5, 0.25, 0xfef3c7, 0, 2.5, -4.8, 0.85));
-  root.add(makeBox(9.8, 1.15, 1.4, 0xf97316, 0, 0.58, -3.8, 0.45));
-  const signTex = makeLabelTexture(labels.canteen, "#b91c1c", "#fef08a", 640, 128, 44);
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 0.95), new THREE.MeshBasicMaterial({ map: signTex }));
+  root.add(makeRoundedBox(9.8, 1.15, 1.4, 0xf97316, 0, 0.58, -3.8, 0.42, 0.05));
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 0.95), new THREE.MeshBasicMaterial({ map: makeLabelTexture(labels.canteen, "#b91c1c", "#fef08a", 640, 128, 44) }));
   sign.position.set(0, 3.35, -4.64);
   root.add(sign);
   for (const [tx, tz] of [[-3.3, 0.4], [3.3, 0.4], [0, 2.4]]) {
-    root.add(makeBox(2.2, 0.08, 1.0, 0xe7e5e4, tx, 0.78, tz, 0.45));
-    root.add(makeBox(2.0, 0.06, 0.4, 0x64748b, tx, 0.44, tz + 0.78, 0.55));
-    root.add(makeBox(2.0, 0.06, 0.4, 0x64748b, tx, 0.44, tz - 0.78, 0.55));
+    root.add(makeRoundedBox(2.2, 0.09, 1.0, 0xe7e5e4, tx, 0.78, tz, 0.4, 0.025));
+    root.add(makeRoundedBox(2.0, 0.07, 0.42, 0x64748b, tx, 0.44, tz + 0.78, 0.5, 0.02));
+    root.add(makeRoundedBox(2.0, 0.07, 0.42, 0x64748b, tx, 0.44, tz - 0.78, 0.5, 0.02));
   }
+  root.add(makePottedPlant(-6.0, 0, -3.6, 1.1));
+  root.add(makePottedPlant(6.0, 0, -3.6, 1.1));
   const extras = [addExtraStudent(root, "ct1", "an", -3.3, -0.35, 0, "sit", "cuoi")];
   const clock = makeClock(5.8, 3.3, -4.64);
   root.add(clock.group);
@@ -426,17 +553,21 @@ function buildCangTin(root, labels) {
 }
 
 function buildSanTruong(root) {
+  const tile = makeTileTexture("#cbd5e1", "#bcc8d8", 12, 512, 4);
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(30, 24),
-    new THREE.MeshStandardMaterial({ map: makeTileTexture("#cbd5e1", "#bcc8d8", 12, 512), roughness: 0.85 })
+    new THREE.MeshStandardMaterial({ map: tile.map, bumpMap: tile.bumpMap, bumpScale: 0.015, roughness: 0.82 })
   );
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
   root.add(ground);
-  root.add(makeBox(30, 0.08, 3.2, 0x22c55e, 0, 0.04, -5.2, 0.95));
-  root.add(makeBox(16, 7.6, 2.6, 0xfef3c7, 0, 3.8, -7.2, 0.8));
-  root.add(makeBox(16.4, 0.38, 3.2, 0xd97706, 0, 7.72, -7.2, 0.75));
-  root.add(makeBox(12, 0.25, 1.1, 0xe2e8f0, 0, 5.2, -5.5, 0.7));
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(42, 22), new THREE.MeshBasicMaterial({ map: makeSkyTexture("#4f9cf9", "#a3d3ff", "#fef2d4") }));
+  sky.position.set(0, 9.5, -12.5);
+  root.add(sky);
+
+  root.add(makeRoundedBox(30, 0.1, 3.2, 0x22c55e, 0, 0.05, -5.2, 0.92, 0.03));
+  root.add(makeRoundedBox(16, 7.6, 2.6, 0xfef3c7, 0, 3.8, -7.2, 0.78, 0.06));
+  root.add(makeRoundedBox(16.4, 0.40, 3.2, 0xd97706, 0, 7.72, -7.2, 0.7, 0.05));
+  root.add(makeRoundedBox(12, 0.26, 1.1, 0xe2e8f0, 0, 5.2, -5.5, 0.65, 0.04));
   root.add(makeBox(12, 0.6, 0.12, 0x475569, 0, 5.6, -5.0, 0.55));
   for (let floor = 0; floor < 3; floor++) {
     for (let x = -5.5; x <= 5.5; x += 2.2) {
@@ -446,30 +577,38 @@ function buildSanTruong(root) {
     }
   }
   for (const tx of [-8.2, 8.2]) {
-    root.add(makeBox(0.55, 2.6, 0.55, 0x78350f, tx, 1.3, -2.5, 0.85));
-    root.add(makeBox(2.5, 2.2, 2.5, 0x16a34a, tx, 3.5, -2.5, 0.8));
+    root.add(new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 2.8, 12), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 })).translateX(tx).translateY(1.4).translateZ(-2.5));
+    const c1 = new THREE.Mesh(new THREE.SphereGeometry(1.45, 16, 12), new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.78 }));
+    c1.position.set(tx, 3.6, -2.5); c1.castShadow = true;
+    const c2 = new THREE.Mesh(new THREE.SphereGeometry(1.05, 14, 12), new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.75 }));
+    c2.position.set(tx + 0.6, 4.2, -2.2); c2.castShadow = true;
+    root.add(c1, c2);
   }
   return { clock: null };
 }
 
 function buildMall(root, labels) {
+  const tile = makeTileTexture("#f1f5f9", "#e2e8f0", 12, 512, 4);
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(24, 18),
-    new THREE.MeshStandardMaterial({ map: makeTileTexture("#f1f5f9", "#e2e8f0", 12, 512), roughness: 0.2, metalness: 0.12 })
+    new THREE.MeshStandardMaterial({ map: tile.map, bumpMap: tile.bumpMap, bumpScale: 0.008, roughness: 0.16, metalness: 0.16 })
   );
-  floor.rotation.x = -Math.PI / 2;
-  floor.receiveShadow = true;
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
   root.add(floor);
   root.add(makeBox(24, 7.2, 0.3, 0xdbeafe, 0, 3.6, -6.2, 0.45));
-  const bannerTex = makeLabelTexture(labels.mall, "#0f172a", "#38bdf8", 768, 192, 46);
-  const banner = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 1.55), new THREE.MeshBasicMaterial({ map: bannerTex }));
+  const banner = new THREE.Mesh(
+    new THREE.PlaneGeometry(6.8, 1.55),
+    new THREE.MeshStandardMaterial({ map: makeLabelTexture(labels.mall, "#0f172a", "#38bdf8", 768, 192, 46), emissive: 0x1e3a8a, emissiveIntensity: 0.35 })
+  );
   banner.position.set(0, 4.9, -5.98);
   root.add(banner);
   for (const px of [-6.5, -2.8, 2.8, 6.5]) {
-    root.add(makeBox(0.75, 7.2, 0.75, 0xf8fafc, px, 3.6, -4.4, 0.32));
+    root.add(makeRoundedBox(0.80, 7.2, 0.80, 0xf8fafc, px, 3.6, -4.4, 0.28, 0.06));
   }
-  root.add(makeBox(3.6, 1.12, 1.15, 0x0f766e, 3.8, 0.56, -2.4, 0.42));
-  root.add(makeBox(3.7, 0.1, 1.25, 0xf1f5f9, 3.8, 1.16, -2.4, 0.25));
+  root.add(makeRoundedBox(3.6, 1.12, 1.15, 0x0f766e, 3.8, 0.56, -2.4, 0.42, 0.05));
+  root.add(makeRoundedBox(3.75, 0.12, 1.25, 0xf1f5f9, 3.8, 1.16, -2.4, 0.22, 0.03));
+  root.add(makePottedPlant(-4.8, 0, -2.6, 1.25));
+  root.add(makePottedPlant(5.9, 0, -2.6, 1.25));
   const glassBox = new THREE.Mesh(
     new THREE.BoxGeometry(0.95, 0.95, 0.95),
     new THREE.MeshPhysicalMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.32, roughness: 0.05 })
@@ -478,9 +617,11 @@ function buildMall(root, labels) {
   glassBox.visible = false;
   root.add(glassBox);
   for (const lx of [-5, 0, 5]) {
-    const lightPanel = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), new THREE.MeshBasicMaterial({ color: 0xfefce8 }));
-    lightPanel.rotation.x = Math.PI / 2;
-    lightPanel.position.set(lx, 6.8, -1.5);
+    const lightPanel = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.2, 1.6),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfefce8, emissiveIntensity: 1.5 })
+    );
+    lightPanel.rotation.x = Math.PI / 2; lightPanel.position.set(lx, 6.8, -1.5);
     root.add(lightPanel);
   }
   const clock = makeClock(-4.8, 4.4, -5.98);
@@ -490,82 +631,323 @@ function buildMall(root, labels) {
 
 function buildDuongPho(root) {
   root.add(new THREE.Mesh(new THREE.PlaneGeometry(30, 20), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.85 })).rotateX(-Math.PI / 2));
-  root.add(makeBox(30, 0.18, 5.2, 0xe2e8f0, 0, 0.09, -3.5, 0.8));
-  // Crosswalk stripes
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(40, 20), new THREE.MeshBasicMaterial({ map: makeSkyTexture("#57a6ff", "#a9d6ff", "#ffecc9") }));
+  sky.position.set(0, 9.5, -13);
+  root.add(sky);
+  root.add(makeRoundedBox(30, 0.18, 5.2, 0xe2e8f0, 0, 0.09, -3.5, 0.8, 0.04));
   for (let x = -4; x <= 4; x += 1.4) {
     root.add(makeBox(0.7, 0.02, 2.8, 0xf8fafc, x, 0.015, 2.2, 0.8));
   }
-  // Colorful Roblox shops
   const shopColors = [0xf59e0b, 0x3b82f6, 0xec4899, 0x10b981];
   shopColors.forEach((col, idx) => {
     const sx = -7.5 + idx * 5.0;
-    root.add(makeBox(4.4, 5.8, 3.2, col, sx, 2.9, -7.2, 0.65));
+    root.add(makeRoundedBox(4.4, 5.8, 3.2, col, sx, 2.9, -7.2, 0.62, 0.08));
     root.add(makeBox(3.4, 2.1, 0.12, 0xe0f2fe, sx, 1.5, -5.56, 0.2));
-    root.add(makeBox(4.5, 0.35, 1.1, 0xf8fafc, sx, 2.95, -5.1, 0.5));
+    root.add(makeRoundedBox(4.5, 0.36, 1.1, 0xf8fafc, sx, 2.95, -5.1, 0.45, 0.05));
   });
   return { clock: null };
 }
 
 function buildPhongKhach(root) {
-  root.add(new THREE.Mesh(new THREE.PlaneGeometry(16, 12), new THREE.MeshStandardMaterial({ map: makeTileTexture("#d6b58f", "#c9a67f", 8, 512), roughness: 0.6 })).rotateX(-Math.PI / 2));
+  const wood = makeWoodTexture("#d6b58f", "#bc966c", 3);
+  root.add(new THREE.Mesh(new THREE.PlaneGeometry(16, 12), new THREE.MeshStandardMaterial({ map: wood.map, bumpMap: wood.bumpMap, bumpScale: 0.014, roughness: 0.5 })).rotateX(-Math.PI / 2));
   root.add(makeBox(16, 5.0, 0.25, 0xfef3c7, 0, 2.5, -4.4, 0.85));
-  root.add(makeBox(4.5, 0.04, 3.0, 0x3b82f6, 0, 0.02, -0.5, 0.95));
-  // Sofa
-  root.add(makeBox(3.6, 0.65, 1.2, 0x0f766e, 0, 0.33, -2.5, 0.8));
-  root.add(makeBox(3.6, 0.95, 0.35, 0x115e59, 0, 0.85, -3.0, 0.8));
-  // Coffee table
-  root.add(makeBox(1.8, 0.42, 0.9, 0x92400e, 0, 0.21, -0.8, 0.55));
+  root.add(makeRoundedBox(4.5, 0.05, 3.0, 0x3b82f6, 0, 0.025, -0.5, 0.95, 0.02));
+  root.add(makeRoundedBox(3.6, 0.65, 1.2, 0x0f766e, 0, 0.33, -2.5, 0.78, 0.09));
+  root.add(makeRoundedBox(3.6, 0.95, 0.36, 0x115e59, 0, 0.85, -3.0, 0.78, 0.08));
+  root.add(makeRoundedBox(1.85, 0.42, 0.92, 0x92400e, 0, 0.21, -0.8, 0.48, 0.05));
+  root.add(makePottedPlant(-3.6, 0, -2.9, 1.2));
   const clock = makeClock(3.8, 3.1, -4.24);
   root.add(clock.group);
   return { clock };
 }
 
 function buildVanPhong(root, labels) {
-  root.add(new THREE.Mesh(new THREE.PlaneGeometry(18, 14), new THREE.MeshStandardMaterial({ map: makeTileTexture("#e2e8f0", "#cbd5e1", 10, 512), roughness: 0.45 })).rotateX(-Math.PI / 2));
+  const tile = makeTileTexture("#e2e8f0", "#cbd5e1", 10, 512, 3);
+  root.add(new THREE.Mesh(new THREE.PlaneGeometry(18, 14), new THREE.MeshStandardMaterial({ map: tile.map, bumpMap: tile.bumpMap, bumpScale: 0.01, roughness: 0.42 })).rotateX(-Math.PI / 2));
   root.add(makeBox(18, 5.0, 0.25, 0xf8fafc, 0, 2.5, -4.5, 0.85));
   const wb = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.7), new THREE.MeshBasicMaterial({ map: makeLabelTexture(labels.office, "#ffffff", "#0f172a", 640, 220, 40) }));
   wb.position.set(0, 2.6, -4.34);
   root.add(wb);
   for (const dx of [-3.2, 3.2]) {
-    root.add(makeBox(2.2, 0.08, 1.0, 0xd6d3d1, dx, 0.78, -1.6, 0.5));
-    root.add(makeBox(0.95, 0.62, 0.08, 0x0f172a, dx, 1.25, -1.9, 0.3));
+    root.add(makeRoundedBox(2.2, 0.09, 1.0, 0xd6d3d1, dx, 0.78, -1.6, 0.45, 0.025));
+    root.add(makeRoundedBox(0.95, 0.62, 0.08, 0x0f172a, dx, 1.25, -1.9, 0.3, 0.02));
   }
+  root.add(makePottedPlant(5.2, 0, -3.5, 1.15));
   const clock = makeClock(4.8, 3.2, -4.34);
   root.add(clock.group);
   return { clock };
 }
 
 function buildQuanCaPhe(root) {
-  root.add(new THREE.Mesh(new THREE.PlaneGeometry(16, 14), new THREE.MeshStandardMaterial({ map: makeTileTexture("#a87b54", "#986e49", 8, 512), roughness: 0.65 })).rotateX(-Math.PI / 2));
+  const wood = makeWoodTexture("#a87b54", "#8a603b", 3);
+  root.add(new THREE.Mesh(new THREE.PlaneGeometry(16, 14), new THREE.MeshStandardMaterial({ map: wood.map, bumpMap: wood.bumpMap, bumpScale: 0.014, roughness: 0.56 })).rotateX(-Math.PI / 2));
   root.add(makeBox(16, 5.0, 0.25, 0xfef3c7, 0, 2.5, -4.4, 0.85));
-  root.add(makeBox(5.2, 1.15, 1.2, 0x78350f, 0, 0.58, -3.4, 0.6));
+  root.add(makeRoundedBox(5.2, 1.15, 1.2, 0x78350f, 0, 0.58, -3.4, 0.55, 0.06));
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 0.85), new THREE.MeshBasicMaterial({ map: makeLabelTexture("COFFEE HOUSE", "#451a03", "#fde68a", 512, 128, 46) }));
   sign.position.set(0, 3.2, -4.24);
   root.add(sign);
   for (const tx of [-2.8, 2.8]) {
-    root.add(new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.08, 20), new THREE.MeshStandardMaterial({ color: 0xfde68a })).translateX(tx).translateY(0.76).translateZ(0.2));
+    root.add(new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.09, 24), new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.45 })).translateX(tx).translateY(0.76).translateZ(0.2));
   }
+  root.add(makePottedPlant(-4.8, 0, -3.2, 1.15));
+  root.add(makePottedPlant(4.8, 0, -3.2, 1.15));
   return { clock: null };
 }
 
 function buildCongVien(root) {
-  root.add(new THREE.Mesh(new THREE.PlaneGeometry(30, 24), new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.92 })).rotateX(-Math.PI / 2));
-  root.add(makeBox(5.2, 0.04, 24, 0xe5e7eb, 0, 0.02, 0, 0.85));
-  // Park bench
-  root.add(makeBox(2.4, 0.10, 0.65, 0x92400e, 0, 0.48, -1.8, 0.7));
-  root.add(makeBox(2.4, 0.48, 0.10, 0x78350f, 0, 0.84, -2.08, 0.7));
+  root.add(new THREE.Mesh(new THREE.PlaneGeometry(30, 24), new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.9 })).rotateX(-Math.PI / 2));
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(42, 22), new THREE.MeshBasicMaterial({ map: makeSkyTexture("#4f9cf9", "#9ed0ff", "#fef5dd") }));
+  sky.position.set(0, 9.5, -13);
+  root.add(sky);
+  root.add(makeRoundedBox(5.2, 0.06, 24, 0xe5e7eb, 0, 0.03, 0, 0.82, 0.02));
+  root.add(makeRoundedBox(2.4, 0.11, 0.65, 0x92400e, 0, 0.48, -1.8, 0.65, 0.03));
+  root.add(makeRoundedBox(2.4, 0.48, 0.11, 0x78350f, 0, 0.84, -2.08, 0.65, 0.03));
   for (const [tx, tz] of [[-5.5, -3.0], [5.5, -3.2], [-6.5, 2.0], [6.5, 1.5]]) {
-    root.add(makeBox(0.55, 2.6, 0.55, 0x78350f, tx, 1.3, tz, 0.85));
-    root.add(makeBox(2.4, 2.2, 2.4, 0x16a34a, tx, 3.5, tz, 0.8));
+    root.add(new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.35, 2.6, 12), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 })).translateX(tx).translateY(1.3).translateZ(tz));
+    const c1 = new THREE.Mesh(new THREE.SphereGeometry(1.4, 16, 12), new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.78 }));
+    c1.position.set(tx, 3.5, tz); c1.castShadow = true;
+    const c2 = new THREE.Mesh(new THREE.SphereGeometry(1.0, 14, 12), new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.74 }));
+    c2.position.set(tx + 0.5, 4.1, tz + 0.3); c2.castShadow = true;
+    root.add(c1, c2);
   }
   return { clock: null };
+}
+
+// NEW Epic Environment 1: Ancient Golden City (Screenshots 2 & 3!)
+function buildThanhPhoCo(root) {
+  const stone = makeTileTexture("#efe0c4", "#e0cca6", 8, 512, 5);
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(34, 28),
+    new THREE.MeshStandardMaterial({ map: stone.map, bumpMap: stone.bumpMap, bumpScale: 0.022, roughness: 0.68 })
+  );
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
+  root.add(floor);
+
+  // Raised golden-sandstone terrace stage with steps
+  root.add(makeRoundedBox(10.5, 0.42, 4.4, 0xecd3a6, 0, 0.21, -1.6, 0.62, 0.06));
+  root.add(makeRoundedBox(10.9, 0.16, 4.7, 0xd8a85f, 0, 0.08, -1.6, 0.55, 0.04));
+
+  // Colossal creamy fluted marble pillar with golden bands (Screenshot 2!)
+  const pillarMat = new THREE.MeshStandardMaterial({ color: 0xefe6d5, roughness: 0.52 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xdba037, roughness: 0.28, metalness: 0.72 });
+  const pillar = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.35, 9.5, 28), pillarMat);
+  pillar.position.set(0, 4.6, -4.6); pillar.castShadow = true; pillar.receiveShadow = true;
+  root.add(pillar);
+  for (let i = -3; i <= 3; i++) {
+    const flute = new THREE.Mesh(new THREE.BoxGeometry(0.11, 9.2, 0.12), new THREE.MeshStandardMaterial({ color: 0xc2b29b, roughness: 0.75 }));
+    const a = i * 0.26;
+    flute.position.set(Math.sin(a) * 1.56, 4.6, -4.6 + Math.cos(a) * 1.56);
+    flute.rotation.y = a;
+    root.add(flute);
+  }
+  for (const ry of [1.8, 2.08, 2.36]) {
+    const band = new THREE.Mesh(new THREE.TorusGeometry(1.48, 0.075, 10, 32), goldMat);
+    band.rotation.x = Math.PI / 2; band.position.set(0, ry, -4.6);
+    root.add(band);
+  }
+
+  // Potted terracotta plants on terrace flanks (Screenshot 2!)
+  root.add(makePottedPlant(-3.4, 0.42, -1.4, 1.15));
+  root.add(makePottedPlant(3.4, 0.42, -1.4, 1.15));
+
+  // Distant multi-tiered sandstone city skyline with teal domes!
+  const bMat1 = new THREE.MeshStandardMaterial({ color: 0xd9a76a, roughness: 0.78 });
+  const bMat2 = new THREE.MeshStandardMaterial({ color: 0xc99156, roughness: 0.8 });
+  const domeMat = new THREE.MeshStandardMaterial({ color: 0x2f8f83, roughness: 0.38, metalness: 0.25 });
+  const towers = [
+    [-9.5, -13.5, 3.6, 7.2, 2.8, true],
+    [-5.8, -14.2, 3.2, 5.4, 2.6, false],
+    [5.8, -14.0, 3.4, 5.8, 2.6, false],
+    [9.4, -13.2, 3.8, 7.8, 2.8, true],
+    [-12.8, -11.5, 3.4, 6.2, 2.8, true],
+    [12.8, -11.5, 3.4, 6.2, 2.8, true],
+  ];
+  for (const [bx, bz, bw, bh, bd, dome] of towers) {
+    const b = new THREE.Mesh(RBOX(bw, bh, bd, 0.08), bx < 0 ? bMat1 : bMat2);
+    b.position.set(bx, bh / 2, bz);
+    root.add(b);
+    // Warm sunlit arched windows
+    for (let wy = 1.6; wy < bh - 0.8; wy += 1.55) {
+      for (let wx = -0.9; wx <= 0.9; wx += 0.9) {
+        const win = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.68), new THREE.MeshBasicMaterial({ color: 0x3b2a1e }));
+        win.position.set(bx + wx, wy, bz + bd / 2 + 0.02);
+        root.add(win);
+      }
+    }
+    if (dome) {
+      const d = new THREE.Mesh(new THREE.SphereGeometry(bw * 0.36, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.6), domeMat);
+      d.position.set(bx, bh - 0.1, bz);
+      root.add(d);
+    }
+  }
+
+  // Bright blue sky backdrop with puffy sunlit clouds
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(54, 28), new THREE.MeshBasicMaterial({ map: makeSkyTexture("#4a98f5", "#a3d3ff", "#f8e9cb") }));
+  sky.position.set(0, 11.5, -18.5);
+  root.add(sky);
+
+  addSunShafts(root, [[-2.6, 3.2, -2.5, -0.35], [2.4, 3.2, -2.2, -0.32]]);
+  return { clock: null, terraceY: 0.42 };
+}
+
+function makeEarthTexture() {
+  const c = document.createElement("canvas");
+  c.width = 1024; c.height = 512;
+  const ctx = c.getContext("2d");
+  // Deep ocean gradient
+  const og = ctx.createLinearGradient(0, 0, 0, 512);
+  og.addColorStop(0, "#1d4ed8"); og.addColorStop(0.5, "#0284c7"); og.addColorStop(1, "#0369a1");
+  ctx.fillStyle = og; ctx.fillRect(0, 0, 1024, 512);
+  // Rich detailed green continents + sandy deserts + coastlines
+  const blobs = [
+    [220, 210, 140, 88, "#16a34a"], [310, 240, 110, 62, "#15803d"],
+    [540, 185, 170, 92, "#16a34a"], [660, 245, 120, 74, "#ca8a04"],
+    [820, 200, 130, 78, "#15803d"], [460, 320, 145, 72, "#16a34a"],
+    [495, 225, 165, 115, "#16a34a"], [585, 260, 95, 68, "#ca8a04"],
+  ];
+  for (const [bx, by, rx, ry, col] of blobs) {
+    ctx.fillStyle = "#fde68a";
+    ctx.beginPath(); ctx.ellipse(bx, by, rx + 8, ry + 6, 0.25, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.ellipse(bx, by, rx, ry, 0.25, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#4ade80";
+    ctx.beginPath(); ctx.ellipse(bx - 16, by - 12, rx * 0.42, ry * 0.38, 0.2, 0, Math.PI * 2); ctx.fill();
+  }
+  // Ocean clouds
+  ctx.fillStyle = "rgba(255,255,255,0.42)";
+  for (const [cx, cy, rw] of [[150, 140, 95], [420, 175, 115], [700, 160, 88], [520, 290, 125]]) {
+    ctx.beginPath(); ctx.ellipse(cx, cy, rw, 22, -0.15, 0, Math.PI * 2); ctx.fill();
+  }
+  // Mountain snow streaks
+  ctx.fillStyle = "rgba(248,250,252,0.75)";
+  for (const [sx, sy, rw] of [[240, 175, 48], [520, 160, 62], [600, 210, 36], [490, 305, 42]]) {
+    ctx.beginPath(); ctx.ellipse(sx, sy, rw, 14, -0.2, 0, Math.PI * 2); ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeSpaceNebulaTexture() {
+  const c = document.createElement("canvas");
+  c.width = 1024; c.height = 1024;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#030712"; ctx.fillRect(0, 0, 1024, 1024);
+  // Subtle swirling milky nebula cloud
+  for (const [nx, ny, r, col] of [
+    [320, 300, 320, "rgba(56,189,248,0.14)"],
+    [700, 420, 340, "rgba(168,85,247,0.13)"],
+    [520, 220, 260, "rgba(226,232,240,0.14)"],
+  ]) {
+    const g = ctx.createRadialGradient(nx, ny, 20, nx, ny, r);
+    g.addColorStop(0, col); g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, 1024);
+  }
+  // Deep crisp starry field (aspect-corrected round pinpoint stars on 2:1 sphere!)
+  for (let i = 0; i < 720; i++) {
+    const sx = (i * 197 + (i * i) % 113) % 1024;
+    const sy = (i * 353 + (i * 29) % 97) % 1024;
+    const sr = (i % 13 === 0) ? 1.8 : (i % 4 === 0 ? 1.15 : 0.75);
+    ctx.fillStyle = i % 11 === 0 ? "#bae6fd" : "#f8fafc";
+    ctx.globalAlpha = 0.60 + (i % 4) * 0.12;
+    ctx.beginPath(); ctx.ellipse(sx, sy, sr * 0.5, sr, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// NEW Epic Environment 2: Cosmic Planet & Giant Glowing Rune Sword (Screenshot 1!)
+function buildHanhTinh(root) {
+  const sky = new THREE.Mesh(
+    new THREE.SphereGeometry(28, 32, 24),
+    new THREE.MeshBasicMaterial({ map: makeSpaceNebulaTexture(), side: THREE.BackSide })
+  );
+  root.add(sky);
+
+  // Richly textured stylized Earth planet at lower half of frame
+  const planet = new THREE.Mesh(
+    new THREE.SphereGeometry(4.6, 48, 36),
+    new THREE.MeshStandardMaterial({ map: makeEarthTexture(), roughness: 0.62, metalness: 0.08 })
+  );
+  planet.position.set(0, -3.9, -1.6);
+  planet.rotation.set(0.28, 0.55, 0.08);
+  root.add(planet);
+
+  // Cyan atmospheric glow rim shell
+  const atmo = new THREE.Mesh(
+    new THREE.SphereGeometry(4.82, 36, 28),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.22, side: THREE.BackSide })
+  );
+  atmo.position.copy(planet.position);
+  root.add(atmo);
+
+  // Swirling white cloud vortex right where the giant sword strikes!
+  const vortexMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0x7dd3fc, emissiveIntensity: 0.18, transparent: true, opacity: 0.74, roughness: 0.85 });
+  for (let i = 0; i < 4; i++) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.95 + i * 0.42, 0.14 - i * 0.015, 10, 32), vortexMat);
+    ring.rotation.x = Math.PI / 2 - 0.15;
+    ring.position.set(0.1, 0.72 - i * 0.06, -1.35);
+    root.add(ring);
+  }
+
+  // COLOSSAL GLOWING CYAN RUNE SWORD embedded straight into planet (Screenshot 1!)
+  const sword = new THREE.Group();
+  sword.position.set(0.1, 1.35, -1.35);
+  sword.rotation.z = -0.06;
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.26, metalness: 0.86 });
+  const glowCyan = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x38bdf8, emissiveIntensity: 2.2, roughness: 0.1 });
+
+  const blade = new THREE.Mesh(RBOX(0.95, 3.6, 0.24, 0.08), steelMat);
+  blade.position.y = 0.6;
+  sword.add(blade);
+  for (const rx of [-0.18, 0.18]) {
+    const rune = new THREE.Mesh(new THREE.BoxGeometry(0.08, 3.1, 0.28), glowCyan);
+    rune.position.set(rx, 0.65, 0);
+    sword.add(rune);
+  }
+  // SYMMETRIC downward-curving crossguard horns (matching Screenshot 1!)
+  for (const s of [-1, 1]) {
+    const horn = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.16, 12, 24, Math.PI * 1.12), steelMat);
+    horn.position.set(s * 0.78, 2.22, 0);
+    horn.rotation.z = s < 0 ? 0.52 : -0.52;
+    if (s > 0) horn.scale.x = -1;
+    const hGlow = new THREE.Mesh(new THREE.TorusGeometry(0.50, 0.048, 8, 20, Math.PI * 1.05), glowCyan);
+    hGlow.position.set(s * 0.78, 2.22, 0.13);
+    hGlow.rotation.z = horn.rotation.z;
+    if (s > 0) hGlow.scale.x = -1;
+    sword.add(horn, hGlow);
+  }
+  const coreGem = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), glowCyan);
+  coreGem.position.set(0, 2.28, 0.14);
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.22, 1.9, 16), new THREE.MeshStandardMaterial({ color: 0x2b201b, roughness: 0.78 }));
+  grip.position.y = 3.25;
+  const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 14), glowCyan);
+  pommel.position.y = 4.35;
+  sword.add(coreGem, grip, pommel);
+  root.add(sword);
+
+  // Secondary divine weapons glowing in pink & gold behind horizon (Screenshot 1!)
+  const pinkGlow = new THREE.MeshStandardMaterial({ color: 0xf9a8d4, emissive: 0xec4899, emissiveIntensity: 2.2 });
+  const scythe = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.12, 10, 28, Math.PI * 0.8), pinkGlow);
+  scythe.position.set(-2.3, 0.4, -2.8); scythe.rotation.z = 0.5;
+  const goldGlow = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 2.0 });
+  const chakram = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.10, 10, 32, Math.PI), goldGlow);
+  chakram.position.set(1.6, 0.2, -3.1); chakram.rotation.z = -0.35;
+  root.add(scythe, chakram);
+
+  return { clock: null, planet, sword, cosmic: true };
 }
 
 export function buildEnvironment3D(locationKey, timeOfDay = "sang", lang = "vi") {
   const root = new THREE.Group();
   const labels = SCENE_LABELS[lang] || SCENE_LABELS.vi;
   let extra = { clock: null };
-  if (locationKey === "hanh_lang") extra = buildHanhLang(root);
+  if (locationKey === "hanh_tinh") extra = buildHanhTinh(root);
+  else if (locationKey === "thanh_pho_co") extra = buildThanhPhoCo(root);
+  else if (locationKey === "hanh_lang") extra = buildHanhLang(root);
   else if (locationKey === "phong_ngu") extra = buildPhongNgu(root);
   else if (locationKey === "cang_tin") extra = buildCangTin(root, labels);
   else if (locationKey === "san_truong") extra = buildSanTruong(root);
@@ -578,6 +960,7 @@ export function buildEnvironment3D(locationKey, timeOfDay = "sang", lang = "vi")
   else extra = buildLopHoc(root, labels);
 
   const skyColor =
+    locationKey === "hanh_tinh" ? 0x050914 :
     timeOfDay === "toi" ? 0x2c3b5e :
     timeOfDay === "chieu" ? 0xf6c99a :
     timeOfDay === "trua" ? 0x8ad0ff :
