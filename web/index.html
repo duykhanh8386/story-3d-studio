@@ -95,11 +95,13 @@
 <header>
   <div class="brand">
     <span>🎬 3D Story Video Studio</span>
+    <span class="pill" id="verBadge" title="Phiên bản & commit hiện tại">v2.2.0</span>
     <span class="pill" id="scultaBadge">Sculta Rust WASM…</span>
     <span class="pill ok" id="ffBadge">FFmpeg OK</span>
   </div>
   <div class="row">
     <span class="muted" id="statsText">Đang khởi tạo engine 3D…</span>
+    <button class="sm" id="btnUpdate" onclick="checkAndApplyUpdate()">🔄 Cập nhật tool</button>
     <button class="sm" onclick="openRendersFolder()">📂 Mở thư mục video</button>
   </div>
 </header>
@@ -814,16 +816,108 @@ window.openRendersFolder = async () => {
   await fetch("/api/open-folder", { method: "POST" });
 };
 
+async function refreshUpdateStatus(silent = true) {
+  const badge = $("verBadge");
+  const btn = $("btnUpdate");
+  try {
+    const r = await fetch("/api/update/check");
+    const d = await r.json();
+    const l = d.local || {};
+    const rem = d.remote || {};
+    if (l.short_sha && l.short_sha !== "unknown") {
+      badge.textContent = `v${l.version || "2.2.0"} · ${l.short_sha}`;
+      badge.title = `${l.mode === "git" ? "Git" : "Bundle EXE"} • ${l.message || l.sha}`;
+    }
+    if (!d.ok) {
+      if (!silent) alert(d.error || "Không kiểm tra được cập nhật.");
+      return d;
+    }
+    if (d.has_update && rem.short_sha) {
+      btn.classList.add("amber");
+      btn.textContent = `⬆ Cập nhật (${rem.short_sha})`;
+      btn.title = `Có commit mới: ${rem.message || rem.short_sha}`;
+    } else {
+      btn.classList.remove("amber");
+      btn.textContent = "🔄 Cập nhật tool";
+      btn.title = `Đang ở commit mới nhất (${rem.short_sha || l.short_sha})`;
+    }
+    return d;
+  } catch (e) {
+    if (!silent) alert("Lỗi kiểm tra cập nhật: " + e.message);
+    return { ok: false, error: e.message };
+  }
+}
+
+window.checkAndApplyUpdate = async () => {
+  const btn = $("btnUpdate");
+  const prevText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "⏳ Đang kiểm tra…";
+  try {
+    const st = await refreshUpdateStatus(false);
+    if (!st || !st.ok) return;
+    const l = st.local || {};
+    const rem = st.remote || {};
+    let force = false;
+    if (st.has_update) {
+      const ok = confirm(
+        `Phát hiện bản cập nhật mới từ GitHub!\n\n` +
+        `• Hiện tại: ${l.short_sha || "chưa rõ"}\n` +
+        `• Mới nhất: ${rem.short_sha}\n` +
+        `• Nội dung: ${rem.message || "(không có mô tả)"}\n\n` +
+        `Cập nhật ngay bây giờ?`
+      );
+      if (!ok) return;
+    } else {
+      const ok = confirm(
+        `Tool đang ở commit mới nhất (${rem.short_sha}).\n` +
+        `${rem.message || ""}\n\n` +
+        `Bạn có muốn đồng bộ lại mã nguồn từ GitHub không?`
+      );
+      if (!ok) return;
+      force = true;
+    }
+
+    btn.textContent = "⬇ Đang cập nhật…";
+    const r = await fetch("/api/update/apply", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ force }),
+    });
+    const res = await r.json();
+    if (!r.ok || !res.ok) {
+      alert(res.error || "Cập nhật thất bại.");
+      return;
+    }
+    const extra = res.server_changed
+      ? `\n\nLưu ý: tệp server.py cũng đã thay đổi. Hãy tải lại bản .exe mới nếu cần:\n${res.release_url}`
+      : "";
+    alert(`${res.message || "Cập nhật thành công!"}\nTrang sẽ tự tải lại ngay.${extra}`);
+    window.location.reload();
+  } catch (e) {
+    alert("Lỗi cập nhật: " + e.message);
+  } finally {
+    btn.disabled = false;
+    if (btn.textContent.startsWith("⏳") || btn.textContent.startsWith("⬇")) {
+      btn.textContent = prevText;
+    }
+  }
+};
+
 async function boot() {
   const [infoR, voicesR] = await Promise.all([fetch("/api/info"), fetch("/api/voices")]);
   const info = await infoR.json();
   voiceCatalog = await voicesR.json();
   $("ffBadge").textContent = info.ffmpeg ? "FFmpeg OK" : "Thiếu FFmpeg";
+  if (info.version_info && info.version_info.short_sha) {
+    $("verBadge").textContent = `v${info.version_info.version || "2.2.0"} · ${info.version_info.short_sha}`;
+  }
   $("voicePreset").innerHTML = renderVoiceOptions();
 
   await engine.init($("stage"), { width: 1280, height: 720, wasmUrl: "/vendor/sculta/sculta.wasm" });
   await loadSample();
   await refreshJobs();
+  refreshUpdateStatus(true);
 }
 
 boot().catch((e) => {

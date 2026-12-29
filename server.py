@@ -51,6 +51,7 @@ _maybe_dispatch_embedded_python()
 
 import argparse
 import hashlib
+import importlib
 import json
 import mimetypes
 import random
@@ -144,6 +145,7 @@ if str(ENGINE_DIR) not in sys.path:
     sys.path.insert(0, str(ENGINE_DIR))
 import elevenlabs_tts as EL  # noqa: E402
 import translator as TR  # noqa: E402
+import updater as UPD  # noqa: E402
 
 mimetypes.add_type("application/wasm", ".wasm")
 mimetypes.add_type("text/javascript", ".mjs")
@@ -394,7 +396,11 @@ class Studio3DHandler(BaseHTTPRequestHandler):
                 "ffmpeg": bool(find_ffmpeg()),
                 "sculta_wasm": (WEB_DIR / "vendor" / "sculta" / "sculta.wasm").is_file(),
                 "cpu_count": os.cpu_count() or 1,
+                "version_info": UPD.get_local_version(ROOT),
             })
+            return
+        if p == "/api/update/check":
+            self._json(UPD.check_update(ROOT))
             return
         if p == "/api/sample":
             sp = ROOT / "sample_script.txt"
@@ -456,6 +462,17 @@ class Studio3DHandler(BaseHTTPRequestHandler):
             social = d.get("social") if isinstance(d.get("social"), dict) else {}
             res = TR.translate_timeline_texts(events, title, social, target_lang, cache_dir=TTS_CACHE_DIR)
             self._json(res)
+            return
+
+        if p == "/api/update/apply":
+            res = UPD.apply_update(ROOT, TMP_DIR, force=bool(d.get("force")))
+            if res.get("ok") and not res.get("already_latest"):
+                for mod in (EL, TR, UPD):
+                    try:
+                        importlib.reload(mod)
+                    except Exception:
+                        pass
+            self._json(res, 200 if res.get("ok") else 500)
             return
 
         if p == "/api/render":
