@@ -554,6 +554,13 @@ export class Studio3DEngine {
       this.dirLight.color.setHex(0xdbeafe);
       this.rimLight.color.setHex(0xfde68a);
       this.rimLight.intensity = 0.85;
+    } else if (timeOfDay === "hoang_hon") {
+      this.scene.fog = new THREE.Fog(0xf7a568, 16, 48);
+      this.hemiLight.intensity = 0.56;
+      this.dirLight.intensity = 1.62;
+      this.dirLight.color.setHex(0xffa95c);
+      this.rimLight.color.setHex(0x93c5fd);
+      this.rimLight.intensity = 0.72;
     } else if (timeOfDay === "chieu") {
       this.scene.fog = location === "thanh_pho_co" ? new THREE.Fog(0xefd0a8, 18, 56) : null;
       this.hemiLight.intensity = 0.58;
@@ -864,6 +871,20 @@ export class Studio3DEngine {
 
         if (basePose === "walk" && isActor) x += lerp(-0.85, 0.85, u);
         if (basePose === "run" && isActor) x += lerp(-1.7, 1.3, u);
+        // Position boat out on the dark ocean behind the lighthouse deck!
+        const rType = (this.parsed?.roles?.[name]?.roleType || "").toLowerCase();
+        if (loc === "hai_dang" && (rType.includes("thuyen") || rType.includes("boat") || name.toLowerCase().includes("thuyen"))) {
+          x = 2.65; z = -6.8;
+        }
+        // Keep street actors clear of bottom subtitle band & keep cat darting clearly across foreground
+        if (loc === "duong_dua" && (rType.includes("xe ") || name.toLowerCase().includes("xe "))) {
+          x = idx === 0 ? -0.45 : 0.45;
+          z = idx === 0 ? -1.45 : 0.55;
+        }
+        // Keep bedroom desk character in clear left-floor space away from the blue tub & nightstand!
+        if (loc === "phong_ngu" && basePose === "draw_notebook") {
+          x = -1.65; z = -0.35;
+        }
 
         const rotY = isHeroAction && isActor ? 0.08 : n === 1 ? 0.08 : x < 0 ? 0.58 : -0.58;
         const lookX = isHeroAction && isActor ? 0 : n === 1 ? 0 : x < 0 ? 0.35 : -0.35;
@@ -872,7 +893,8 @@ export class Studio3DEngine {
       });
 
       const propKey = (ev.prop && ev.prop.key) || ev.autoProp || "";
-      if (propKey && this.props.has(propKey)) {
+      const stickmanInlineProps = new Set(["vali", "ban_ve_thap", "hop_banh_dong", "banh_sinh_nhat", "nen_tat", "que_diem", "den_hai_dang", "canh_dieu", "tien_do", "dien_thoai"]);
+      if (propKey && this.props.has(propKey) && !(this.styleMode === "stickman_25d" && stickmanInlineProps.has(propKey))) {
         if (ev.prop && ev.prop.key) {
           addProp(propKey, 0, 1.35, 0.85, 0.18, t * 0.6, 0, propKey === "kiem" ? 1.55 : 2.15);
           camPos.set(0.3, 1.55 + groundY, 2.9); camLook.set(0, 1.32 + groundY, 0.8);
@@ -894,7 +916,28 @@ export class Studio3DEngine {
       const isPortrait = this.height > this.width;
       const distMult = isPortrait ? 1.62 : 1.0;
 
-      if (isHeroAction && aPos) {
+      // Dedicated Editorial Camera Cut Overrides (JZeno/SRT + TOI!)
+      const camMode = ev.camOverride || ev.cameraHint || "";
+      if (camMode === "top_down") {
+        camPos.set(0.3, 10.6 + groundY, 0.4);
+        camLook.set(0.3, groundY, -0.4);
+        camFov = 46;
+        camTag = "top_down";
+      } else if (camMode === "closeup_hand" && aPos) {
+        camPos.set(aPos.x + 0.35, 1.05 + groundY, aPos.z + 2.05 * distMult);
+        camLook.set(aPos.x + 0.12, 0.92 + groundY, aPos.z);
+        camTag = "closeup_hand";
+      } else if (camMode === "tiny_in_doorway" || (loc === "toa_thap" && camMode !== "closeup_speaker" && camMode !== "closeup_hand")) {
+        if (aPos) { aPos.x = 0; aPos.z = -1.45; }
+        camPos.set(0, 1.85 + groundY, 10.8 * distMult);
+        camLook.set(0, 2.75 + groundY, -2.6);
+        camFov = 48;
+        camTag = "tiny_in_doorway";
+      } else if (loc === "duong_dua") {
+        camPos.set(-1.2, 2.8 + groundY, 7.2 * distMult);
+        camLook.set(0.4, 0.6 + groundY, -0.4);
+        camTag = "race_side";
+      } else if (isHeroAction && aPos) {
         // Low-angle Dutch tilt Hero Shot with flying embers & debris (Screenshot 3!)
         camPos.set(aPos.x - 0.35, 1.12 + groundY, aPos.z + 2.65 * distMult);
         camLook.set(aPos.x, 1.56 + groundY, aPos.z);
@@ -1045,7 +1088,14 @@ export class Studio3DEngine {
 
     // Selective time-freeze lighting (cool icy rim vs vibrant normal room!)
     if (ev.location !== "hanh_tinh") {
-      if (isFrozen) {
+      if (ev.autoProp === "nen_tat") {
+        // Candle just blown out: dim room softly while keeping warm facial rim light!
+        this.hemiLight.intensity = 0.24;
+        this.dirLight.color.setHex(0x94a3b8);
+        this.dirLight.intensity = 0.42;
+        this.rimLight.color.setHex(0xfde68a);
+        this.rimLight.intensity = 0.95;
+      } else if (isFrozen) {
         this.dirLight.color.setHex(0xdbeafe);
         this.dirLight.intensity = 1.38;
         this.rimLight.color.setHex(0x38bdf8);
@@ -1055,6 +1105,11 @@ export class Studio3DEngine {
         this.dirLight.intensity = 1.05;
         this.rimLight.color.setHex(0xfde68a);
         this.rimLight.intensity = 0.85;
+      } else if (ev.timeOfDay === "hoang_hon") {
+        this.dirLight.color.setHex(0xffa95c);
+        this.dirLight.intensity = 1.62;
+        this.rimLight.color.setHex(0x93c5fd);
+        this.rimLight.intensity = 0.72;
       } else if (ev.timeOfDay === "chieu") {
         this.dirLight.color.setHex(0xffd2a1);
         this.dirLight.intensity = 1.55;
@@ -1081,6 +1136,20 @@ export class Studio3DEngine {
         this.stasisGears.forEach((g) => { g.rotation.z = g.userData.baseZ; });
         this.stasisShards.forEach((s) => { s.rotation.set(...s.userData.baseRot); });
       }
+    }
+
+    // Dynamic lighthouse oil-lamp ignition & sweeping searchlight beam!
+    if (this.envMeta && this.envMeta.updateLampLit) {
+      let isLit = false;
+      let power = 0;
+      if (ev.inferredPose === "light_match" || ev.autoProp === "que_diem") {
+        if (u >= 0.52) { isLit = true; power = smoothstep(0.52, 0.78, u); }
+      } else if (ev.location === "hai_dang") {
+        // Stay lit on beats after light_match in same scene!
+        const litPrior = this.timeline.events.slice(0, idx).some((pe) => pe.location === "hai_dang" && (pe.inferredPose === "light_match" || pe.autoProp === "que_diem"));
+        if (litPrior || ev.autoProp === "den_hai_dang") { isLit = true; power = 1.0; }
+      }
+      this.envMeta.updateLampLit(isLit, power);
     }
 
     // Compute beat state + staggered lead-and-follow blend within same scene
@@ -1197,12 +1266,19 @@ export class Studio3DEngine {
     // --- 2.5D HYBRID STICKMAN MODE: Sunlit 3D World + 2D Vector Stickman Characters ---
     if (this.styleMode === "stickman_25d") {
       this._hideAllDynamic();
+      const hiddenTop = [];
+      if (curState.camTag === "top_down" && this.envGroup) {
+        this.envGroup.traverse((o) => {
+          if (o.visible && o.userData && o.userData.noTopDown) { o.visible = false; hiddenTop.push(o); }
+        });
+      }
       if (this.bokehPass && this.bokehPass.uniforms && this.bokehPass.uniforms.focus) {
         this.bokehPass.uniforms.focus.value = Math.max(1.2, camPos.distanceTo(camLook));
         this.bokehPass.enabled = this.dofEnabled && ev.location !== "hanh_tinh";
       }
       if (this.composer) this.composer.render();
       else this.renderer.render(this.scene, this.camera);
+      for (const o of hiddenTop) o.visible = true;
 
       ctx.save();
       ctx.clearRect(0, 0, this.width, this.height);
@@ -1214,7 +1290,7 @@ export class Studio3DEngine {
       const smRes = this.stickman25d.renderOverlay(ctx, {
         ev, u, t: this.curTime, width: this.width, height: this.height,
         roles: this.parsed?.roles || {}, charsMap: curState.chars,
-        lip, camera: this.camera, isFrozen, isRewind,
+        lip, camera: this.camera, isFrozen, isRewind, camTag: curState.camTag,
       });
 
       const dispText = ev.displayText || ev.text;
@@ -1222,7 +1298,7 @@ export class Studio3DEngine {
       const dispEnd = ev.displayEndingParts || ev.endingParts || [dispText];
       if (ev.type === "chapter") this._drawChapterCard(ctx, dispText, u, labels);
       else if (ev.type === "ending") this._drawEndingCard(ctx, dispEnd, u);
-      else {
+      else if (ev.type !== "silent") {
         if (ev.scoreBadge) this._drawBadge(ctx, `★ ${ev.scoreBadge}`, this.width - 180, 22, "rgba(220,38,38,0.92)", "#fef08a");
         if (dispMs && dispMs.length) this._drawMilestones(ctx, dispMs, u, labels);
         if (ev.type === "thought") this._drawThoughtBubble(ctx, dispText, smRes.thoughtPos);
@@ -1327,7 +1403,7 @@ export class Studio3DEngine {
 
     if (ev.type === "chapter") this._drawChapterCard(ctx, dispText, u, labels);
     else if (ev.type === "ending") this._drawEndingCard(ctx, dispEnd, u);
-    else {
+    else if (ev.type !== "silent") {
       if (isFrozen && heroHoloPos) {
         this._drawBreathHoloHUD(ctx, heroHoloPos, u, this.curTime, labels);
       }
@@ -1698,6 +1774,7 @@ export class Studio3DEngine {
         choreo: e.choreo, location: e.location, locationRaw: e.locationRaw,
         milestones: e.milestones, endingParts: e.endingParts,
         counterHud: e.counterHud, counterNum: e.counterNum, prevCounterNum: e.prevCounterNum,
+        statusHud: e.statusHud, charAges: e.charAges, camOverride: e.camOverride, silentDur: e.silentDur,
       })),
       sfxEvents: this.timeline.sfxEvents,
       propStats: this.propFactory.getStats(),

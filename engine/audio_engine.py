@@ -140,6 +140,11 @@ def synthesize_event_voices(
 
     for i, ev in enumerate(events):
         etype = ev.get("type")
+        if etype == "silent":
+            s_dur = float(ev.get("silentDur") or ev.get("dur") or 2.6)
+            durations.append(round(max(0.8, min(12.0, s_dur)), 3))
+            lip_syncs.append([])
+            continue
         if etype not in ("narrate", "dialogue", "thought"):
             durations.append(2.4 if etype == "chapter" else 4.6)
             lip_syncs.append([])
@@ -265,6 +270,24 @@ def _make_sfx(name: str) -> np.ndarray:
         burst = np.convolve(rng.standard_normal(n).astype(np.float32), np.ones(10) / 10, mode="same")
         mod = 0.4 + 0.6 * np.abs(np.sin(2 * np.pi * 5.2 * t))
         return (burst * mod * _env(n, 0.15, 0.5) * 0.28).astype(np.float32)
+    if name == "car_engine":
+        n = int(1.1 * SR)
+        t = np.arange(n) / SR
+        freq = 92.0 + 185.0 * (t / 1.1) ** 1.3
+        saw = (np.sin(2 * np.pi * np.cumsum(freq) / SR) + 0.35 * np.sin(4 * np.pi * np.cumsum(freq) / SR))
+        rumble = np.convolve(rng.standard_normal(n).astype(np.float32), np.ones(24) / 24, mode="same") * 0.22
+        return ((saw * 0.32 + rumble) * _env(n, 0.08, 0.28)).astype(np.float32)
+    if name == "splash":
+        n = int(0.85 * SR)
+        t = np.arange(n) / SR
+        noise = np.convolve(rng.standard_normal(n).astype(np.float32), np.ones(8) / 8, mode="same")
+        return (noise * np.exp(-t * 3.8) * _env(n, 0.01, 0.25) * 0.65).astype(np.float32)
+    if name == "match_strike":
+        n = int(0.45 * SR)
+        t = np.arange(n) / SR
+        scratch = rng.standard_normal(n).astype(np.float32) * np.exp(-((t - 0.08) ** 2) / 0.0016) * 0.72
+        flare = np.convolve(rng.standard_normal(n).astype(np.float32), np.ones(20) / 20, mode="same") * np.exp(-t * 4.5) * 0.45
+        return ((scratch + flare) * _env(n, 0.005, 0.15)).astype(np.float32)
     return np.zeros(int(0.1 * SR), dtype=np.float32)
 
 

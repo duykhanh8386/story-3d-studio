@@ -9,10 +9,12 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import time
+import unicodedata
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -93,6 +95,8 @@ def main() -> None:
     music_vol = float(job.get("music_vol", 50))
     max_seconds = float(job.get("max_seconds") or 0)
     max_beats = int(job.get("max_beats") or 0)
+    start_beat = int(job.get("start_beat") or 0)  # 1-based inclusive
+    end_beat = int(job.get("end_beat") or 0)      # 1-based inclusive
     cache_dir = Path(job.get("tts_cache_dir") or (out_dir.parent.parent / "tts_cache"))
 
     if aspect == "9:16":
@@ -116,18 +120,24 @@ def main() -> None:
             {"script": script, "w": w, "h": h, "styleMode": style_mode, "subStyle": subtitle_style, "showSub": show_subtitles, "lang": target_lang},
         )
 
-        events = summary.get("events", [])
-        if max_beats > 0:
-            events = events[:max_beats]
-        if not events:
+        all_events = summary.get("events", [])
+        if not all_events:
             raise RuntimeError("Kịch bản không có cảnh nào để render.")
+
+        s_idx = max(0, start_beat - 1) if start_beat > 0 else 0
+        e_idx = min(len(all_events), end_beat) if end_beat > 0 else len(all_events)
+        if max_beats > 0:
+            e_idx = min(e_idx, s_idx + max_beats)
+        if s_idx >= e_idx:
+            raise RuntimeError(f"Khoảng cảnh không hợp lệ (start_beat={start_beat}, end_beat={end_beat}, tổng={len(all_events)}).")
+        events = all_events[s_idx:e_idx]
 
         # Auto-translate display text, signs & spoken lines if target_lang != "vi"
         if target_lang != "vi":
             if not translation or translation.get("lang") != target_lang:
                 progress(4, f"Đang dịch toàn bộ lời thoại & chữ trên màn hình sang ({target_lang})...")
                 translation = TR.translate_timeline_texts(
-                    events=summary.get("events", []),
+                    events=all_events,
                     title=summary.get("title") or "",
                     social=summary.get("social") or {},
                     target_lang=target_lang,
@@ -140,9 +150,9 @@ def main() -> None:
                     ev["displayText"] = te["text"]
 
         effective_music = music_style or summary.get("music") or "kich_tinh"
-        progress(5, f"Đã phân tích {len(events)} nhịp cảnh ({target_lang}). Bắt đầu tạo giọng đọc...")
+        progress(5, f"Đã phân tích {len(events)} nhịp cảnh ({s_idx + 1}..{e_idx}/{len(all_events)}, {target_lang}). Bắt đầu tạo giọng đọc...")
 
-        durations, lip_syncs, audio_map = AE.synthesize_event_voices(
+        durations, lip_syncs, audio_map_slice = AE.synthesize_event_voices(
             events=events,
             work_dir=work_dir,
             cache_dir=cache_dir,
@@ -153,9 +163,11 @@ def main() -> None:
             target_lang=target_lang,
         )
 
-        # Reload timeline with exact TTS durations & lip-sync envelopes + localized text & subtitle toggle
-        full_durations = durations if max_beats <= 0 else (durations + [0.1] * max(0, len(summary.get("events", [])) - len(durations)))
-        full_lips = lip_syncs if max_beats <= 0 else (lip_syncs + [[] for _ in range(max(0, len(summary.get("events", [])) - len(lip_syncs)))])
+        # Pad prefix/suffix beats with tiny placeholders so cumulative ĐẾM:/CẤP:/TUỔI:/NHÃN: stay intact!
+        prefix_n = s_idx
+        suffix_n = max(0, len(all_events) - e_idx)
+        full_durations = ([0.25] * prefix_n) + durations + ([0.25] * suffix_n)
+        full_lips = ([[]] * prefix_n) + lip_syncs + ([[]] * suffix_n)
         tl = page.evaluate(
             """async ({script, durs, lips, styleMode, subStyle, showSub, lang, tr}) => {
                 await window.Studio3D.loadScript(script, durs, lips);
@@ -168,12 +180,27 @@ def main() -> None:
             {"script": script, "durs": full_durations, "lips": full_lips, "styleMode": style_mode, "subStyle": subtitle_style, "showSub": show_subtitles, "lang": target_lang, "tr": translation},
         )
 
-        tl_events = tl["events"][: len(events)]
-        total_sec = float(tl_events[-1]["t1"]) if tl_events else float(tl["totalDuration"])
+        raw_tl_slice = tl["events"][s_idx:e_idx]
+        t_offset = float(raw_tl_slice[0]["t0"]) if raw_tl_slice else 0.0
+        t_end = float(raw_tl_slice[-1]["t1"]) if raw_tl_slice else float(tl["totalDuration"])
+        total_sec = max(0.5, t_end - t_offset)
         if max_seconds > 0:
             total_sec = min(total_sec, max_seconds)
 
-        sfx_events = [s for s in tl.get("sfxEvents", []) if s.get("t", 0) <= total_sec]
+        # Shift sliced timeline events & audio_map keys to local [0..total_sec] for clean shorter cuts!
+        tl_events = []
+        audio_map = {}
+        for local_i, ev in enumerate(raw_tl_slice):
+            ev_shifted = {**ev, "t0": round(float(ev["t0"]) - t_offset, 3), "t1": round(float(ev["t1"]) - t_offset, 3)}
+            tl_events.append(ev_shifted)
+            if local_i in audio_map_slice:
+                audio_map[local_i] = audio_map_slice[local_i]
+
+        sfx_events = [
+            {**s, "t": round(float(s.get("t", 0)) - t_offset, 3)}
+            for s in tl.get("sfxEvents", [])
+            if t_offset - 0.02 <= float(s.get("t", 0)) <= t_offset + total_sec
+        ]
         audio_wav = str(work_dir / "audio.wav")
         progress(48, "Đang trộn giọng đọc, nhạc nền & hiệu ứng âm thanh...")
         AE.mix_full_audio(
@@ -186,11 +213,11 @@ def main() -> None:
             out_wav=audio_wav,
         )
 
-        # Capture thumbnail from an iconic frame (~15% into video or first freeze beat)
-        thumb_t = min(total_sec * 0.35, next((e["t0"] + e["dur"] * 0.45 for e in tl_events if e.get("timeMode") == "freeze"), min(2.0, total_sec * 0.5)))
+        # Capture thumbnail from an iconic frame inside the selected range
+        thumb_local_t = min(total_sec * 0.35, next((e["t0"] + e["dur"] * 0.45 for e in tl_events if e.get("timeMode") == "freeze"), min(2.0, total_sec * 0.5)))
         b64_thumb = page.evaluate(
             "(t) => { window.Studio3D.seek(t); return window.Studio3D.grabFrameBase64(0.92); }",
-            thumb_t,
+            t_offset + thumb_local_t,
         )
         thumb_path = out_dir / "thumb.jpg"
         thumb_path.write_bytes(base64.b64decode(b64_thumb.split(",", 1)[1]))
@@ -227,15 +254,15 @@ def main() -> None:
         for i in range(0, total_frames, batch):
             n_b = min(batch, total_frames - i)
             urls = page.evaluate(
-                """({start, count, fps}) => {
+                """({start, count, fps, offset}) => {
                     const out = [];
                     for (let k = 0; k < count; k++) {
-                        window.Studio3D.seek((start + k) / fps);
+                        window.Studio3D.seek(offset + (start + k) / fps);
                         out.push(window.Studio3D.grabFrameBase64(0.90));
                     }
                     return out;
                 }""",
-                {"start": i, "count": n_b, "fps": fps},
+                {"start": i, "count": n_b, "fps": fps, "offset": t_offset},
             )
             for u_str in urls:
                 ff_proc.stdin.write(base64.b64decode(u_str.split(",", 1)[1]))
@@ -276,6 +303,23 @@ def main() -> None:
         check=True,
     )
 
+    # Non-destructive versioned copy inside created_videos/<slug>.mp4 (_2.mp4, _3.mp4...)
+    created_dir = out_dir.parent.parent / "created_videos"
+    created_dir.mkdir(parents=True, exist_ok=True)
+    raw_title = str(summary.get("title") or "stickman_movie")
+    slug = unicodedata.normalize("NFKD", raw_title).encode("ascii", "ignore").decode("ascii").lower()
+    slug = re.sub(r"[^a-z0-9]+", "_", slug).strip("_")[:48] or "stickman_movie"
+    dest_mp4 = created_dir / f"{slug}.mp4"
+    ver_num = 2
+    while dest_mp4.exists():
+        dest_mp4 = created_dir / f"{slug}_{ver_num}.mp4"
+        ver_num += 1
+    try:
+        shutil.copy2(final_mp4, dest_mp4)
+        versioned_path = str(dest_mp4)
+    except Exception:
+        versioned_path = str(final_mp4)
+
     elapsed = round(time.time() - t_start, 1)
     info = {
         "title": summary.get("title") or "Video 3D",
@@ -287,6 +331,9 @@ def main() -> None:
         "resolution": res,
         "size_mb": round(final_mp4.stat().st_size / (1024 * 1024), 2),
         "elapsed_sec": elapsed,
+        "start_beat": s_idx + 1,
+        "end_beat": e_idx,
+        "versioned_file": versioned_path,
         "prop_stats": summary.get("propStats", []),
         "social": summary.get("social", {}),
     }
@@ -294,7 +341,7 @@ def main() -> None:
 
     # Clean up temporary WAV/video intermediates
     shutil.rmtree(work_dir, ignore_errors=True)
-    progress(100, f"Hoàn tất! {final_mp4.name} ({info['size_mb']} MB, {elapsed}s)")
+    progress(100, f"Hoàn tất! {dest_mp4.name} ({info['size_mb']} MB, {elapsed}s)")
 
 
 if __name__ == "__main__":

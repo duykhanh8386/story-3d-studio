@@ -1271,12 +1271,305 @@ function buildPhongGym(root) {
   return { clock: null, updateWallCounter: counterDisp.update, treadmillDeckY: 0.22 };
 }
 
+// NEW v2.6.0 Scene 1: Monumental Skyscraper Tower Plaza ("toa_thap")
+function buildToaThap(root) {
+  const sky = new THREE.Mesh(
+    new THREE.PlaneGeometry(58, 34),
+    new THREE.MeshBasicMaterial({ map: makeSkyTexture("#4a98f5", "#bae6fd", "#fff5db") })
+  );
+  sky.position.set(0, 14, -18);
+  root.add(sky);
+
+  // Polished granite plaza floor
+  const plazaTile = makeTileTexture("#cbd5e1", "#e2e8f0", 10, 512, 3);
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(34, 28),
+    new THREE.MeshStandardMaterial({ map: plazaTile.map, roughness: 0.34, metalness: 0.08 })
+  );
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; root.add(floor);
+
+  // Wide marble entrance steps
+  root.add(makeRoundedBox(10.8, 0.24, 3.8, 0xf1f5f9, 0, 0.12, -2.4, 0.48, 0.03));
+  root.add(makeRoundedBox(9.8, 0.24, 3.0, 0xe2e8f0, 0, 0.36, -2.9, 0.48, 0.03));
+
+  // Giant cyan-glass corporate tower matching the notebook tower drawing!
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.16, metalness: 0.55 });
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.42, metalness: 0.5 });
+  const towerCore = new THREE.Mesh(new THREE.BoxGeometry(9.6, 18.0, 4.2), glassMat);
+  towerCore.position.set(0, 9.0, -5.8); towerCore.receiveShadow = true; towerCore.castShadow = true;
+  root.add(towerCore);
+  // Tiered upper spire crown
+  const tier2 = new THREE.Mesh(new THREE.BoxGeometry(6.4, 6.5, 3.4), glassMat);
+  tier2.position.set(0, 18.2, -5.8); root.add(tier2);
+  const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.22, 4.2, 10), frameMat);
+  spire.position.set(0, 23.0, -5.8); root.add(spire);
+  // Glass curtain-wall mullions
+  for (let mx = -4.2; mx <= 4.2; mx += 1.4) {
+    const col = new THREE.Mesh(new THREE.BoxGeometry(0.14, 18.0, 0.18), frameMat);
+    col.position.set(mx, 9.0, -3.65); root.add(col);
+  }
+  for (let my = 4.6; my <= 17.5; my += 1.65) {
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(9.75, 0.12, 0.18), frameMat);
+    beam.position.set(0, my, -3.65); root.add(beam);
+  }
+
+  // Monumental Grand Lobby Portal Doorway (3.4m wide x 4.6m tall so character looks tiny!)
+  const lobbyBack = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.4, 4.4),
+    new THREE.MeshBasicMaterial({ color: 0x0f172a })
+  );
+  lobbyBack.position.set(0, 2.2, -3.64); root.add(lobbyBack);
+  // Warm interior lobby glow
+  const lobbyGlow = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.9, 3.9),
+    new THREE.MeshBasicMaterial({ color: 0xfef3c7, transparent: true, opacity: 0.36 })
+  );
+  lobbyGlow.position.set(0, 2.1, -3.62); root.add(lobbyGlow);
+  // Portal bronze/steel pillars + overhanging canopy
+  root.add(makeRoundedBox(0.45, 4.9, 0.65, 0x334155, -1.92, 2.45, -3.45, 0.35, 0.04));
+  root.add(makeRoundedBox(0.45, 4.9, 0.65, 0x334155, 1.92, 2.45, -3.45, 0.35, 0.04));
+  root.add(makeRoundedBox(5.2, 0.48, 1.6, 0x0f172a, 0, 4.85, -3.0, 0.35, 0.05));
+  root.add(makeRoundedBox(4.8, 0.12, 1.3, 0x38bdf8, 0, 4.58, -2.95, 0.25, 0.02));
+
+  // Flanking potted plaza trees
+  root.add(makePottedPlant(-3.8, 0.18, -1.8, 1.25));
+  root.add(makePottedPlant(3.8, 0.18, -1.8, 1.25));
+  addSunShafts(root, [[-2.8, 4.0, -2.0, -0.32], [2.8, 4.0, -2.0, -0.28]]);
+  return { clock: null, terraceY: 0 };
+}
+
+// NEW v2.6.0 Scene 2: Dark Coastal Lighthouse ("hai_dang") with dynamic lamp ignition!
+function buildHaiDang(root) {
+  // Deep night sky backdrop
+  const sky = new THREE.Mesh(
+    new THREE.PlaneGeometry(54, 30),
+    new THREE.MeshBasicMaterial({ map: makeSpaceNebulaTexture() })
+  );
+  sky.position.set(0, 10, -18); root.add(sky);
+
+  // Dark ocean water plane below cliff
+  const ocean = new THREE.Mesh(
+    new THREE.PlaneGeometry(54, 32),
+    new THREE.MeshStandardMaterial({ color: 0x0a1e38, roughness: 0.22, metalness: 0.65 })
+  );
+  ocean.rotation.x = -Math.PI / 2;
+  ocean.position.set(0, -0.55, -8.5);
+  root.add(ocean);
+
+  // Subtle moonlight wave glints
+  const glintMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.26 });
+  for (let i = 0; i < 10; i++) {
+    const g = new THREE.Mesh(new THREE.BoxGeometry(1.4 + (i % 3) * 0.7, 0.04, 0.12), glintMat);
+    g.position.set(((i * 3.1) % 14) - 7, -0.51, -3.5 - i * 1.1);
+    root.add(g);
+  }
+
+  // Round stone lighthouse lantern-room platform
+  const deck = new THREE.Mesh(
+    new THREE.CylinderGeometry(4.2, 4.6, 0.6, 24),
+    new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 })
+  );
+  deck.position.set(0, -0.3, 0); deck.receiveShadow = true; root.add(deck);
+  // White/red railing posts
+  const railMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.55 });
+  for (let i = 0; i < 10; i++) {
+    const a = Math.PI * 0.15 + (i / 9) * Math.PI * 0.7;
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.1, 8), railMat);
+    p.position.set(Math.cos(a) * 3.85, 0.55, -Math.sin(a) * 3.4);
+    root.add(p);
+  }
+  // Curved arched lighthouse stone wall behind lantern
+  const backTower = new THREE.Mesh(
+    new THREE.CylinderGeometry(3.9, 3.9, 4.8, 24, 1, true, Math.PI * 0.68, Math.PI * 0.64),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.82, side: THREE.DoubleSide })
+  );
+  backTower.position.set(0, 2.3, -0.2); root.add(backTower);
+
+  // Central Brass Oil Lamp Pedestal (right beside protagonist!)
+  const lampGroup = new THREE.Group();
+  lampGroup.position.set(0.85, 0, -0.35);
+  lampGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 0.92, 16), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.55, metalness: 0.45 })));
+  lampGroup.children[0].position.y = 0.46;
+  const brass = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.28, metalness: 0.82 });
+  const baseRing = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.30, 0.14, 16), brass);
+  baseRing.position.y = 0.98; lampGroup.add(baseRing);
+  const topCap = new THREE.Mesh(new THREE.ConeGeometry(0.30, 0.24, 16), brass);
+  topCap.position.y = 1.66; lampGroup.add(topCap);
+
+  // Glass lantern cylinder & switchable flame + volumetric searchlight beam!
+  const bulbMat = new THREE.MeshStandardMaterial({
+    color: 0x334155, emissive: 0xffc83d, emissiveIntensity: 0.0, roughness: 0.18, transparent: true, opacity: 0.88,
+  });
+  const bulb = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.52, 16), bulbMat);
+  bulb.position.y = 1.30; lampGroup.add(bulb);
+
+  const flameMat = new THREE.MeshBasicMaterial({ color: 0xfff3a1, transparent: true, opacity: 0.0 });
+  const flame = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), flameMat);
+  flame.scale.set(0.8, 1.45, 0.8); flame.position.y = 1.28; lampGroup.add(flame);
+
+  const beamGeo = new THREE.ConeGeometry(1.15, 7.5, 24, 1, true);
+  beamGeo.rotateZ(Math.PI / 2);
+  beamGeo.translate(3.75, 0, 0);
+  const beamMat = new THREE.MeshBasicMaterial({
+    color: 0xfef08a, transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  const beam = new THREE.Mesh(beamGeo, beamMat);
+  beam.position.set(0.18, 1.32, -0.15);
+  beam.rotation.y = 0.06;
+  lampGroup.add(beam);
+  beam.userData.noDepthFX = true;
+
+  const lampPoint = new THREE.PointLight(0xffcf6e, 0.0, 10);
+  lampPoint.position.set(0, 1.35, 0.45);
+  lampGroup.add(lampPoint);
+  root.add(lampGroup);
+
+  const updateLampLit = (lit, power = 1.0) => {
+    const p = lit ? Math.max(0, Math.min(1, power)) : 0;
+    bulbMat.emissiveIntensity = p * 2.2;
+    bulbMat.color.setHex(p > 0.1 ? 0xfff6c7 : 0x334155);
+    flameMat.opacity = p * 0.96;
+    beamMat.opacity = p * 0.24;
+    lampPoint.intensity = p * 4.2;
+  };
+  return { clock: null, updateLampLit, terraceY: 0 };
+}
+
+// NEW v2.6.0 Scene 3: Racing Circuit & Checkered Finish Arch ("duong_dua")
+function buildDuongDua(root) {
+  // Bright green infield grass
+  const grass = new THREE.Mesh(
+    new THREE.PlaneGeometry(46, 34),
+    new THREE.MeshStandardMaterial({ color: 0x4ca64c, roughness: 0.9 })
+  );
+  grass.rotation.x = -Math.PI / 2; grass.receiveShadow = true; root.add(grass);
+
+  // Dark asphalt straightaway & sweeping final curve
+  const roadMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 });
+  const straight = new THREE.Mesh(new THREE.PlaneGeometry(24, 5.4), roadMat);
+  straight.rotation.x = -Math.PI / 2; straight.position.set(0, 0.015, -0.4); straight.receiveShadow = true;
+  root.add(straight);
+
+  // Red & white alternating racing kerbs on both track edges
+  for (let i = -11; i <= 11; i++) {
+    const col = Math.abs(i) % 2 === 0 ? 0xef4444 : 0xf8fafc;
+    const m = new THREE.MeshStandardMaterial({ color: col, roughness: 0.6 });
+    const kTop = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.06, 0.42), m);
+    kTop.position.set(i, 0.03, -3.15);
+    const kBot = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.06, 0.42), m);
+    kBot.position.set(i, 0.03, 2.35);
+    root.add(kTop, kBot);
+  }
+  // Dashed white lane divider
+  const dashMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+  for (let x = -10; x <= 10; x += 2.2) {
+    const d = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.16), dashMat);
+    d.rotation.x = -Math.PI / 2; d.position.set(x, 0.025, -0.4); root.add(d);
+  }
+
+  // Checkered FINISH line painted on asphalt at x = 2.6
+  const chkC = document.createElement("canvas");
+  chkC.width = 64; chkC.height = 256;
+  const cx = chkC.getContext("2d");
+  for (let r = 0; r < 16; r++) {
+    for (let c = 0; c < 4; c++) {
+      cx.fillStyle = (r + c) % 2 === 0 ? "#ffffff" : "#0f172a";
+      cx.fillRect(c * 16, r * 16, 16, 16);
+    }
+  }
+  const chkTex = new THREE.CanvasTexture(chkC);
+  chkTex.colorSpace = THREE.SRGBColorSpace;
+  const finishLine = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.92, 5.2),
+    new THREE.MeshBasicMaterial({ map: chkTex })
+  );
+  finishLine.rotation.x = -Math.PI / 2; finishLine.position.set(2.6, 0.03, -0.4); root.add(finishLine);
+
+  // Overhead FINISH gantry arch (legs at sides; top beam pushed high & excluded from top-down obstacle!)
+  root.add(makeRoundedBox(0.32, 3.8, 0.32, 0xe2e8f0, 2.6, 1.9, -3.55, 0.4, 0.04));
+  root.add(makeRoundedBox(0.32, 3.8, 0.32, 0xe2e8f0, 2.6, 1.9, 2.75, 0.4, 0.04));
+  const banner = makeRoundedBox(0.42, 0.55, 6.7, 0x0f172a, 2.6, 3.65, -0.4, 0.4, 0.03);
+  banner.userData.noTopDown = true;
+  root.add(banner);
+  // Subtle grandstand & clouds behind
+  root.add(makeRoundedBox(10.0, 1.4, 2.2, 0xd6d3d1, -1.5, 0.7, -5.8, 0.7, 0.06));
+  const sky = new THREE.Mesh(
+    new THREE.PlaneGeometry(54, 24),
+    new THREE.MeshBasicMaterial({ map: makeSkyTexture("#4a98f5", "#bae6fd", "#fef3c7") })
+  );
+  sky.position.set(0, 10, -14); root.add(sky);
+  return { clock: null, terraceY: 0 };
+}
+
+// NEW v2.6.0 Scene 4: Caribbean Pirate Ship Deck ("boong_tau")
+function buildBoongTau(root) {
+  const sky = new THREE.Mesh(
+    new THREE.PlaneGeometry(58, 30),
+    new THREE.MeshBasicMaterial({ map: makeSkyTexture("#2b6cb0", "#90cdf4", "#fbd38d") })
+  );
+  sky.position.set(0, 11, -18); root.add(sky);
+
+  // Rolling turquoise ocean surrounding deck
+  const sea = new THREE.Mesh(
+    new THREE.PlaneGeometry(60, 40),
+    new THREE.MeshStandardMaterial({ color: 0x0e7490, roughness: 0.25, metalness: 0.35 })
+  );
+  sea.rotation.x = -Math.PI / 2; sea.position.set(0, -0.7, -6); root.add(sea);
+
+  // Wooden ship deck planks
+  const wood = makeWoodTexture("#9e6b3f", "#7a4e2a", 4);
+  const deck = new THREE.Mesh(
+    new THREE.BoxGeometry(11.6, 0.9, 6.4),
+    new THREE.MeshStandardMaterial({ map: wood.map, bumpMap: wood.bumpMap, bumpScale: 0.015, roughness: 0.72 })
+  );
+  deck.position.set(0, -0.45, -0.2); deck.receiveShadow = true; root.add(deck);
+
+  // Wooden gunwale railing at back & sides
+  root.add(makeRoundedBox(11.6, 0.85, 0.28, 0x6b4226, 0, 0.42, -3.25, 0.75, 0.04));
+  root.add(makeRoundedBox(11.8, 0.14, 0.36, 0x925f36, 0, 0.88, -3.25, 0.65, 0.03));
+  for (let rx = -5.2; rx <= 5.2; rx += 1.3) {
+    root.add(makeRoundedBox(0.18, 0.9, 0.18, 0x5c361d, rx, 0.44, -3.15, 0.7, 0.02));
+  }
+
+  // Tall wooden mast + billowing cream sail
+  const mast = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.18, 0.26, 9.5, 14),
+    new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.8 })
+  );
+  mast.position.set(-0.2, 4.4, -2.55); mast.castShadow = true; root.add(mast);
+  const yard = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 6.4, 10), new THREE.MeshStandardMaterial({ color: 0x6b4226, roughness: 0.7 }));
+  yard.rotation.z = Math.PI / 2; yard.position.set(-0.2, 6.2, -2.45); root.add(yard);
+  const sailGeo = new THREE.PlaneGeometry(5.6, 3.6, 8, 6);
+  const sp = sailGeo.attributes.position;
+  for (let i = 0; i < sp.count; i++) {
+    const sy = sp.getY(i);
+    sp.setZ(i, Math.cos((sy / 3.6) * Math.PI) * 0.48);
+  }
+  sailGeo.computeVertexNormals();
+  const sail = new THREE.Mesh(sailGeo, new THREE.MeshStandardMaterial({ color: 0xf8f3e6, roughness: 0.9, side: THREE.DoubleSide }));
+  sail.position.set(-0.2, 4.35, -2.2); root.add(sail);
+
+  // Two dark deck net-launcher cannons on rear deck
+  for (const cx of [-3.4, 3.2]) {
+    const base = makeRoundedBox(0.75, 0.42, 0.95, 0x452a17, cx, 0.21, -2.15, 0.7, 0.04);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.19, 1.05, 12), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.7 }));
+    barrel.rotation.x = Math.PI / 2 - 0.18;
+    barrel.position.set(cx, 0.56, -2.45);
+    root.add(base, barrel);
+  }
+  return { clock: null, terraceY: 0 };
+}
+
 export function buildEnvironment3D(locationKey, timeOfDay = "sang", lang = "vi") {
   const root = new THREE.Group();
   const labels = SCENE_LABELS[lang] || SCENE_LABELS.vi;
   let extra = { clock: null };
   if (locationKey === "hien_nha") extra = buildHienNha(root);
   else if (locationKey === "phong_gym") extra = buildPhongGym(root);
+  else if (locationKey === "toa_thap") extra = buildToaThap(root);
+  else if (locationKey === "hai_dang") extra = buildHaiDang(root);
+  else if (locationKey === "duong_dua") extra = buildDuongDua(root);
+  else if (locationKey === "boong_tau") extra = buildBoongTau(root);
   else if (locationKey === "hanh_tinh") extra = buildHanhTinh(root);
   else if (locationKey === "thanh_pho_co") extra = buildThanhPhoCo(root);
   else if (locationKey === "hanh_lang") extra = buildHanhLang(root);
@@ -1293,7 +1586,9 @@ export function buildEnvironment3D(locationKey, timeOfDay = "sang", lang = "vi")
 
   const skyColor =
     locationKey === "hanh_tinh" ? 0x050914 :
+    locationKey === "hai_dang" ? 0x071024 :
     timeOfDay === "toi" ? 0x2c3b5e :
+    timeOfDay === "hoang_hon" ? 0xf7a568 :
     timeOfDay === "chieu" ? 0xf6c99a :
     timeOfDay === "trua" ? 0x8ad0ff :
     0xbfe6ff;

@@ -95,7 +95,7 @@
 <header>
   <div class="brand">
     <span>🎬 3D Story Video Studio</span>
-    <span class="pill" id="verBadge" title="Phiên bản & commit hiện tại">v2.5.0</span>
+    <span class="pill" id="verBadge" title="Phiên bản & commit hiện tại">v2.6.0</span>
     <span class="pill" id="scultaBadge">Sculta Rust WASM…</span>
     <span class="pill ok" id="ffBadge">FFmpeg OK</span>
   </div>
@@ -118,6 +118,7 @@
           <button class="sm" onclick="loadReelSample()">Mẫu 3: Thần Khí (Reel)</button>
           <button class="sm" onclick="load2DFableSample()">Mẫu 4: 2D Bẫy Khỉ</button>
           <button class="sm" onclick="loadStickmanStepSample()">Mẫu 5: Stickman $1/Bước</button>
+          <button class="sm" onclick="loadToiCinemaSample()">Mẫu 6: TOI &amp; Kể Hình Ảnh</button>
           <button class="sm" onclick="copyAiPrompt()">Chép prompt AI</button>
           <button class="sm" onclick="applyPreview()">⟳ Cập nhật 3D</button>
         </span>
@@ -549,6 +550,48 @@ KẾT: Nếu mỗi bước chân được 1 đô | bạn sẽ chạy bao xa mỗ
   await applyPreview();
 };
 
+window.loadToiCinemaSample = async () => {
+  $("styleSel").value = "stickman_25d";
+  engine.setStyleMode("stickman_25d");
+  $("aspectSel").value = "16:9";
+  window.onFormatChange();
+  $("scriptInput").value = `TÊN: Cậu Bé Mũ Len Đỏ & Tòa Tháp Trong Sổ Tay
+NHẠC: nhẹ
+GIỌNG KỂ: Quốc Tuấn
+VAI: Nam = dau trang, mu len do, ao xanh, nhỏ
+VAI: Mẹ = me
+VAI: Mèo = meo
+
+PHẦN: Giấc Mơ Trên Bàn Học
+CẢNH: phòng ngủ, sáng | Nam
+CẤP: Lv.1 Ước Mơ
+TUỔI: Nam = nhỏ
+[Nam: vẽ tháp]
+KỂ: Ngày nhỏ, Nam vẽ một *tòa tháp kính* cao ngút trời trong sổ tay. Chân cậu còn chưa chạm đất.
+TUỔI: Nam = lớn
+[Nam: vẽ tháp]
+KỂ: Năm tháng trôi qua ở chính chiếc bàn đó, bàn chân cậu *cuối cùng đã chạm sàn*.
+
+CẢNH: tòa tháp, sáng | Nam
+CẤP: Lv.100 Nhân Viên Mới
+GÓC: nhỏ trước cửa lớn
+[Nam: xách vali]
+KỂ: Giờ đây, Nam xách chặt chiếc vali bước vào *chính tòa tháp* mình từng vẽ.
+
+CẢNH: đường phố, hoàng hôn | Nam, Mèo
+[Nam: bế bánh]
+KỂ: Tan làm dưới ánh hoàng hôn, cậu mang *hộp bánh đóng kín* về cho mẹ.
+[Mèo: phóng ngang]
+[Nam: giữ hộp]
+KỂ: Một chú mèo lao ngang! Nam phanh gấp nhưng *giữ chặt hộp bánh* không rơi.
+
+CẢNH: phòng khách, tối | Nam, Mẹ
+[Mẹ: thổi nến]
+KỂ: Mẹ nhắm mắt *thổi tắt ngọn nến* trước khi căn phòng chìm vào ánh đèn ấm.
+TĨNH (2.4s): Giữ nhịp lặng ấm áp cho nụ cười hạnh phúc của mẹ.`;
+  await applyPreview();
+};
+
 window.onFormatChange = () => {
   const aspect = $("aspectSel").value;
   const wrap = $("stageWrap");
@@ -861,7 +904,7 @@ async function refreshUpdateStatus(silent = true) {
     const l = d.local || {};
     const rem = d.remote || {};
     if (l.short_sha && l.short_sha !== "unknown") {
-      badge.textContent = `v${l.version || "2.5.0"} · ${l.short_sha}`;
+      badge.textContent = `v${l.version || "2.6.0"} · ${l.short_sha}`;
       badge.title = `${l.mode === "git" ? "Git" : "Bundle EXE"} • ${l.message || l.sha}`;
     }
     if (!d.ok) {
@@ -946,7 +989,7 @@ async function boot() {
   voiceCatalog = await voicesR.json();
   $("ffBadge").textContent = info.ffmpeg ? "FFmpeg OK" : "Thiếu FFmpeg";
   if (info.version_info && info.version_info.short_sha) {
-    $("verBadge").textContent = `v${info.version_info.version || "2.5.0"} · ${info.version_info.short_sha}`;
+    $("verBadge").textContent = `v${info.version_info.version || "2.6.0"} · ${info.version_info.short_sha}`;
   }
   $("voicePreset").innerHTML = renderVoiceOptions();
 

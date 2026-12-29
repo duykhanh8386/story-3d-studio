@@ -15,6 +15,10 @@ export function normalizeLocation(raw) {
   const s = stripNorm(raw);
   if (s.includes("hien nha") || s.includes("cua nha") || s.includes("truoc nha") || s.includes("san truoc") || s.includes("truoc cua") || s.includes("porch") || s.includes("doorway") || s.includes("front door")) return "hien_nha";
   if (s.includes("phong gym") || s.includes("may chay bo") || s.includes("phong tap") || s.includes("treadmill") || s.includes("gym")) return "phong_gym";
+  if (s.includes("toa thap") || s.includes("toa nha") || s.includes("cao oc") || s.includes("cong ty lon") || s.includes("skyscraper") || s.includes("tower")) return "toa_thap";
+  if (s.includes("hai dang") || s.includes("bien dem") || s.includes("bo bien") || s.includes("lighthouse")) return "hai_dang";
+  if (s.includes("duong dua") || s.includes("truong dua") || s.includes("vach dich") || s.includes("race track") || s.includes("finish line")) return "duong_dua";
+  if (s.includes("boong tau") || s.includes("tau hai tac") || s.includes("tren tau") || s.includes("bien caribe") || s.includes("pirate ship")) return "boong_tau";
   if (s.includes("rung dem") || s.includes("khu rung") || s.includes("canh cay") || s.includes("forest") || s === "rung") return "rung_dem";
   if (s.includes("lang que") || s.includes("dong co") || s.includes("canh dong") || s.includes("meadow")) return "lang_que";
   if (s.includes("hanh tinh") || s.includes("vu tru") || s.includes("than khi") || s.includes("thien ha") || s.includes("planet")) return "hanh_tinh";
@@ -38,7 +42,8 @@ export function normalizeLocation(raw) {
 export function normalizeTimeOfDay(raw) {
   const s = stripNorm(raw);
   if (s.includes("toi") || s.includes("dem") || s.includes("khuya")) return "toi";
-  if (s.includes("chieu") || s.includes("hoang hon")) return "chieu";
+  if (s.includes("hoang hon") || s.includes("sunset") || s.includes("chieu ta")) return "hoang_hon";
+  if (s.includes("chieu")) return "chieu";
   if (s.includes("trua")) return "trua";
   return "sang";
 }
@@ -67,6 +72,18 @@ export function normalizePropKey(raw) {
   if (s.includes("tui tien") || s.includes("bao tien") || s.includes("vali tien")) return "tui_tien";
   if (s.includes("day xich") || s.includes("day dat cho") || s.includes("leash")) return "day_xich";
   if (s.includes("ba lo") || s.includes("balo") || s.includes("cap sach")) return "balo";
+  if (s.includes("vali") || s.includes("cap tap") || s.includes("suitcase") || s.includes("briefcase")) return "vali";
+  if (s.includes("ban ve") || s.includes("so tay") || s.includes("ve toa thap") || s.includes("notebook") || s.includes("tower drawing")) return "ban_ve_thap";
+  if (s.includes("hop banh") || s.includes("cake box")) return "hop_banh_dong";
+  if (s.includes("nen tat") || s.includes("thoi nen") || s.includes("blown candle")) return "nen_tat";
+  if (s.includes("banh sinh nhat") || s.includes("nen chay") || s.includes("banh kem") || s.includes("birthday cake")) return "banh_sinh_nhat";
+  if (s.includes("que diem") || s.includes("anh diem") || s.includes("match")) return "que_diem";
+  if (s.includes("den hai dang") || s.includes("ngon den") || s.includes("den dau") || s.includes("lamp")) return "den_hai_dang";
+  if (s.includes("canh dieu") || s.includes("day dieu") || s.includes("con dieu") || s.includes("kite")) return "canh_dieu";
+  if (s.includes("ruong kho bau") || s.includes("kho bau") || s.includes("treasure chest")) return "ruong_kho_bau";
+  if (s.includes("luoi") || s.includes("ban luoi") || s.includes("net")) return "luoi_bat";
+  if (s.includes("bang tot nghiep") || s.includes("mu tot nghiep") || s.includes("graduation")) return "bang_cap";
+  if (s.includes("the den") || s.includes("black card") || s.includes("the vip")) return "the_den";
   return s.replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
 }
 
@@ -115,6 +132,19 @@ export function normalizeAction(raw) {
   if (s.includes("kiet suc") || s.includes("tho doc") || s.includes("met la") || s.includes("exhausted")) return "exhausted";
   if (s.includes("an mung") || s.includes("nhay cang") || s.includes("reo ho") || s.includes("celebrate")) return "celebrate";
   if (s.includes("nhun vai") || s.includes("xoe tay") || s.includes("shrug")) return "shrug";
+  if (s.includes("ve thap") || s.includes("ve tranh") || s.includes("ghi chep") || s.includes("draw")) return "draw_notebook";
+  if (s.includes("xach vali") || s.includes("cam vali") || s.includes("nhac vali") || s.includes("lift_case") || s.includes("carry_suitcase")) return "carry_suitcase";
+  if (s.includes("be banh") || s.includes("cam hop banh") || s.includes("mang banh") || s.includes("carry_cake")) return "carry_cake";
+  if (s.includes("giu hop") || s.includes("thang bang") || s.includes("suyt roi") || s.includes("steady_box")) return "steady_box";
+  if (s.includes("thoi nen") || s.includes("uoc nguyen") || s.includes("blow_candle")) return "blow_candle";
+  if (s.includes("cham diem") || s.includes("quet diem") || s.includes("thap den") || s.includes("light_match")) return "light_match";
+  if (s.includes("duoi dieu") || s.includes("tha dieu") || s.includes("chase_kite")) return "chase_kite";
+  if (s.includes("nhay vo") || s.includes("bat lay") || s.includes("nhay ghe") || s.includes("leap_grab")) return "leap_grab";
+  if (s.includes("dau kiem") || s.includes("tranh kho bau") || s.includes("duel")) return "pirate_duel";
+  if (s.includes("ban luoi") || s.includes("quang luoi") || s.includes("fire_net")) return "fire_net";
+  if (s.includes("phong ngang") || s.includes("lao ngang") || s.includes("cat ngang") || s.includes("dart_across")) return "dart_across";
+  if (s.includes("dua xe") || s.includes("vuot len") || s.includes("lai xe") || s.includes("overtake") || s.includes("race_drive")) return "race_drive";
+  if (s.includes("quay lai giup") || s.includes("cuu doi thu") || s.includes("race_help")) return "race_help";
   if (s.includes("cuoi")) return "laugh";
   if (s.includes("khoc")) return "cry";
   if (s.includes("dam") || s.includes("danh")) return "fight";
@@ -146,9 +176,33 @@ export function extractSpans(rawText) {
   return { plain: clean.join("").replace(/\s+/g, " ").trim(), spans };
 }
 
-export function estimateDuration(text, type) {
+export function normalizeAgeScale(raw) {
+  const s = stripNorm(raw);
+  if (!s) return null;
+  if (s.includes("nho") || s.includes("tre em") || s.includes("con nit") || s.includes("be ") || s === "be" || s.includes("child") || s.includes("kid")) return 0.72;
+  if (s.includes("thieu nien") || s.includes("cap 2") || s.includes("cap 3") || s.includes("teen")) return 0.86;
+  if (s.includes("lon") || s.includes("truong thanh") || s.includes("nguoi lon") || s.includes("adult") || s.includes("grown")) return 1.0;
+  const num = parseFloat(s);
+  if (Number.isFinite(num) && num >= 0.45 && num <= 1.35) return num;
+  return null;
+}
+
+export function normalizeCamOverride(raw) {
+  const s = stripNorm(raw);
+  if (!s) return "";
+  if (s.includes("tren cao") || s.includes("tu tren") || s.includes("overhead") || s.includes("top down") || s.includes("top_down")) return "top_down";
+  if (s.includes("can tay") || s.includes("ban tay") || s.includes("closeup_hand") || s.includes("hand")) return "closeup_hand";
+  if (s.includes("nho truoc cua") || s.includes("cua lon") || s.includes("tiny_in_doorway") || s.includes("doorway")) return "tiny_in_doorway";
+  if (s.includes("toan canh") || s.includes("wide")) return "wide";
+  if (s.includes("can mat") || s.includes("can canh") || s.includes("closeup")) return "closeup_speaker";
+  if (s.includes("qua vai") || s.includes("ots")) return "ots_confront";
+  return "";
+}
+
+export function estimateDuration(text, type, silentDur = 0) {
   if (type === "chapter") return 2.4;
   if (type === "ending") return 4.6;
+  if (type === "silent") return Math.max(0.8, Math.min(12.0, Number(silentDur) || 2.6));
   const words = String(text || "").trim().split(/\s+/).filter(Boolean).length;
   const punct = (String(text || "").match(/[.!?…]/g) || []).length;
   const commas = (String(text || "").match(/[,:;]/g) || []).length;
@@ -192,6 +246,9 @@ export function parseScript(scriptText) {
   let pendingMilestones = null;
   let pendingCounter = null;
   let pendingTagUpdate = null;
+  let pendingAgeUpdate = null;
+  let pendingStatusBadge = null;
+  let pendingCamOverride = "";
   let inMilestones = false;
   let socialMode = "";
   let modelMode = null;
@@ -218,6 +275,9 @@ export function parseScript(scriptText) {
       milestones: pendingMilestones ? [...pendingMilestones] : null,
       counterRaw: pendingCounter !== null ? pendingCounter : "",
       tagUpdate: pendingTagUpdate ? { ...pendingTagUpdate } : null,
+      ageUpdate: pendingAgeUpdate ? { ...pendingAgeUpdate } : null,
+      statusRaw: pendingStatusBadge !== null ? pendingStatusBadge : null,
+      camOverride: pendingCamOverride || "",
       ...beat,
     };
     parsed.beats.push(item);
@@ -226,6 +286,9 @@ export function parseScript(scriptText) {
     pendingMilestones = null;
     pendingCounter = null;
     pendingTagUpdate = null;
+    pendingAgeUpdate = null;
+    pendingStatusBadge = null;
+    pendingCamOverride = "";
   };
 
   for (let i = 0; i < rawLines.length; i++) {
@@ -234,7 +297,7 @@ export function parseScript(scriptText) {
 
     // Multi-line custom Sculta model block
     if (modelMode) {
-      if (!line || /^(CẢNH|PHẦN|KỂ|NGHĨ|CẬN|MỐC|KẾT|\[)/i.test(line)) {
+      if (!line || /^(CẢNH|PHẦN|KỂ|NGHĨ|CẬN|MỐC|KẾT|TĨNH|CẢNH TĨNH|IM LẶNG|TUỔI|CẤP|TRẠNG THÁI|GÓC|\[)/i.test(line)) {
         parsed.customModels[modelMode.key] = modelMode.lines.join("\n").trim();
         modelMode = null;
       } else {
@@ -321,12 +384,72 @@ export function parseScript(scriptText) {
         .replace(/,?\s*giọng\s+[^,;]+/i, "")
         .replace(/,?\s*(?:biệt danh|nhãn)\s*(?:"[^"]+"|'[^']+'|[^,;]+)/i, "")
         .trim();
+      const inlineAge = normalizeAgeScale(roleType);
       parsed.roles[name] = {
         name,
         roleType: stripNorm(roleType),
         voiceHint: gMatch ? gMatch[1].trim() : "",
         tag,
+        ageScale: inlineAge !== null ? inlineAge : 1.0,
       };
+      continue;
+    }
+
+    // Age / scale progression directive: TUỔI: Nam = nhỏ | thiếu niên | lớn
+    if ((m = line.match(/^TUỔI\s*:\s*([^=]+)=\s*(.+)$/i))) {
+      const who = m[1].trim();
+      const sc = normalizeAgeScale(m[2].trim()) ?? 1.0;
+      if (!parsed.roles[who]) parsed.roles[who] = { name: who, roleType: stripNorm(who), voiceHint: "", tag: "", ageScale: sc };
+      else if (parsed.beats.length === 0) parsed.roles[who].ageScale = sc;
+      pendingAgeUpdate = { who, ageScale: sc };
+      continue;
+    }
+
+    // TOI Status / Level badge directive: CẤP: Lv.1 Kẻ Yếu | TRẠNG THÁI: Trùm Ngầm
+    if ((m = line.match(/^(?:CẤP|TRẠNG THÁI)\s*:\s*(.+)$/i))) {
+      const val = m[1].trim();
+      const low = stripNorm(val);
+      pendingStatusBadge = (low === "tat" || low === "none" || low === "off") ? "" : val;
+      continue;
+    }
+
+    // Editorial camera override directive: GÓC: trên cao | cận tay | nhỏ trước cửa lớn | toàn cảnh | cận mặt | qua vai
+    if ((m = line.match(/^GÓC\s*:\s*(.+)$/i))) {
+      pendingCamOverride = normalizeCamOverride(m[1].trim());
+      continue;
+    }
+
+    // Dialogue-free silent visual storytelling beat:
+    // TĨNH (2.5s): mô tả...  OR  CẢNH TĨNH: ...  OR  IM LẶNG (3s): ...
+    if ((m = line.match(/^(?:TĨNH|CẢNH TĨNH|IM LẶNG)\s*(?:\(\s*([\d.,]+)\s*s?\s*\))?\s*:\s*(.*)$/i))) {
+      const durNum = m[1] ? parseFloat(m[1].replace(",", ".")) : 2.6;
+      const desc = (m[2] || "").trim();
+      const { plain, spans } = extractSpans(desc);
+      pushBeat({
+        type: "silent",
+        speaker: "",
+        emotion: "binh_thuong",
+        rawText: desc,
+        text: plain,
+        spans,
+        silentDur: Number.isFinite(durNum) ? Math.max(0.8, Math.min(12.0, durNum)) : 2.6,
+        impact: false,
+      });
+      continue;
+    }
+    if ((m = line.match(/^\[(?:IM LẶNG|TĨNH)\s*:\s*([\d.,]+)\s*s?(?:\s*,\s*([^\]]+))?\]$/i))) {
+      const durNum = parseFloat(m[1].replace(",", "."));
+      const desc = (m[2] || "").trim();
+      pushBeat({
+        type: "silent",
+        speaker: "",
+        emotion: "binh_thuong",
+        rawText: desc,
+        text: desc,
+        spans: [{ text: desc, hi: false }],
+        silentDur: Number.isFinite(durNum) ? Math.max(0.8, Math.min(12.0, durNum)) : 2.6,
+        impact: false,
+      });
       continue;
     }
 
@@ -532,6 +655,11 @@ function annotateBeats(parsed) {
   let inBombSequence = false;
   let curCounterText = "";
   let curCounterNum = 0;
+  let curStatusHud = "";
+  const runningAges = {};
+  for (const [nm, meta] of Object.entries(parsed.roles || {})) {
+    runningAges[nm] = typeof meta.ageScale === "number" ? meta.ageScale : 1.0;
+  }
   const isMoneyStory = /\$|do la|trieu do|tien|buoc chan|step/i.test(stripNorm((parsed.title || "") + " " + parsed.beats.map((x) => x.text || "").join(" ")));
 
   for (const b of parsed.beats) {
@@ -547,6 +675,15 @@ function annotateBeats(parsed) {
     b.bombClock = "";
     b.scoreBadge = "";
     b.timeTransition = "";
+
+    if (b.ageUpdate && b.ageUpdate.who) {
+      runningAges[b.ageUpdate.who] = b.ageUpdate.ageScale;
+    }
+    b.charAges = { ...runningAges };
+    if (b.statusRaw !== null && b.statusRaw !== undefined) {
+      curStatusHud = b.statusRaw;
+    }
+    b.statusHud = curStatusHud;
 
     if (b.type === "chapter") {
       timeMode = "normal";
@@ -773,8 +910,19 @@ function annotateBeats(parsed) {
     b.counterText = curCounterText;
     b.counterHud = curCounterText;
 
+    if (low.includes("duong dua") || low.includes("vuot len") || low.includes("dua xe") || low.includes("vach dich") || b.actions.some((a) => a.action === "race_drive" || a.action === "race_help")) {
+      b.sfx.push("car_engine");
+    } else if (low.includes("thuy quai") || low.includes("quai vat bien") || low.includes("ban luoi") || b.actions.some((a) => a.action === "fire_net")) {
+      b.sfx.push("splash");
+    } else if (low.includes("cham diem") || low.includes("quet diem") || low.includes("que diem") || b.actions.some((a) => a.action === "light_match")) {
+      b.sfx.push("match_strike");
+    }
+
     // Generic semantic beat inference for ANY script (works with any character names & locations!)
     inferGenericBeat(b, parsed);
+    if (b.camOverride) {
+      b.cameraHint = b.camOverride;
+    }
   }
 }
 
@@ -827,6 +975,19 @@ function inferGenericBeat(b, parsed) {
     else if (low.includes("kiet suc") || low.includes("tho doc") || low.includes("met la")) pose = "exhausted";
     else if (low.includes("an mung") || low.includes("nhay cang") || low.includes("reo ho")) pose = "celebrate";
     else if (low.includes("nhun vai") || low.includes("xoe tay")) pose = "shrug";
+    else if (low.includes("ve toa thap") || low.includes("ve thap") || low.includes("so tay")) pose = "draw_notebook";
+    else if (low.includes("xach vali") || low.includes("nhac vali") || low.includes("cam vali") || low.includes("vali")) pose = "carry_suitcase";
+    else if (low.includes("giu hop") || low.includes("suyt roi") || low.includes("thang bang")) pose = "steady_box";
+    else if (low.includes("hop banh") || low.includes("mang banh") || low.includes("be banh")) pose = "carry_cake";
+    else if (low.includes("thoi nen") || low.includes("nen tat")) pose = "blow_candle";
+    else if (low.includes("cham diem") || low.includes("quet diem") || low.includes("thap den") || low.includes("que diem")) pose = "light_match";
+    else if (low.includes("nhay vo") || low.includes("nhay len ghe") || low.includes("bat lay day")) pose = "leap_grab";
+    else if (low.includes("duoi dieu") || low.includes("canh dieu") || low.includes("tha dieu")) pose = "chase_kite";
+    else if (low.includes("dau kiem") || low.includes("tranh kho bau")) pose = "pirate_duel";
+    else if (low.includes("ban luoi") || low.includes("quang luoi")) pose = "fire_net";
+    else if (low.includes("phong ngang") || low.includes("lao ngang")) pose = "dart_across";
+    else if (low.includes("quay lai giup") || low.includes("cuu doi thu")) pose = "race_help";
+    else if (low.includes("dua xe") || low.includes("vuot len") || low.includes("lai xe")) pose = "race_drive";
     else if (low.includes("danh nhau") || low.includes("dam")) pose = "fight";
     else if (low.includes("doc sach") || low.includes("xem bai")) pose = "read";
     else if (b.type === "dialogue") pose = "talk";
@@ -849,13 +1010,29 @@ function inferGenericBeat(b, parsed) {
     else if (low.includes("to tien") || low.includes("xap tien") || low.includes("rut tien") || low.includes("do la") || low.includes("tien mat")) autoProp = "tien_do";
     else if (low.includes("day xich") || low.includes("day dat")) autoProp = "day_xich";
     else if (low.includes("ba lo") || low.includes("balo")) autoProp = "balo";
+    else if (low.includes("vali") || low.includes("cap tap")) autoProp = "vali";
+    else if (low.includes("ban ve") || low.includes("ve toa thap") || low.includes("so tay")) autoProp = "ban_ve_thap";
+    else if (low.includes("nen tat") || low.includes("thoi nen")) autoProp = "nen_tat";
+    else if (low.includes("banh sinh nhat") || low.includes("nen chay") || low.includes("banh kem")) autoProp = "banh_sinh_nhat";
+    else if (low.includes("hop banh")) autoProp = "hop_banh_dong";
+    else if (low.includes("que diem") || low.includes("cham diem") || low.includes("quet diem")) autoProp = "que_diem";
+    else if (low.includes("den hai dang") || low.includes("ngon den") || low.includes("thap den")) autoProp = "den_hai_dang";
+    else if (low.includes("canh dieu") || low.includes("day dieu") || low.includes("con dieu")) autoProp = "canh_dieu";
+    else if (low.includes("ruong kho bau") || low.includes("kho bau")) autoProp = "ruong_kho_bau";
+    else if (low.includes("luoi")) autoProp = "luoi_bat";
+    else if (low.includes("the den") || low.includes("the vip")) autoProp = "the_den";
+    else if (low.includes("bang tot nghiep")) autoProp = "bang_cap";
   }
 
   // Rotate camera framing cleanly across consecutive beats in generic scenes
-  if (b.cameraHint === "medium") {
+  if (b.camOverride) {
+    b.cameraHint = b.camOverride;
+  } else if (b.cameraHint === "medium") {
     const cycle = ["wide_establish", "two_shot", "closeup_speaker", "ots_confront"];
     if (pose === "grab_collar") b.cameraHint = "ots_confront";
     else if (pose === "jump_lunge" || pose === "shout") b.cameraHint = "hero_low_dutch";
+    else if (b.location === "duong_dua" && (low.includes("tren cao") || low.includes("khuc cua"))) b.cameraHint = "top_down";
+    else if (b.location === "toa_thap" && (low.includes("nho be") || low.includes("truoc cua"))) b.cameraHint = "tiny_in_doorway";
     else if (b.type === "dialogue" && b.id % 2 === 1) b.cameraHint = "closeup_speaker";
     else b.cameraHint = cycle[b.id % cycle.length];
   }
@@ -877,9 +1054,11 @@ export function buildTimeline(parsed, durationsSec = null, lipSyncEnvelopes = nu
     const isSpoken = b.type === "narrate" || b.type === "dialogue" || b.type === "thought";
     let dur;
     if (durationsSec && typeof durationsSec[i] === "number" && durationsSec[i] > 0.1) {
-      dur = durationsSec[i] + (b.impact ? 0.55 : b.timeTransition ? 0.45 : 0.25);
+      dur = b.type === "silent"
+        ? durationsSec[i]
+        : durationsSec[i] + (b.impact ? 0.55 : b.timeTransition ? 0.45 : 0.25);
     } else {
-      dur = estimateDuration(b.text, b.type);
+      dur = estimateDuration(b.text, b.type, b.silentDur);
     }
     const env = lipSyncEnvelopes && Array.isArray(lipSyncEnvelopes[i]) ? lipSyncEnvelopes[i] : null;
     const ev = {

@@ -60,118 +60,186 @@ function resolveStickmanStyle(name, roleMeta = {}) {
   const k = stripKey(name);
   const r = stripKey(roleMeta.roleType || "");
   const tag = String(roleMeta.tag || "").trim();
+  const combo = `${k} ${r}`;
 
-  // Cute pet puppy holding coral-red leash!
+  // Non-human species & vehicles (JZeno ToonKit + TOI ensembles!)
   if (r.includes("cho") || r.includes("cun") || r.includes("dog") || r.includes("puppy") || k === "cun" || k === "cho" || k === "dog" || k === "milu") {
     return { species: "puppy", tag, scale: 0.92 };
   }
+  if (r.includes("meo") || r.includes("cat") || k === "meo" || k === "cat") {
+    return { species: "cat", tag, scale: 0.90 };
+  }
+  if (r.includes("vit") || r.includes("duck") || k.includes("vit") || k.includes("duck")) {
+    return { species: "ducks", tag, scale: 0.95 };
+  }
+  if (combo.includes("xe do") || combo.includes("red car")) {
+    return { species: "race_car", carColor: "#ef4444", carDark: "#991b1b", stripe: "#fef08a", num: "7", tag, scale: 1.0 };
+  }
+  if (combo.includes("xe xanh") || combo.includes("blue car") || combo.includes("xe dua")) {
+    return { species: "race_car", carColor: "#2563eb", carDark: "#1e3a8a", stripe: "#f8fafc", num: "3", tag, scale: 1.0 };
+  }
+  if (combo.includes("thuy quai") || combo.includes("quai vat bien") || combo.includes("kraken") || combo.includes("sea monster")) {
+    return { species: "sea_monster", tag, scale: 1.15 };
+  }
+  if (combo.includes("thuyen") || combo.includes("tau nho") || combo.includes("boat")) {
+    return { species: "boat", tag, scale: 1.0 };
+  }
 
-  // Yellow hoodie best friend with curly puffs hair (matches left character in porch screenshot!)
-  if (r.includes("ao vang") || r.includes("toc xoan") || r.includes("curly") || k === "max" || k === "tom" || k === "ban") {
-    return {
+  // Composable TOI & ToonKit accessories (can combine with ANY outfit!)
+  let hat = "";
+  if (combo.includes("mu len do") || combo.includes("mu len") || combo.includes("beanie")) hat = "red_beanie";
+  else if (combo.includes("vuong mien") || combo.includes("vua") || combo.includes("ty phu") || combo.includes("lv100")) hat = "crown";
+  else if (combo.includes("hai tac") || combo.includes("cuop bien") || combo.includes("pirate")) hat = "pirate_hat";
+  else if (combo.includes("thuy thu") || combo.includes("sailor")) hat = "sailor_cap";
+  else if (combo.includes("tot nghiep") || combo.includes("cu nhan") || combo.includes("grad")) hat = "grad_cap";
+
+  const headphones = combo.includes("tai nghe") || combo.includes("headphone");
+  const sunglasses = combo.includes("kinh ram") || combo.includes("mafia") || combo.includes("trum") || combo.includes("ve si") || combo.includes("sunglass");
+
+  let baseStyle;
+  // TOI Mafia Boss / CEO / Billionaire Suit & Tie
+  if (combo.includes("trum") || combo.includes("mafia") || combo.includes("giam doc") || combo.includes("ceo") || combo.includes("tong tai") || combo.includes("vest") || combo.includes("giau")) {
+    baseStyle = {
+      species: "human", kind: "suit_tie",
+      hairStyle: "dark_swept", hair: "#1e1b2e", hairHi: "#3d375c",
+      shirt: "#1f2937", shirtDark: "#111827", shirtHi: "#374151",
+      tie: "#dc2626", cord: "#f8fafc", pants: "#0f172a", pantsHi: "#1e293b", shoe: "#0f172a", shoeAcc: "#94a3b8",
+      scale: 1.05,
+    };
+  } else if (combo.includes("hai tac") || combo.includes("cuop bien") || combo.includes("pirate")) {
+    baseStyle = {
+      species: "human", kind: "pirate_coat",
+      hairStyle: "bald_stickman", hair: "#27272a", hairHi: "#52525b",
+      shirt: "#991b1b", shirtDark: "#7f1d1d", shirtHi: "#dc2626",
+      cord: "#fbbf24", pants: "#1c1917", pantsHi: "#44403c", shoe: "#292524", shoeAcc: "#fbbf24",
+      eyepatch: true, scale: 1.04,
+    };
+  } else if (combo.includes("thuy thu") || combo.includes("sailor")) {
+    baseStyle = {
+      species: "human", kind: "sailor_shirt",
+      hairStyle: "bald_stickman", hair: "#27272a", hairHi: "#52525b",
+      shirt: "#f8fafc", shirtDark: "#cbd5e1", shirtHi: "#ffffff",
+      cord: "#1d4ed8", pants: "#1e3a8a", pantsHi: "#2563eb", shoe: "#1e293b", shoeAcc: "#f8fafc",
+      scale: 0.99,
+    };
+  } else if (combo.includes("bac si") || combo.includes("khoa hoc") || combo.includes("doctor")) {
+    baseStyle = {
+      species: "human", kind: "doctor_coat",
+      hairStyle: "dad_short", hair: "#334155", hairHi: "#64748b",
+      shirt: "#f8fafc", shirtDark: "#dbeafe", shirtHi: "#ffffff",
+      inner: "#0ea5e9", cord: "#0ea5e9", pants: "#1e293b", pantsHi: "#334155", shoe: "#f8fafc", shoeAcc: "#0ea5e9",
+      scale: 1.02,
+    };
+  } else if (combo.includes("canh sat") || combo.includes("bao ve") || combo.includes("police")) {
+    baseStyle = {
+      species: "human", kind: "police_uniform",
+      hairStyle: "dad_short", hair: "#1e293b", hairHi: "#475569",
+      shirt: "#1d4ed8", shirtDark: "#1e3a8a", shirtHi: "#3b82f6",
+      cord: "#fbbf24", pants: "#0f172a", pantsHi: "#1e293b", shoe: "#0f172a", shoeAcc: "#64748b",
+      scale: 1.04,
+    };
+  } else if (combo.includes("me") || combo.includes("ba") || combo.includes("grandma") || combo.includes("co giao") || k === "me" || k === "mom") {
+    const isGrandma = combo.includes("ba") || combo.includes("grandma");
+    baseStyle = {
+      species: "human", kind: "mom_cardigan",
+      hairStyle: isGrandma ? "mom_bun" : "long_girl",
+      hair: isGrandma ? "#94a3b8" : "#3d2522", hairHi: isGrandma ? "#cbd5e1" : "#64413c",
+      shirt: "#f472b6", shirtDark: "#db2777", shirtHi: "#f9a8d4",
+      inner: "#fef3c7", cord: "#fde68a", pants: "#334155", pantsHi: "#475569", shoe: "#9d174d", shoeAcc: "#fbcfe8",
+      scale: 0.96,
+    };
+  } else if (r.includes("ao vang") || r.includes("toc xoan") || r.includes("curly") || k === "max" || k === "tom" || k === "ban") {
+    baseStyle = {
       species: "human", kind: "zip_hoodie",
       hairStyle: "curly_puffs", hair: "#252236", hairHi: "#49436b",
       shirt: "#f2a61d", shirtDark: "#cc850c", shirtHi: "#ffc64b",
       cord: "#ffffff", pants: "#161b2e", pantsHi: "#283254", shoe: "#f8fafc", shoeAcc: "#f2a61d",
-      scale: 0.99, tag,
+      scale: 0.99,
     };
-  }
-
-  // Bully with maroon/cream varsity jacket & brown swept hair (matches hallway screenshot!)
-  if (r.includes("dau gau") || r.includes("bully") || k === "hung" || k === "khoi") {
-    return {
+  } else if (r.includes("dau gau") || r.includes("bully") || k === "hung" || k === "khoi") {
+    baseStyle = {
       species: "human", kind: "varsity",
       hairStyle: "varsity_parted", hair: "#4a2c24", hairHi: "#6d453a",
       shirt: "#8c2428", shirtDark: "#69191c", shirtHi: "#b03237",
       sleeve: "#f3e6ce", sleeveDark: "#dfd0b6",
       cord: "#f3e6ce", pants: "#1e202b", pantsHi: "#32354a", stripe: "#f3e6ce", shoe: "#991b1b", shoeAcc: "#f3e6ce",
-      scale: 1.07, tag,
+      scale: 1.07,
     };
-  }
-
-  // Friend with purple open button jacket (hallway screenshot right)
-  if (r.includes("ao tim") || k === "tuan") {
-    return {
+  } else if (r.includes("ao tim") || k === "tuan") {
+    baseStyle = {
       species: "human", kind: "open_jacket",
       hairStyle: "dark_swept", hair: "#1f182e", hairHi: "#3b3052",
       shirt: "#6c3fa8", shirtDark: "#4e2d7a", shirtHi: "#8b5cf6",
       inner: "#f8fafc", cord: "#f8fafc", pants: "#1c1f2e", pantsHi: "#2f344d", shoe: "#6c3fa8", shoeAcc: "#f8fafc",
-      scale: 1.0, tag,
+      scale: 1.0,
     };
-  }
-
-  // Blonde classmate with green/white raglan jacket (hallway screenshot left)
-  if (r.includes("ao xanh la") || k === "an") {
-    return {
+  } else if (r.includes("ao xanh la") || k === "an") {
+    baseStyle = {
       species: "human", kind: "raglan",
       hairStyle: "blonde_crop", hair: "#d4a24c", hairHi: "#efd07d",
       shirt: "#f8fafc", shirtDark: "#e2e8f0", shirtHi: "#ffffff",
       sleeve: "#1b9e4b", sleeveDark: "#147a3a",
       cord: "#1b9e4b", pants: "#2b3445", pantsHi: "#425069", shoe: "#1b9e4b", shoeAcc: "#f8fafc",
-      scale: 0.98, tag,
+      scale: 0.98,
     };
-  }
-
-  // Female character
-  if (r.includes("ban nu") || r.includes("nu") || r.includes("gai") || r.includes("me") || k === "linh") {
-    return {
+  } else if (r.includes("ban nu") || r.includes("nu") || r.includes("gai") || k === "linh" || headphones) {
+    baseStyle = {
       species: "human", kind: "zip_hoodie",
       hairStyle: "long_girl", hair: "#3d2522", hairHi: "#64413c",
-      shirt: "#ec4899", shirtDark: "#be185d", shirtHi: "#f472b6",
-      cord: "#fbcfe8", pants: "#272347", pantsHi: "#3f3a6e", shoe: "#db2777", shoeAcc: "#f8fafc",
-      scale: 0.94, tag,
+      shirt: headphones ? "#14b8a6" : "#ec4899", shirtDark: headphones ? "#0d9488" : "#be185d", shirtHi: headphones ? "#5eead4" : "#f472b6",
+      cord: "#ffffff", pants: "#272347", pantsHi: "#3f3a6e", shoe: headphones ? "#0f766e" : "#db2777", shoeAcc: "#f8fafc",
+      scale: 0.94,
     };
-  }
-
-  // Dad / Adult
-  if (r.includes("bo") || r.includes("cha") || k === "bo") {
-    return {
+  } else if (r.includes("bo") || r.includes("cha") || k === "bo") {
+    baseStyle = {
       species: "human", kind: "apron",
       hairStyle: "dad_short", hair: "#334155", hairHi: "#556882",
       shirt: "#64748b", shirtDark: "#475569", shirtHi: "#94a3b8",
       apron: "#15803d", cord: "#f8fafc", pants: "#1f2937", pantsHi: "#374151", shoe: "#382c25", shoeAcc: "#f8fafc",
-      mustache: true, scale: 1.05, tag,
+      mustache: true, scale: 1.05,
     };
-  }
-
-  // Robber
-  if (r.includes("cuop") || r.includes("trom") || k === "cuop") {
-    return {
+  } else if (r.includes("cuop") || r.includes("trom") || k === "cuop") {
+    baseStyle = {
       species: "human", kind: "pullover_hoodie",
       hairStyle: "bald_stickman", hair: "#141418", hairHi: "#27272f",
       shirt: "#272d3d", shirtDark: "#181c26", shirtHi: "#3b4359",
       cord: "#94a3b8", pants: "#11131a", pantsHi: "#222634", shoe: "#18181b", shoeAcc: "#94a3b8",
-      mask: true, scale: 1.04, tag,
+      mask: true, scale: 1.04,
     };
-  }
-
-  // Protagonist: iconic bald white-head stickman in vibrant azure pullover hoodie (matches porch right!)
-  if (r.includes("dau trang") || r.includes("stickman") || r.includes("ao xanh") || r.includes("ban nam") || k === "bi" || k === "minh" || k === "leo" || k === "nam") {
-    return {
+  } else if (r.includes("dau trang") || r.includes("stickman") || r.includes("ao xanh") || r.includes("ban nam") || k === "bi" || k === "minh" || k === "leo" || k === "nam") {
+    baseStyle = {
       species: "human", kind: "pullover_hoodie",
       hairStyle: "bald_stickman", hair: "#211b29", hairHi: "#443a54",
       shirt: "#0077ff", shirtDark: "#0055cc", shirtHi: "#2e97ff",
       cord: "#38bdf8", pants: "#161b2e", pantsHi: "#283254", shoe: "#f8fafc", shoeAcc: "#0077ff",
-      scale: 0.99, tag,
+      scale: 0.99,
+    };
+  } else {
+    let h = 0;
+    for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) | 0;
+    const presets = [
+      { kind: "pullover_hoodie", hairStyle: "bald_stickman", shirt: "#0077ff", shirtDark: "#0055cc", shirtHi: "#2e97ff", cord: "#38bdf8" },
+      { kind: "zip_hoodie", hairStyle: "curly_puffs", shirt: "#f2a61d", shirtDark: "#cc850c", shirtHi: "#ffc64b", cord: "#ffffff" },
+      { kind: "open_jacket", hairStyle: "dark_swept", shirt: "#6c3fa8", shirtDark: "#4e2d7a", shirtHi: "#8b5cf6", inner: "#f8fafc", cord: "#f8fafc" },
+      { kind: "pullover_hoodie", hairStyle: "short_wave", shirt: "#0d9488", shirtDark: "#0f766e", shirtHi: "#2dd4bf", cord: "#ccfbf1" },
+    ];
+    const base = presets[Math.abs(h) % presets.length];
+    baseStyle = {
+      species: "human",
+      ...base,
+      hair: "#252236", hairHi: "#49436b",
+      pants: "#161b2e", pantsHi: "#283254", shoe: "#f8fafc", shoeAcc: base.shirt,
+      scale: 0.98,
     };
   }
 
-  // Deterministic palette for any custom script name
-  let h = 0;
-  for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) | 0;
-  const presets = [
-    { kind: "pullover_hoodie", hairStyle: "bald_stickman", shirt: "#0077ff", shirtDark: "#0055cc", shirtHi: "#2e97ff", cord: "#38bdf8" },
-    { kind: "zip_hoodie", hairStyle: "curly_puffs", shirt: "#f2a61d", shirtDark: "#cc850c", shirtHi: "#ffc64b", cord: "#ffffff" },
-    { kind: "open_jacket", hairStyle: "dark_swept", shirt: "#6c3fa8", shirtDark: "#4e2d7a", shirtHi: "#8b5cf6", inner: "#f8fafc", cord: "#f8fafc" },
-    { kind: "pullover_hoodie", hairStyle: "short_wave", shirt: "#0d9488", shirtDark: "#0f766e", shirtHi: "#2dd4bf", cord: "#ccfbf1" },
-  ];
-  const base = presets[Math.abs(h) % presets.length];
   return {
-    species: "human",
-    ...base,
-    hair: "#252236", hairHi: "#49436b",
-    pants: "#161b2e", pantsHi: "#283254", shoe: "#f8fafc", shoeAcc: base.shirt,
-    scale: 0.98, tag,
+    ...baseStyle,
+    tag,
+    hat,
+    headphones,
+    sunglasses,
+    ageScale: typeof roleMeta.ageScale === "number" ? roleMeta.ageScale : 1.0,
   };
 }
 
@@ -462,6 +530,297 @@ export class Stickman25DEngine {
     ctx.restore();
   }
 
+  // Hand-locked Suitcase hanging upright under exact wrist coordinates (zero floating!)
+  _drawSuitcaseProp(ctx, x, y, counterAng = 0) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(counterAng);
+    // U-shaped handle locked right inside the closed fist!
+    ctx.strokeStyle = INK; ctx.lineWidth = 7.5; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-14, 16); ctx.lineTo(-14, -2); ctx.quadraticCurveTo(0, -10, 14, -2); ctx.lineTo(14, 16); ctx.stroke();
+    ctx.strokeStyle = "#78350f"; ctx.lineWidth = 3.5; ctx.stroke();
+    // Structured leather briefcase body
+    roundRect(ctx, -40, 14, 80, 56, 9);
+    ctx.fillStyle = "#92400e"; ctx.fill();
+    ctx.save(); ctx.clip();
+    ctx.fillStyle = "#78350f"; ctx.fillRect(10, 14, 32, 60);
+    ctx.fillStyle = "#b45309"; ctx.fillRect(-40, 14, 24, 16);
+    ctx.restore();
+    roundRect(ctx, -40, 14, 80, 56, 9);
+    ctx.strokeStyle = INK; ctx.lineWidth = 4.2; ctx.stroke();
+    // Gold latch clasps
+    for (const lx of [-18, 18]) {
+      roundRect(ctx, lx - 5, 24, 10, 11, 2);
+      ctx.fillStyle = "#fbbf24"; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.6; ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Closed ribboned birthday cake box (two-handed steady carry!)
+  _drawCakeBoxClosed(ctx, x, y, tilt = 0) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(tilt);
+    roundRect(ctx, -42, -32, 84, 54, 7);
+    ctx.fillStyle = "#fff7ed"; ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke();
+    // Lid rim
+    roundRect(ctx, -45, -36, 90, 18, 6);
+    ctx.fillStyle = "#fed7aa"; ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 3.8; ctx.stroke();
+    // Crimson ribbon + bow
+    ctx.fillStyle = "#ef4444";
+    ctx.fillRect(-7, -36, 14, 58);
+    ctx.beginPath(); ctx.ellipse(-10, -40, 12, 7, -0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(10, -40, 12, 7, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
+  // Open birthday cake with single candle (lit -> blown out wisp!)
+  _drawBirthdayCake(ctx, x, y, blownOut, tStep) {
+    ctx.save();
+    ctx.translate(x, y);
+    // Ceramic plate
+    ctx.fillStyle = "#e2e8f0"; ctx.strokeStyle = INK; ctx.lineWidth = 3.6;
+    ctx.beginPath(); ctx.ellipse(0, 18, 48, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Cake base & cream frosting
+    roundRect(ctx, -36, -22, 72, 40, 10);
+    ctx.fillStyle = "#f9a8d4"; ctx.fill(); ctx.stroke();
+    roundRect(ctx, -36, -22, 72, 16, 8);
+    ctx.fillStyle = "#fff1f2"; ctx.fill(); ctx.stroke();
+    // Single red birthday candle
+    roundRect(ctx, -4, -50, 8, 28, 3);
+    ctx.fillStyle = "#ef4444"; ctx.fill(); ctx.stroke();
+    if (!blownOut) {
+      const flk = Math.sin(tStep * 14) * 2.5;
+      ctx.save();
+      ctx.shadowColor = "#fbbf24"; ctx.shadowBlur = 16;
+      ctx.fillStyle = "#fde047";
+      ctx.beginPath(); ctx.ellipse(flk * 0.4, -64, 7, 13, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.ellipse(0, -61, 3.2, 6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    } else {
+      // Delicate curling white smoke ribbon after Mom blows it out!
+      ctx.strokeStyle = "rgba(226,232,240,0.85)"; ctx.lineWidth = 3.5; ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(0, -52);
+      ctx.bezierCurveTo(-10, -66, 12, -80, Math.sin(tStep * 3) * 8, -98);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Open sketchbook displaying the exact cyan skyscraper tower motif!
+  _drawTowerNotebook(ctx, x, y, counterAng = 0) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(counterAng);
+    roundRect(ctx, -36, -26, 72, 52, 5);
+    ctx.fillStyle = "#ffffff"; ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 3.8; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -26); ctx.lineTo(0, 26); ctx.stroke();
+    // Drawn cyan skyscraper tower on right page
+    ctx.fillStyle = "#38bdf8"; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+    ctx.fillRect(10, -10, 18, 28); ctx.strokeRect(10, -10, 18, 28);
+    ctx.fillRect(13, -18, 12, 8); ctx.strokeRect(13, -18, 12, 8);
+    ctx.beginPath(); ctx.moveTo(19, -18); ctx.lineTo(19, -23); ctx.stroke();
+    // Sketch lines on left page
+    ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2;
+    for (let ly = -14; ly <= 14; ly += 8) {
+      ctx.beginPath(); ctx.moveTo(-28, ly); ctx.lineTo(-8, ly); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Matchstick (burning before u=0.52 -> extinguished smoke wisp after!)
+  _drawMatchstick(ctx, x, y, lit, tStep) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(0.45);
+    ctx.strokeStyle = INK; ctx.lineWidth = 8; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(0, 10); ctx.lineTo(0, -26); ctx.stroke();
+    ctx.strokeStyle = "#d9b382"; ctx.lineWidth = 4; ctx.stroke();
+    ctx.fillStyle = lit ? "#dc2626" : "#334155";
+    ctx.beginPath(); ctx.arc(0, -28, 5, 0, Math.PI * 2); ctx.fill();
+    if (lit) {
+      ctx.save();
+      ctx.shadowColor = "#fbbf24"; ctx.shadowBlur = 18;
+      ctx.fillStyle = "#fde047";
+      ctx.beginPath(); ctx.ellipse(Math.sin(tStep * 16) * 2, -40, 7, 13, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    } else {
+      ctx.strokeStyle = "rgba(203,213,225,0.75)"; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(0, -34); ctx.quadraticCurveTo(8, -48, -4, -60); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Colorful Diamond Kite with taut string anchored to exact hand coordinates!
+  _drawKiteFromHand(ctx, hx, hy, tStep) {
+    const kx = hx + 95 + Math.sin(tStep * 3.5) * 14;
+    const ky = hy - 140 + Math.cos(tStep * 2.8) * 10;
+    ctx.save();
+    ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo((hx + kx) * 0.5 + 16, (hy + ky) * 0.5 + 22, kx, ky); ctx.stroke();
+    // Tail bows
+    ctx.strokeStyle = INK; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(kx, ky + 34); ctx.bezierCurveTo(kx - 16, ky + 60, kx + 18, ky + 82, kx - 6, ky + 105); ctx.stroke();
+    // Diamond body
+    ctx.translate(kx, ky);
+    ctx.rotate(0.28 + Math.sin(tStep * 3) * 0.08);
+    ctx.beginPath(); ctx.moveTo(0, -34); ctx.lineTo(26, 0); ctx.lineTo(0, 34); ctx.lineTo(-26, 0); ctx.closePath();
+    ctx.fillStyle = "#facc15"; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 3.8; ctx.stroke();
+    ctx.fillStyle = "#ef4444";
+    ctx.beginPath(); ctx.moveTo(0, -34); ctx.lineTo(26, 0); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, 34); ctx.lineTo(-26, 0); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
+  _drawCat2D(ctx, x, y, scale, tStep, darting = false) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = "rgba(29,18,89,0.24)";
+    ctx.beginPath(); ctx.ellipse(0, 2, 28, 7, 0, 0, Math.PI * 2); ctx.fill();
+    const bob = darting ? Math.abs(Math.sin(tStep * 18)) * 10 : Math.sin(tStep * 4) * 2;
+    ctx.translate(0, -bob);
+    // Swishing tail
+    ctx.strokeStyle = INK; ctx.lineWidth = 11; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-24, -22); ctx.quadraticCurveTo(-48, -44 + Math.sin(tStep * 8) * 10, -38, -62); ctx.stroke();
+    ctx.strokeStyle = "#f97316"; ctx.lineWidth = 5.5; ctx.stroke();
+    // Sleek tabby body
+    ctx.fillStyle = "#f97316"; ctx.strokeStyle = INK; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.ellipse(0, -24, 28, 16, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Striding legs
+    const sw = darting ? Math.sin(tStep * 18) * 16 : 0;
+    for (const [lx, s] of [[-14, -sw], [14, sw]]) {
+      roundRect(ctx, lx - 4 + s * 0.5, -18, 8, 20, 4); ctx.fill(); ctx.stroke();
+    }
+    // Head + pointed ears
+    ctx.save(); ctx.translate(26, -34);
+    ctx.beginPath(); ctx.moveTo(-12, -8); ctx.lineTo(-14, -28); ctx.lineTo(-1, -14); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(12, -8); ctx.lineTo(14, -28); ctx.lineTo(1, -14); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = INK;
+    ctx.beginPath(); ctx.arc(6, -2, 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(14, 3, 2.4, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    ctx.restore();
+  }
+
+  _drawDucks2D(ctx, x, y, scale, tStep) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    const items = [[0, 1.0], [-48, 0.62], [-84, 0.54]];
+    for (let i = 0; i < items.length; i++) {
+      const [ox, sc] = items[i];
+      const waddle = Math.sin(tStep * 7 + i * 1.4) * 3;
+      ctx.save(); ctx.translate(ox, waddle); ctx.scale(sc, sc);
+      ctx.fillStyle = "rgba(29,18,89,0.2)";
+      ctx.beginPath(); ctx.ellipse(0, 2, 22, 6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fde047"; ctx.strokeStyle = INK; ctx.lineWidth = 3.8;
+      ctx.beginPath(); ctx.ellipse(0, -18, 20, 15, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(16, -34, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Orange bill
+      ctx.fillStyle = "#f97316";
+      ctx.beginPath(); ctx.moveTo(26, -35); ctx.lineTo(39, -31); ctx.lineTo(26, -27); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(19, -36, 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  _drawRaceCar2D(ctx, st, x, y, scale, tStep, isTopDown) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    if (isTopDown) {
+      // Crisp overhead race car view so overtakes & turns read unmistakably!
+      ctx.fillStyle = "rgba(15,23,42,0.34)";
+      roundRect(ctx, -64, -22, 134, 52, 18); ctx.fill();
+      // Four black racing tires
+      ctx.fillStyle = "#0f172a"; ctx.strokeStyle = INK; ctx.lineWidth = 3.5;
+      for (const [tx, ty] of [[-40, -30], [34, -30], [-40, 18], [34, 18]]) {
+        roundRect(ctx, tx - 14, ty - 7, 28, 14, 4); ctx.fill(); ctx.stroke();
+      }
+      // Sleek chassis body
+      roundRect(ctx, -66, -24, 132, 48, 20);
+      ctx.fillStyle = st.carColor; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 4.5; ctx.stroke();
+      // Center racing stripe
+      ctx.fillStyle = st.stripe; ctx.fillRect(-62, -6, 124, 12);
+      // Rear spoiler
+      roundRect(ctx, -70, -28, 14, 56, 4);
+      ctx.fillStyle = st.carDark; ctx.fill(); ctx.stroke();
+      // Open cockpit + white-head stickman driver from above!
+      roundRect(ctx, -20, -16, 38, 32, 10);
+      ctx.fillStyle = "#1e293b"; ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(-2, 0, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Number decal on nose
+      ctx.fillStyle = "#ffffff"; ctx.strokeStyle = INK; ctx.lineWidth = 3;
+      ctx.font = `900 18px ${FONT_STACK}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.strokeText(st.num, 38, 0); ctx.fillText(st.num, 38, 0);
+    } else {
+      // Side profile open-top race car with stickman driver!
+      ctx.fillStyle = "rgba(15,23,42,0.28)";
+      ctx.beginPath(); ctx.ellipse(0, 2, 72, 10, 0, 0, Math.PI * 2); ctx.fill();
+      // White-head driver poking above cockpit
+      ctx.fillStyle = "#ffffff"; ctx.strokeStyle = INK; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(-6, -68 + Math.sin(tStep * 14) * 2, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(4, -70, 3.6, 0, Math.PI * 2); ctx.fill();
+      // Aerodynamic body
+      roundRect(ctx, -68, -46, 136, 36, 14);
+      ctx.fillStyle = st.carColor; ctx.fill(); ctx.stroke();
+      roundRect(ctx, -74, -62, 18, 22, 4); ctx.fillStyle = st.carDark; ctx.fill(); ctx.stroke();
+      ctx.fillStyle = st.stripe; ctx.fillRect(-62, -32, 124, 8);
+      // Spinning wheels
+      for (const wx of [-38, 38]) {
+        ctx.fillStyle = "#1e293b";
+        ctx.beginPath(); ctx.arc(wx, -14, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#e2e8f0";
+        ctx.beginPath(); ctx.arc(wx, -14, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  _drawSeaMonster2D(ctx, x, y, scale, tStep) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    // Wriggling teal-purple tentacles!
+    for (let i = -2; i <= 2; i++) {
+      const sway = Math.sin(tStep * 4.5 + i * 1.3) * 26;
+      ctx.strokeStyle = INK; ctx.lineWidth = 22; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(i * 34, 0); ctx.quadraticCurveTo(i * 42 + sway, -85, i * 30 - sway * 0.5, -148); ctx.stroke();
+      ctx.strokeStyle = i % 2 === 0 ? "#0f766e" : "#115e59"; ctx.lineWidth = 14; ctx.stroke();
+    }
+    // Giant monster head crest
+    ctx.fillStyle = "#0d9488"; ctx.strokeStyle = INK; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.ellipse(0, -108, 66, 78, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Glowing amber eyes
+    for (const ex of [-22, 22]) {
+      ctx.fillStyle = "#fde047";
+      ctx.beginPath(); ctx.ellipse(ex, -112, 13, 18, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(ex, -112, 5, 12, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  _drawBoat2D(ctx, x, y, scale, tStep) {
+    const bob = Math.sin(tStep * 2.5) * 6;
+    ctx.save();
+    ctx.translate(x, y + bob);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = "#78350f"; ctx.strokeStyle = INK; ctx.lineWidth = 4.5;
+    ctx.beginPath(); ctx.moveTo(-64, -22); ctx.lineTo(64, -22); ctx.lineTo(44, 14); ctx.lineTo(-44, 14); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "#fde047"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(46, -34, 7, 0, Math.PI * 2); ctx.fillStyle = "#fef08a"; ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
   _drawStickmanHair(ctx, st, headR, headMode) {
     if (st.hairStyle === "bald_stickman") return;
     ctx.save();
@@ -509,6 +868,9 @@ export class Stickman25DEngine {
       ctx.quadraticCurveTo(-headR + 8, 12, -headR - 8, 28);
       ctx.closePath();
       ctx.fill(); ctx.stroke();
+    } else if (st.hairStyle === "mom_bun") {
+      ctx.beginPath(); ctx.arc(0, -16, headR + 2, Math.PI * 1.05, Math.PI * 1.95); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(-4, -headR - 10, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     } else {
       // dark_swept / short_wave: sleek swept crown cleanly ABOVE eyebrows!
       ctx.beginPath();
@@ -519,6 +881,81 @@ export class Stickman25DEngine {
       ctx.fill(); ctx.stroke();
     }
     ctx.restore();
+  }
+
+  _drawAccessories(ctx, st, headR, headMode) {
+    // Headwear (Red Beanie, Crown, Pirate Hat, Sailor Cap, Graduation Cap)
+    if (st.hat === "red_beanie") {
+      ctx.save();
+      ctx.fillStyle = "#dc2626"; ctx.strokeStyle = INK; ctx.lineWidth = 4.4;
+      ctx.beginPath(); ctx.arc(0, -16, headR + 3, Math.PI * 0.98, Math.PI * 2.02); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Pom-pom
+      ctx.beginPath(); ctx.arc(0, -headR - 16, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Ribbed brim fold
+      roundRect(ctx, -headR - 5, -26, (headR + 5) * 2, 20, 9);
+      ctx.fillStyle = "#ef4444"; ctx.fill(); ctx.stroke();
+      for (let rx = -40; rx <= 40; rx += 16) {
+        ctx.beginPath(); ctx.moveTo(rx, -25); ctx.lineTo(rx, -7); ctx.stroke();
+      }
+      ctx.restore();
+    } else if (st.hat === "crown") {
+      ctx.save();
+      ctx.fillStyle = "#facc15"; ctx.strokeStyle = INK; ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-34, -40); ctx.lineTo(-40, -78); ctx.lineTo(-14, -56);
+      ctx.lineTo(0, -86); ctx.lineTo(14, -56); ctx.lineTo(40, -78);
+      ctx.lineTo(34, -40); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    } else if (st.hat === "pirate_hat") {
+      ctx.save();
+      ctx.fillStyle = "#1e293b"; ctx.strokeStyle = INK; ctx.lineWidth = 4.4;
+      ctx.beginPath();
+      ctx.moveTo(-64, -22); ctx.quadraticCurveTo(0, -92, 64, -22);
+      ctx.quadraticCurveTo(0, -34, -64, -22); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#f8fafc"; ctx.beginPath(); ctx.arc(0, -48, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    } else if (st.hat === "sailor_cap") {
+      ctx.save();
+      ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = INK; ctx.lineWidth = 4;
+      roundRect(ctx, -40, -68, 80, 26, 12); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#1d4ed8"; roundRect(ctx, -42, -48, 84, 10, 4); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    } else if (st.hat === "grad_cap") {
+      ctx.save();
+      ctx.fillStyle = "#0f172a"; ctx.strokeStyle = INK; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(0, -76); ctx.lineTo(62, -52); ctx.lineTo(0, -34); ctx.lineTo(-62, -52); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "#facc15"; ctx.lineWidth = 3.8;
+      ctx.beginPath(); ctx.moveTo(42, -50); ctx.lineTo(48, -18); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Over-ear Headphones (kit girl!)
+    if (st.headphones) {
+      ctx.save();
+      ctx.strokeStyle = INK; ctx.lineWidth = 14; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.arc(0, -4, headR + 5, Math.PI * 1.06, Math.PI * 1.94); ctx.stroke();
+      ctx.strokeStyle = "#0ea5e9"; ctx.lineWidth = 7.5; ctx.stroke();
+      ctx.fillStyle = "#0ea5e9"; ctx.strokeStyle = INK; ctx.lineWidth = 4;
+      roundRect(ctx, -headR - 14, -18, 22, 42, 10); ctx.fill(); ctx.stroke();
+      roundRect(ctx, headR - 8, -18, 22, 42, 10); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    // TOI Cool Sunglasses
+    if (st.sunglasses) {
+      const offX = headMode === "profile" ? 16 : headMode === "threeQuarter" ? 10 : 0;
+      ctx.save();
+      ctx.fillStyle = "#09090b"; ctx.strokeStyle = INK; ctx.lineWidth = 3.6;
+      roundRect(ctx, offX - 30, -14, 26, 19, 5); ctx.fill(); ctx.stroke();
+      roundRect(ctx, offX + 4, -14, 26, 19, 5); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(offX - 4, -6); ctx.lineTo(offX + 4, -6); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,0.65)"; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(offX - 24, -2); ctx.lineTo(offX - 16, -10); ctx.moveTo(offX + 10, -2); ctx.lineTo(offX + 18, -10); ctx.stroke();
+      ctx.restore();
+    }
   }
 
   _drawStickmanFace(ctx, st, emotion, mouthOpen, blink, headMode, tStep) {
@@ -606,13 +1043,14 @@ export class Stickman25DEngine {
     ctx.restore();
   }
 
-  _drawStickmanHuman(ctx, st, x, y, scale, facing, pose, emotion, mouthOpen, tStep, u, activeProp, showCashDefault) {
+  _drawStickmanHuman(ctx, st, x, y, scale, facing, pose, emotion, mouthOpen, tStep, u, activeProp, showCashDefault, loc = "") {
     // Frame-snapped 15fps pose cycling for lively conversational Storytime feel!
     let effPose = pose;
     if (pose === "talk") {
       const cycle = Math.floor(tStep / 0.68) % 3;
       effPose = cycle === 0 ? (showCashDefault ? "show_cash" : "talk_open") : cycle === 1 ? "talk_explain" : "talk_point";
     }
+    const ageScale = typeof st.ageScale === "number" ? st.ageScale : 1.0;
     const breath = Math.sin(tStep * 3.0) * 2.5;
     let bodyY = breath, torsoAng = 0, headAng = Math.sin(tStep * 1.6) * 0.04;
     let headMode = facing !== 0 ? "threeQuarter" : "front";
@@ -621,15 +1059,75 @@ export class Stickman25DEngine {
     let footL = [-16, 0], footR = [16, 0];
     let showCashHand = activeProp === "tien_do" || effPose === "show_cash";
     let showPhoneHand = activeProp === "dien_thoai";
+    const hasDesk = (effPose === "sit" || effPose === "draw_notebook") && (loc === "phong_ngu" || loc === "lop_hoc" || loc === "van_phong");
+    let showSuitcase = activeProp === "vali" || effPose === "carry_suitcase";
+    let showCakeBox = activeProp === "hop_banh_dong" || effPose === "carry_cake" || effPose === "steady_box";
+    let showBirthdayCake = activeProp === "banh_sinh_nhat" || activeProp === "nen_tat" || effPose === "blow_candle";
+    let showNotebook = (activeProp === "ban_ve_thap" || effPose === "draw_notebook") && !hasDesk;
+    let showDeskNotebook = (activeProp === "ban_ve_thap" || effPose === "draw_notebook") && hasDesk;
+    let showMatch = activeProp === "que_diem" || effPose === "light_match";
+    let showKite = activeProp === "canh_dieu" || effPose === "chase_kite" || effPose === "leap_grab";
 
     if (effPose === "show_cash") {
-      // Iconic porch pose: right hand curled pinching green "$" bill at chest, left arm splayed open!
-      handR = [20, -138 + Math.sin(tStep * 4) * 3];
+      handR = [20, -138 + Math.sin(tStep * 4) * 3]; handTypeR = "pinch_hold";
+      handL = [-68, -118 + Math.cos(tStep * 4) * 4]; handTypeL = "splay_open";
+      headMode = "front"; torsoAng = -0.02;
+    } else if (effPose === "draw_notebook") {
+      handL = [12, -98]; handTypeL = "relaxed_side";
+      handR = [36 + Math.sin(tStep * 10) * 6, -104 + Math.cos(tStep * 10) * 4]; handTypeR = "pinch_hold";
+      headAng = 0.14; torsoAng = 0.10;
+    } else if (effPose === "carry_suitcase") {
+      const s = Math.sin(tStep * 9.0);
+      bodyY = -Math.abs(s) * 7;
+      footL = [s * 28, Math.min(0, -s * 14)]; footR = [-s * 28, Math.min(0, s * 14)];
+      handL = [-s * 28, -88]; handTypeL = "relaxed_side";
+      handR = [44, -68]; handTypeR = "fist_clench"; // locked right onto suitcase handle!
+    } else if (effPose === "carry_cake") {
+      const s = Math.sin(tStep * 8.0);
+      bodyY = -Math.abs(s) * 5;
+      footL = [s * 26, Math.min(0, -s * 12)]; footR = [-s * 26, Math.min(0, s * 12)];
+      handL = [22, -106]; handTypeL = "cup_reach";
+      handR = [62, -106]; handTypeR = "cup_reach";
+    } else if (effPose === "steady_box") {
+      // Dramatic stop pose steadying closed cake box when cat darts past!
+      torsoAng = -0.18; headAng = 0.15; bodyY = 12;
+      handL = [24, -124 + Math.sin(tStep * 14) * 5]; handTypeL = "cup_reach";
+      handR = [66, -128 - Math.sin(tStep * 14) * 5]; handTypeR = "cup_reach";
+      footL = [-28, 0]; footR = [34, 0];
+    } else if (effPose === "blow_candle") {
+      torsoAng = 0.16; headAng = 0.10;
+      handL = [18, -96]; handR = [62, -96];
+      handTypeL = "relaxed_side"; handTypeR = "relaxed_side";
+    } else if (effPose === "light_match") {
+      // Exact .srt handoff: reach forward until u=0.52 (wick catches), then extinguish & retract hand!
+      const reach = u < 0.52 ? easeOutBack(clamp(u / 0.42)) : lerp(1.0, 0.25, clamp((u - 0.52) / 0.40));
+      handR = [lerp(34, 92, reach), lerp(-102, -138, reach)];
       handTypeR = "pinch_hold";
-      handL = [-68, -118 + Math.cos(tStep * 4) * 4];
-      handTypeL = "splay_open";
-      headMode = "front";
-      torsoAng = -0.02;
+      handL = [-34, -84]; handTypeL = "relaxed_side";
+      torsoAng = reach * 0.12;
+    } else if (effPose === "leap_grab") {
+      const arc = Math.sin(clamp(u) * Math.PI);
+      bodyY = -arc * 78;
+      torsoAng = 0.24;
+      handR = [68, -198]; handTypeR = "fist_clench";
+      handL = [-46, -148]; handTypeL = "splay_open";
+      footL = [-34, -22]; footR = [14, -8];
+    } else if (effPose === "chase_kite") {
+      const s = Math.sin(tStep * 14.0);
+      bodyY = -Math.abs(s) * 14;
+      torsoAng = 0.22;
+      footL = [s * 42, Math.min(0, -s * 24)]; footR = [-s * 42, Math.min(0, s * 24)];
+      handR = [66, -162]; handTypeR = "fist_clench";
+      handL = [-s * 36, -118]; handTypeL = "splay_open";
+    } else if (effPose === "pirate_duel") {
+      torsoAng = 0.14;
+      handR = [76, -146 + Math.sin(tStep * 11) * 18]; handTypeR = "fist_clench";
+      handL = [-42, -126]; handTypeL = "splay_open";
+      footL = [-28, 0]; footR = [30, 0];
+    } else if (effPose === "fire_net") {
+      torsoAng = 0.08;
+      handR = [82, -142]; handTypeR = "splay_open";
+      handL = [18, -122]; handTypeL = "fist_clench";
     } else if (effPose === "talk_open" || effPose === "talk_explain") {
       handR = [62, -134 + Math.sin(tStep * 5.2) * 10]; handTypeR = "splay_open";
       handL = [-32, -104 + Math.cos(tStep * 4.4) * 6]; handTypeL = "relaxed_side";
@@ -681,14 +1179,32 @@ export class Stickman25DEngine {
       handR = [62, -138]; handTypeR = "splay_open";
     }
 
-    const totalScale = scale * st.scale;
+    const totalScale = scale * st.scale * ageScale;
+    // Same-desk time progression: fixed desk height, child's feet dangle while adult's feet touch floor!
+    const deskFloorY = y;
+    const chairSeatY = deskFloorY - 94 * scale;
+    const effY = hasDesk ? (chairSeatY + 104 * totalScale) : (y + bodyY * totalScale);
+
     ctx.save();
-    ctx.translate(x, y + bodyY * totalScale);
+    ctx.translate(x, effY);
     ctx.scale(facing * totalScale, totalScale);
 
-    // Contact shadow on ground
-    ctx.fillStyle = "rgba(29,18,89,0.26)";
-    ctx.beginPath(); ctx.ellipse(0, 2, 42, 10, 0, 0, Math.PI * 2); ctx.fill();
+    // Contact shadow on ground (fixed on floor even when child's legs dangle at desk!)
+    if (!hasDesk) {
+      ctx.fillStyle = "rgba(29,18,89,0.26)";
+      ctx.beginPath(); ctx.ellipse(0, 2, 42, 10, 0, 0, Math.PI * 2); ctx.fill();
+    } else {
+      // Wooden chair silhouette behind seated character (fixed to floor scale!)
+      ctx.save();
+      ctx.scale(1 / totalScale * scale, 1 / totalScale * scale);
+      ctx.translate(0, (deskFloorY - effY) / scale);
+      ctx.fillStyle = "#78350f"; ctx.strokeStyle = INK; ctx.lineWidth = 4;
+      roundRect(ctx, -46, -184, 14, 102, 5); ctx.fill(); ctx.stroke(); // backrest
+      roundRect(ctx, -44, -96, 86, 14, 5); ctx.fill(); ctx.stroke(); // seat
+      roundRect(ctx, -38, -82, 10, 82, 4); ctx.fill(); ctx.stroke();
+      roundRect(ctx, 26, -82, 10, 82, 4); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
 
     // --- Tapered 2-Bone IK Trousers & White Sneakers ---
     const isMoving = effPose === "walk" || effPose === "run" || effPose === "run_treadmill";
@@ -786,6 +1302,26 @@ export class Stickman25DEngine {
     } else if (st.kind === "apron") {
       ctx.fillStyle = st.apron || "#15803d";
       ctx.fillRect(-26, -78, 52, 82);
+    } else if (st.kind === "suit_tie") {
+      ctx.fillStyle = "#f8fafc";
+      ctx.beginPath(); ctx.moveTo(-16, -104); ctx.lineTo(16, -104); ctx.lineTo(0, -48); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = st.tie || "#dc2626";
+      ctx.beginPath(); ctx.moveTo(-5, -96); ctx.lineTo(5, -96); ctx.lineTo(8, -56); ctx.lineTo(0, -42); ctx.lineTo(-8, -56); ctx.closePath(); ctx.fill();
+    } else if (st.kind === "pirate_coat") {
+      ctx.fillStyle = "#1c1917"; ctx.fillRect(-40, -34, 80, 14);
+      ctx.fillStyle = "#fbbf24"; roundRect(ctx, -10, -37, 20, 20, 3); ctx.fill();
+    } else if (st.kind === "sailor_shirt") {
+      ctx.fillStyle = "#1d4ed8";
+      for (let sy = -84; sy < 0; sy += 22) ctx.fillRect(-40, sy, 80, 9);
+    } else if (st.kind === "doctor_coat") {
+      ctx.fillStyle = st.inner || "#0ea5e9"; ctx.fillRect(-14, -104, 28, 108);
+      ctx.strokeStyle = "#334155"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, -84, 16, 0, Math.PI); ctx.stroke();
+    } else if (st.kind === "police_uniform") {
+      ctx.fillStyle = "#fbbf24";
+      ctx.beginPath(); ctx.arc(16, -72, 7, 0, Math.PI * 2); ctx.fill();
+    } else if (st.kind === "mom_cardigan") {
+      ctx.fillStyle = st.inner || "#fef3c7"; ctx.fillRect(-14, -104, 28, 108);
     }
     ctx.restore();
     roundRect(ctx, -38, -104, 76, 108, 22);
@@ -810,7 +1346,24 @@ export class Stickman25DEngine {
     drawTaperedClothSegment(ctx, 28, -84, ikR.jx, ikR.jy, 14.5, 12.5, armCol, armDark, true);
     drawTaperedClothSegment(ctx, ikR.jx, ikR.jy, ikR.ex, ikR.ey, 12.5, 10.5, armCol, armDark, false);
 
-    if (showCashHand) {
+    if (showSuitcase) {
+      // Strictly locked to exact IK wrist (zero floating!) + upright gravity counter-rotation
+      this._drawSuitcaseProp(ctx, ikR.ex, ikR.ey, -torsoAng);
+    } else if (showCakeBox) {
+      const mx = (ikL.ex + ikR.ex) * 0.5;
+      const my = (ikL.ey + ikR.ey) * 0.5 - 12;
+      const tilt = effPose === "steady_box" ? Math.sin(tStep * 14) * 0.14 : 0;
+      this._drawCakeBoxClosed(ctx, mx, my, tilt - torsoAng);
+    } else if (showBirthdayCake) {
+      const blown = activeProp === "nen_tat" || (effPose === "blow_candle" && u >= 0.55);
+      this._drawBirthdayCake(ctx, ikR.ex + 18, ikR.ey - 10, blown, tStep);
+    } else if (showNotebook) {
+      this._drawTowerNotebook(ctx, ikR.ex + 8, ikR.ey - 6, -torsoAng);
+    } else if (showMatch) {
+      this._drawMatchstick(ctx, ikR.ex + 6, ikR.ey - 4, u < 0.52, tStep);
+    } else if (showKite) {
+      this._drawKiteFromHand(ctx, ikR.ex, ikR.ey, tStep);
+    } else if (showCashHand) {
       this._drawCashProp(ctx, ikR.ex + 4, ikR.ey + 4, -0.18);
     } else if (showPhoneHand) {
       this._drawPhoneProp(ctx, ikR.ex + 4, ikR.ey - 10, 0.12);
@@ -845,10 +1398,24 @@ export class Stickman25DEngine {
       const blink = Math.sin(tStep * 1.15 + st.scale * 13) > 0.968;
       this._drawStickmanFace(ctx, st, emotion, mouthOpen, blink, headMode, tStep);
       this._drawStickmanHair(ctx, st, headR, headMode);
+      this._drawAccessories(ctx, st, headR, headMode);
     }
 
     ctx.restore(); // head
     ctx.restore(); // torso
+    // Draw fixed study desk in front of seated knees so feet dangling vs floor contact reads unmistakably!
+    if (hasDesk) {
+      ctx.save();
+      ctx.scale(1 / totalScale * scale, 1 / totalScale * scale);
+      ctx.translate(0, (deskFloorY - effY) / scale);
+      ctx.fillStyle = "#b45309"; ctx.strokeStyle = INK; ctx.lineWidth = 4.2;
+      roundRect(ctx, 20, -148, 128, 18, 5); ctx.fill(); ctx.stroke(); // desktop
+      roundRect(ctx, 126, -130, 14, 130, 4); ctx.fill(); ctx.stroke(); // front leg
+      roundRect(ctx, 28, -130, 14, 130, 4); ctx.fill(); ctx.stroke(); // back leg
+      // Single crisp tower notebook resting on desktop!
+      if (showDeskNotebook) this._drawTowerNotebook(ctx, 84, -172, 0);
+      ctx.restore();
+    }
     ctx.restore(); // root
   }
 
@@ -926,9 +1493,31 @@ export class Stickman25DEngine {
     ctx.restore();
   }
 
+  _drawStatusHUD(ctx, statusText, W) {
+    if (!statusText) return;
+    const s = Math.max(0.75, Math.min(1.15, W / 1280));
+    ctx.save();
+    ctx.font = `900 ${Math.round(18 * s)}px ${FONT_STACK}`;
+    const padX = Math.round(18 * s);
+    const pw = ctx.measureText(statusText).width + padX * 2;
+    const ph = Math.round(42 * s);
+    const px = Math.round(24 * s);
+    const py = Math.round(24 * s);
+    ctx.shadowColor = "rgba(250, 204, 21, 0.45)"; ctx.shadowBlur = 14 * s;
+    ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+    roundRect(ctx, px, py, pw, ph, 21 * s); ctx.fill();
+    ctx.strokeStyle = "#facc15"; ctx.lineWidth = 3 * s; ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#fef08a";
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText(statusText, px + padX, py + ph / 2 + 1);
+    ctx.restore();
+  }
+
   renderOverlay(ctx, opts) {
-    const { ev, u, t, width: W, height: H, roles, charsMap, lip, camera, isFrozen, isRewind } = opts;
+    const { ev, u, t, width: W, height: H, roles, charsMap, lip, camera, isFrozen, isRewind, camTag } = opts;
     const tStep = isFrozen ? 0 : Math.floor(t * 15) / 15;
+    const isTopDown = camTag === "top_down";
 
     const projectFn = (wx, wy, wz) => {
       const v = new THREE.Vector3(wx, wy, wz);
@@ -936,7 +1525,8 @@ export class Stickman25DEngine {
       v.project(camera);
       if (v.z < -1 || v.z > 1) return null;
       const refDist = 5.0;
-      const scale = clamp((refDist / Math.max(1.8, dist)) * (H / 720) * (W > H ? 1.02 : 0.78), 0.45, 1.55);
+      const minScale = camTag === "tiny_in_doorway" ? 0.24 : 0.45;
+      const scale = clamp((refDist / Math.max(1.8, dist)) * (H / 720) * (W > H ? 1.02 : 0.78), minScale, 1.55);
       return {
         x: (v.x * 0.5 + 0.5) * W,
         y: (-v.y * 0.5 + 0.5) * H,
@@ -960,16 +1550,20 @@ export class Stickman25DEngine {
       if (!proj) return;
       const roleMeta = (roles && roles[name]) || {};
       const st = resolveStickmanStyle(name, roleMeta);
+      if (ev.charAges && typeof ev.charAges[name] === "number") {
+        st.ageScale = ev.charAges[name];
+      }
       const pose = data.poseOpts?.pose || "idle";
       const emotion = data.poseOpts?.emotion || "binh_thuong";
       const mouthOpen = ev.type === "dialogue" && ev.speaker === name ? (lip?.open || 0) : 0;
       const facing = data.rotY >= 0 ? 1 : -1;
-      const isActive = name === (ev.activeActor || ev.speaker);
-      const activeProp = isActive ? ((ev.prop && ev.prop.key) || ev.autoProp || "") : "";
-      drawItems.push({ name, st, proj, facing, pose, emotion, mouthOpen, activeProp, isActive });
-      if (isActive) activeScreen = proj;
+      const isActor = name === (ev.activeActor || ev.speaker);
+      const isHumanActive = isActor || (ev.location === "duong_pho" && st.species === "human" && ev.autoProp === "hop_banh_dong");
+      const activeProp = isHumanActive ? ((ev.prop && ev.prop.key) || ev.autoProp || "") : "";
+      drawItems.push({ name, st, proj, facing, pose, emotion, mouthOpen, activeProp, isActive: isHumanActive });
+      if (isHumanActive) activeScreen = proj;
       if (ev.type === "thought" && ev.speaker === name) {
-        thoughtPos = { x: proj.x, y: proj.y - 315 * proj.scale };
+        thoughtPos = { x: proj.x, y: proj.y - 315 * proj.scale * (st.ageScale || 1) };
       }
     });
 
@@ -978,22 +1572,42 @@ export class Stickman25DEngine {
     for (const it of drawItems) {
       if (it.st.species === "puppy") {
         this._drawPuppy2D(ctx, it.proj.x, it.proj.y, it.proj.scale * 1.12, tStep);
+      } else if (it.st.species === "cat") {
+        const cx = it.pose === "dart_across" ? lerp(W * 0.22, W * 0.80, clamp(u * 1.1)) : it.proj.x;
+        const cy = Math.min(it.proj.y, H * 0.72);
+        this._drawCat2D(ctx, cx, cy, it.proj.scale * 1.12, tStep, it.pose === "dart_across");
+      } else if (it.st.species === "ducks") {
+        this._drawDucks2D(ctx, it.proj.x, Math.min(it.proj.y, H * 0.72), it.proj.scale * 1.08, tStep);
+      } else if (it.st.species === "race_car") {
+        const isRed = it.st.carColor === "#ef4444";
+        const dx = isRed
+          ? lerp(W * 0.30, W * 0.62, clamp(u))
+          : lerp(W * 0.42, W * 0.56, clamp(u));
+        const dy = isTopDown ? (isRed ? H * 0.40 : H * 0.56) : it.proj.y;
+        this._drawRaceCar2D(ctx, it.st, dx, dy, it.proj.scale * (isTopDown ? 2.1 : 1.25), tStep, isTopDown);
+      } else if (it.st.species === "sea_monster") {
+        this._drawSeaMonster2D(ctx, it.proj.x, it.proj.y, it.proj.scale * 1.22, tStep);
+      } else if (it.st.species === "boat") {
+        this._drawBoat2D(ctx, it.proj.x, it.proj.y, it.proj.scale * 1.18, tStep);
       } else {
         this._drawStickmanHuman(
           ctx, it.st, it.proj.x, it.proj.y, it.proj.scale,
           it.facing, it.pose, it.emotion, it.mouthOpen, tStep, u, it.activeProp,
-          it.isActive && showCashStory && it.activeProp === "tien_do"
+          it.isActive && showCashStory && it.activeProp === "tien_do",
+          ev.location
         );
       }
       // Draw overhead nickname tag UNFLIPPED after restoring character transform!
       if (it.st.tag) {
-        this._drawOverheadTag(ctx, it.st.tag, it.proj.x, it.proj.y - (it.st.species === "puppy" ? 130 : 352) * it.proj.scale);
+        const tagOff = it.st.species === "puppy" ? 130 : it.st.species === "race_car" ? 95 : 352 * (it.st.ageScale || 1);
+        this._drawOverheadTag(ctx, it.st.tag, it.proj.x, it.proj.y - tagOff * it.proj.scale);
       }
     }
 
-    // Gamified "+$1" floating step popups & rolling corner balance card
+    // Gamified "+$1" floating step popups, TOI status/level badge & rolling corner balance card
     this._drawStepPopups(ctx, activeScreen, ev.inferredPose || "", t, showCashStory);
     this._drawMoneyStepHUD(ctx, ev, u, t, W, H);
+    this._drawStatusHUD(ctx, ev.statusHud || "", W);
     ctx.restore();
 
     return { thoughtPos };

@@ -528,13 +528,15 @@ class Studio3DHandler(BaseHTTPRequestHandler):
                     "cast_voices": d.get("cast_voices") if isinstance(d.get("cast_voices"), dict) else {},
                     "style_mode": style_mode,
                     "subtitle_style": "kinetic",
-                    "show_subtitles": True,
+                    "show_subtitles": d.get("show_subtitles", True) is not False,
                     "target_lang": plan["target_lang"],
                     "translation": None,
                     "music": str(d.get("music") or ""),
                     "music_vol": float(d.get("music_vol", 45)),
                     "max_seconds": float(d.get("max_seconds") or 0),
                     "max_beats": int(d.get("max_beats") or 0),
+                    "start_beat": int(d.get("start_beat") or 0),
+                    "end_beat": int(d.get("end_beat") or 0),
                 })
             self._json({"ok": True, **plan, "job_id": job_id})
             return
@@ -572,6 +574,8 @@ class Studio3DHandler(BaseHTTPRequestHandler):
                 "music_vol": float(d.get("music_vol", 50)),
                 "max_seconds": float(d.get("max_seconds") or 0),
                 "max_beats": int(d.get("max_beats") or 0),
+                "start_beat": int(d.get("start_beat") or 0),
+                "end_beat": int(d.get("end_beat") or 0),
             })
             self._json({"ok": True, "id": jid})
             return
