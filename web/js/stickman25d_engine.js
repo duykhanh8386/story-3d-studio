@@ -1909,10 +1909,11 @@ export class Stickman25DEngine {
     }
 
     ctx.restore(); // head
-    if (activeProp && Studio3DExtensions.hasProp2D(activeProp)) {
+    if (activeProp && activeProp !== "overhead_number_focus" && Studio3DExtensions.hasProp2D(activeProp)) {
       const pDefHead = Studio3DExtensions.getProp2D(activeProp);
       if (pDefHead && pDefHead.anchor === "head_top") {
-        Studio3DExtensions.drawProp2D(activeProp, ctx, 0, isMuscular ? -224 : -232, { tStep, u, rot: -torsoAng, INK, roundRect });
+        // Place genuine overhead props (e.g. storm clouds) cleanly ABOVE the spiky hair!
+        Studio3DExtensions.drawProp2D(activeProp, ctx, 0, isMuscular ? -278 : -284, { tStep, u, rot: -torsoAng, INK, roundRect });
       }
     }
     ctx.restore(); // torso
@@ -1953,51 +1954,60 @@ export class Stickman25DEngine {
     ctx.restore();
   }
 
-  _drawOverheadNumber(ctx, rawVal, prevRawVal, u, t, x, y, scale = 1.0) {
-    if (rawVal === undefined || rawVal === null || rawVal === "") return;
+  _drawOverheadNumber(ctx, rawVal, prevRawVal, u, t, x, y, scale = 1.0, opts = {}) {
+    if (rawVal === undefined || rawVal === null || rawVal === "") return null;
     const isNum = typeof rawVal === "number" && Number.isFinite(rawVal);
     const hasPrevNum = typeof prevRawVal === "number" && Number.isFinite(prevRawVal);
     const changed = isNum && hasPrevNum && prevRawVal !== rawVal;
     const animProg = changed ? clamp(u / 0.42) : 1.0;
     const dispVal = changed ? Math.round(lerp(prevRawVal, rawVal, animProg)) : rawVal;
-    const text = typeof dispVal === "number" ? dispVal.toLocaleString("en-US") : String(dispVal);
+    const lang = opts.lang || "vi";
+    const theme = opts.theme || "";
+    const focusBoost = opts.focus ? 1.14 : 1.0;
+    const fmt = (v) => {
+      if (typeof v !== "number") return String(v);
+      if (Math.abs(v) < 1000) return String(v);
+      return lang === "vi" ? v.toLocaleString("de-DE") : v.toLocaleString("en-US");
+    };
+    const text = fmt(dispVal);
 
-    // Theme color shifts cleanly with urgency (golden-cyan -> amber -> pulsing crimson)
-    let mainColor = "#fef08a";
-    let subColor = "#67e8f9";
+    // Theme matches screenplay: glowing cyan (normal) -> amber (6..20) -> pulsing crimson (<=5 / crimson / villain)
+    let mainColor = "#7dd3fc";
+    let subColor = "#0ea5e9";
     let glowColor = "rgba(56, 189, 248, 0.92)";
     let borderCol = "#38bdf8";
+    let auraInner = "rgba(56, 189, 248, 0.48)";
     let urgentPulse = 0;
-    if (isNum) {
-      if (rawVal <= 5) {
-        mainColor = "#fee2e2";
-        subColor = "#f87171";
-        glowColor = "rgba(239, 68, 68, 0.95)";
-        borderCol = "#ef4444";
-        urgentPulse = Math.sin(t * 10.0) * 0.08;
-      } else if (rawVal <= 20) {
-        mainColor = "#fef3c7";
-        subColor = "#fb923c";
-        glowColor = "rgba(245, 158, 11, 0.92)";
-        borderCol = "#f59e0b";
-        urgentPulse = Math.sin(t * 5.0) * 0.04;
-      }
+    if (theme === "villain" || theme === "crimson" || (isNum && rawVal <= 5)) {
+      mainColor = theme === "villain" ? "#fb7185" : "#fca5a5";
+      subColor = "#ef4444";
+      glowColor = "rgba(239, 68, 68, 0.95)";
+      borderCol = "#f87171";
+      auraInner = "rgba(239, 68, 68, 0.52)";
+      urgentPulse = Math.sin(t * (theme === "villain" ? 4.8 : 9.5)) * (theme === "villain" ? 0.04 : 0.08);
+    } else if (isNum && rawVal <= 20) {
+      mainColor = "#fef3c7";
+      subColor = "#fb923c";
+      glowColor = "rgba(245, 158, 11, 0.92)";
+      borderCol = "#f59e0b";
+      auraInner = "rgba(251, 146, 60, 0.46)";
+      urgentPulse = Math.sin(t * 5.0) * 0.04;
     }
 
-    const changePop = changed && u < 0.35 ? Math.sin((u / 0.35) * Math.PI) * 0.24 : 0;
-    const s = clamp(scale, 0.72, 1.38) * (1 + urgentPulse + changePop);
-    const floatY = Math.sin(t * 3.2) * 3.5;
+    const changePop = changed && u < 0.35 ? Math.sin((u / 0.35) * Math.PI) * 0.22 : 0;
+    const s = clamp(scale, 0.72, 1.38) * focusBoost * (1 + urgentPulse + changePop);
+    const floatY = Math.sin(t * 3.2) * 3.2;
     const cy = Math.max(46, y + floatY);
-    const fs = Math.round(34 * s);
+    const fs = Math.round((text.length > 5 ? 26 : 33) * s);
 
     ctx.save();
     ctx.translate(x, cy);
 
     // Soft radial luminous aura behind the floating digits
-    const auraR = Math.max(42, fs * 1.45);
+    const auraR = Math.max(44, fs * 1.6);
     const aura = ctx.createRadialGradient(0, 0, fs * 0.12, 0, 0, auraR);
-    aura.addColorStop(0, isNum && rawVal <= 5 ? "rgba(239, 68, 68, 0.55)" : isNum && rawVal <= 20 ? "rgba(251, 146, 60, 0.45)" : "rgba(56, 189, 248, 0.45)");
-    aura.addColorStop(0.55, isNum && rawVal <= 5 ? "rgba(239, 68, 68, 0.18)" : "rgba(250, 204, 21, 0.16)");
+    aura.addColorStop(0, auraInner);
+    aura.addColorStop(0.55, "rgba(56, 189, 248, 0.14)");
     aura.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = aura;
     ctx.beginPath();
@@ -2011,7 +2021,7 @@ export class Stickman25DEngine {
     const ph = fs + 14 * s;
     ctx.shadowColor = glowColor;
     ctx.shadowBlur = 18 * s;
-    ctx.fillStyle = "rgba(15, 23, 42, 0.56)";
+    ctx.fillStyle = theme === "villain" ? "rgba(42, 10, 24, 0.78)" : "rgba(15, 23, 42, 0.62)";
     roundRect(ctx, -pw / 2, -ph / 2, pw, ph, ph / 2);
     ctx.fill();
     ctx.strokeStyle = borderCol;
@@ -2024,25 +2034,25 @@ export class Stickman25DEngine {
     ctx.lineJoin = "round";
     ctx.shadowBlur = 16 * s;
     ctx.strokeStyle = INK;
-    ctx.lineWidth = Math.max(4.5, 6.5 * s);
+    ctx.lineWidth = Math.max(4.2, 6.2 * s);
     ctx.strokeText(text, 0, 1);
 
     const grad = ctx.createLinearGradient(0, -fs * 0.55, 0, fs * 0.55);
     grad.addColorStop(0, "#ffffff");
-    grad.addColorStop(0.35, mainColor);
+    grad.addColorStop(0.38, mainColor);
     grad.addColorStop(1, subColor);
     ctx.fillStyle = grad;
     ctx.fillText(text, 0, 1);
 
-    // Floating word-cost delta spark (-4, +100) right beside badge when changing
+    // Floating word-cost delta spark (-10, -3, +38) right beside badge when changing
     if (changed && u < 0.78) {
       const delta = rawVal - prevRawVal;
-      const dTxt = delta > 0 ? `+${delta}` : `${delta}`;
+      const dTxt = delta > 0 ? `+${fmt(delta)}` : `${fmt(delta)}`;
       const dp = u / 0.78;
       ctx.shadowBlur = 8;
       ctx.shadowColor = delta < 0 ? "#ef4444" : "#22c55e";
       ctx.globalAlpha = 1 - dp;
-      ctx.font = `900 ${Math.round(21 * s)}px ${FONT_STACK}`;
+      ctx.font = `900 ${Math.round(20 * s)}px ${FONT_STACK}`;
       ctx.strokeStyle = INK;
       ctx.lineWidth = 5;
       const dx = pw / 2 + 24 * s;
@@ -2052,6 +2062,7 @@ export class Stickman25DEngine {
       ctx.fillText(dTxt, dx, dy);
     }
     ctx.restore();
+    return { x, y: cy, s };
   }
 
   _drawMoneyStepHUD(ctx, ev, u, t, W, H) {
@@ -2194,6 +2205,7 @@ export class Stickman25DEngine {
 
     drawItems.sort((a, b) => b.proj.z - a.proj.z);
 
+    const badgeAnchors = {};
     for (const it of drawItems) {
       if (it.st.species === "puppy") {
         this._drawPuppy2D(ctx, it.proj.x, it.proj.y, it.proj.scale * 1.12, tStep);
@@ -2231,8 +2243,34 @@ export class Stickman25DEngine {
       const ohVal = ev.overheadNumbers && ev.overheadNumbers[it.name];
       if (ohVal !== undefined && ohVal !== "") {
         const ohPrev = ev.prevOverheadNumbers ? ev.prevOverheadNumbers[it.name] : ohVal;
-        this._drawOverheadNumber(ctx, ohVal, ohPrev, u, t, it.proj.x, overheadY - 12 * it.proj.scale, it.proj.scale);
+        const ohTheme = (ev.overheadThemes && ev.overheadThemes[it.name]) || "";
+        const anchor = this._drawOverheadNumber(ctx, ohVal, ohPrev, u, t, it.proj.x, overheadY - 12 * it.proj.scale, it.proj.scale, {
+          lang: opts.lang || "vi",
+          theme: ohTheme,
+          focus: Boolean(ev.prop && ev.prop.key === "overhead_number_focus"),
+        });
+        if (anchor) badgeAnchors[it.name] = anchor;
       }
+    }
+
+    // Draw sleek golden-cyan transfer arc when two characters swap overhead numbers!
+    if (ev.overheadSwap && badgeAnchors[ev.overheadSwap.from] && badgeAnchors[ev.overheadSwap.to]) {
+      const a = badgeAnchors[ev.overheadSwap.from];
+      const b = badgeAnchors[ev.overheadSwap.to];
+      const sp = clamp(u * 1.15);
+      const mx = (a.x + b.x) * 0.5;
+      const my = Math.min(a.y, b.y) - 52;
+      ctx.save();
+      ctx.strokeStyle = "rgba(250, 204, 21, 0.85)";
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo(mx, my, b.x, b.y); ctx.stroke();
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.85)";
+      ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.quadraticCurveTo(mx, Math.max(a.y, b.y) + 38, a.x, a.y); ctx.stroke();
+      const qx = (1 - sp) * (1 - sp) * a.x + 2 * (1 - sp) * sp * mx + sp * sp * b.x;
+      const qy = (1 - sp) * (1 - sp) * a.y + 2 * (1 - sp) * sp * my + sp * sp * b.y;
+      ctx.fillStyle = "#fde047"; ctx.strokeStyle = INK; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(qx, qy, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
     }
 
     // Run any custom Antigravity-generated 2D overlay mechanics!

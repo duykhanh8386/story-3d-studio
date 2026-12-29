@@ -51,6 +51,15 @@ function _matchAlias(normStr, map) {
   return bestKey;
 }
 
+const DUP_OVERHEAD_RE = /^(?:con_so_\d+|con_so_trao_doi|so_tren_dau|so_phat_sang_tren_dau|dem_tren_dau)/;
+
+export function isDuplicateOverheadExtension(kind, def = {}) {
+  if (kind !== "props2d" && kind !== "overlays2d") return false;
+  const key = stripExtNorm(def.key || "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+  const lbl = stripExtNorm(def.label || "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+  return DUP_OVERHEAD_RE.test(key) || DUP_OVERHEAD_RE.test(lbl);
+}
+
 class Studio3DExtensionsRegistry {
   constructor() {
     this.revision = 0;
@@ -85,6 +94,7 @@ class Studio3DExtensionsRegistry {
   }
 
   registerProp2D(def = {}) {
+    if (isDuplicateOverheadExtension("props2d", def)) return false;
     const key = stripExtNorm(def.key).replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
     if (!key || typeof def.draw !== "function") return false;
     const validAnchors = new Set(["hand_r", "hand_both", "head_top", "ground"]);
@@ -111,6 +121,7 @@ class Studio3DExtensionsRegistry {
   }
 
   registerOverlay2D(def = {}) {
+    if (isDuplicateOverheadExtension("overlays2d", def)) return false;
     const key = stripExtNorm(def.key).replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
     if (!key || typeof def.draw !== "function") return false;
     this.overlays2d.set(key, {
@@ -198,7 +209,9 @@ class Studio3DExtensionsRegistry {
   renderOverlays2D(ctx, api = {}) {
     const storyNorm = stripExtNorm(api.storyNorm || "");
     const beatNorm = stripExtNorm(api.beatNorm || "");
+    const hasBuiltinOverhead = Boolean(api.ev && api.ev.overheadNumbers && Object.keys(api.ev.overheadNumbers).length > 0);
     for (const [key, item] of this.overlays2d.entries()) {
+      if (hasBuiltinOverhead && isDuplicateOverheadExtension("overlays2d", item)) continue;
       const kw = item.matchKeywords;
       const shouldRun =
         !kw.length ||

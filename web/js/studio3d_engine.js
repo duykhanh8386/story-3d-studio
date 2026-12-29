@@ -1332,6 +1332,7 @@ export class Studio3DEngine {
         roles: this.parsed?.roles || {}, charsMap: curState.chars,
         lip, camera: this.camera, isFrozen, isRewind, camTag: curState.camTag,
         title: this.parsed?.title || "",
+        lang: this.lang,
       });
 
       const dispText = ev.displayText || ev.text;
@@ -1459,7 +1460,12 @@ export class Studio3DEngine {
               ctx, ohVal, ohPrev, u, this.curTime,
               (hp.x * 0.5 + 0.5) * this.width,
               (-hp.y * 0.5 + 0.5) * this.height,
-              Math.max(0.75, this.width / 1280)
+              Math.max(0.75, this.width / 1280),
+              {
+                lang: this.lang,
+                theme: (ev.overheadThemes && ev.overheadThemes[nm]) || "",
+                focus: Boolean(ev.prop && ev.prop.key === "overhead_number_focus"),
+              }
             );
           }
         }
@@ -1824,6 +1830,7 @@ export class Studio3DEngine {
         milestones: e.milestones, endingParts: e.endingParts,
         counterHud: e.counterHud, counterNum: e.counterNum, prevCounterNum: e.prevCounterNum,
         statusHud: e.statusHud, charAges: e.charAges, camOverride: e.camOverride, silentDur: e.silentDur,
+        overheadNumbers: e.overheadNumbers, overheadThemes: e.overheadThemes, overheadSwap: e.overheadSwap,
       })),
       sfxEvents: this.timeline.sfxEvents,
       propStats: this.propFactory.getStats(),

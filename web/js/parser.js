@@ -63,6 +63,10 @@ export function normalizeTimeOfDay(raw) {
 export function normalizePropInfo(raw) {
   const s = stripNorm(raw);
   if (!s) return { key: "", matched: true, custom: false };
+  // Overhead numbers are rendered natively by _drawOverheadNumber — NEVER treat as a missing prop!
+  if (/^(?:con\s+)?so\b|so\s+tren\s+dau|trao\s+doi\s+so|hoan\s+doi\s+so/.test(s)) {
+    return { key: "overhead_number_focus", matched: true, custom: false };
+  }
   const extKey = Studio3DExtensions.matchProp2D(s);
   if (extKey) return { key: extKey, matched: true, custom: true };
   if (s.includes("cuc tay") || s.includes("gom") || s.includes("eraser")) return { key: "cuc_tay", matched: true, custom: false };
@@ -738,17 +742,114 @@ function findPrimaryHeroInRoles(parsed) {
   return names[0];
 }
 
+function parseViWordNumberTokens(tokens) {
+  const digits = { khong: 0, mot: 1, mốt: 1, hai: 2, ba: 3, bon: 4, nam: 5, lam: 5, nham: 5, sau: 6, bay: 7, tam: 8, chin: 9 };
+  let total = 0;
+  let current = 0;
+  let lastUnit = 0;
+  let matched = false;
+  for (let i = 0; i < tokens.length; i++) {
+    const tk = tokens[i];
+    if (tk === "tu") {
+      // Only treat "tu" as 4 when following "muoi" / "tram" / "nghin" / "ngan" / "trieu" (so "ba từ" = 3, NOT 34!)
+      if (matched && lastUnit >= 10 && tokens[i - 1] !== "linh" && tokens[i - 1] !== "le") {
+        // Distinguish "ba từ" (words) vs "hai mươi tư" (24): raw accented check handled by caller when available
+        current += 4;
+        lastUnit = 1;
+      } else {
+        break;
+      }
+    } else if (tk in digits) {
+      current += digits[tk];
+      lastUnit = 1;
+      matched = true;
+    } else if (tk === "muoi") {
+      if (current === 0) current = 10;
+      else if (current % 100 !== 0) {
+        const baseHundreds = Math.floor(current / 100) * 100;
+        const ones = current % 10;
+        current = baseHundreds + ones * 10;
+      } else {
+        current += 10;
+      }
+      lastUnit = 10;
+      matched = true;
+    } else if (tk === "tram") {
+      if (current === 0) current = 100;
+      else {
+        const rem = current % 1000;
+        current = current - rem + rem * 100;
+      }
+      lastUnit = 100;
+      matched = true;
+    } else if (tk === "nghin" || tk === "ngan") {
+      total += (current || 1) * 1000;
+      current = 0;
+      lastUnit = 1000;
+      matched = true;
+    } else if (tk === "trieu") {
+      total += (current || 1) * 1000000;
+      current = 0;
+      lastUnit = 1000000;
+      matched = true;
+    } else if (tk === "linh" || tk === "le") {
+      if (!matched) break;
+      lastUnit = 1;
+    } else {
+      break;
+    }
+  }
+  return matched ? total + current : null;
+}
+
+function parseViNumberPhrase(raw) {
+  const sRaw = String(raw || "").trim();
+  if (!sRaw) return null;
+  const lowRaw = sRaw.toLowerCase();
+  const s = stripNorm(sRaw);
+  if (/vo cuc|khong gioi han|∞/.test(s)) return "∞";
+
+  // 1. Arabic digits first (handles 100, 999.999, 999,999)
+  const dm = sRaw.match(/([0-9][0-9.,]*)/);
+  if (dm) {
+    const cleaned = dm[1].replace(/[.,](?=\d{3}(?:\D|$))/g, "").replace(",", ".");
+    if (/^\d+(?:\.\d+)?$/.test(cleaned)) {
+      const n = Number(cleaned);
+      if (Number.isFinite(n)) return Math.round(n);
+    }
+  }
+
+  // 2. Vietnamese word-number phrase (preserve diacritic "từ" vs "tư" so "ba từ" = 3!)
+  const rawWords = lowRaw.replace(/[.,!?;:"'()…]+/g, " ").trim().split(/\s+/).filter(Boolean);
+  const normWords = rawWords.map((w) => (w === "từ" ? "__WORD_TU__" : stripNorm(w)));
+  for (let start = 0; start < normWords.length; start++) {
+    const tk = normWords[start];
+    if (["khong", "mot", "hai", "ba", "bon", "nam", "lam", "sau", "bay", "tam", "chin", "muoi", "tram"].includes(tk)) {
+      const val = parseViWordNumberTokens(normWords.slice(start));
+      if (val !== null) return val;
+    }
+  }
+  return null;
+}
+
+function parseAllViNumbersInPhrase(raw) {
+  const out = [];
+  const segs = String(raw || "").split(/(?:\.{2,}|…|,|;)/).map((x) => x.trim()).filter(Boolean);
+  for (const seg of segs) {
+    const v = parseViNumberPhrase(seg);
+    if (typeof v === "number") out.push(v);
+  }
+  return out;
+}
+
 function parseOverheadValue(raw) {
   const s = String(raw || "").trim();
   if (!s) return "";
   const low = stripNorm(s);
   if (low.includes("vo cuc") || low.includes("khong gioi han") || s === "∞") return "∞";
   if (/^\?+$/.test(s)) return s;
-  const cleaned = s.replace(/[.,](?=\d{3}(?:\D|$))/g, "").replace(",", ".");
-  if (/^-?\d+(?:\.\d+)?$/.test(cleaned)) {
-    const n = Number(cleaned);
-    if (Number.isFinite(n)) return Math.round(n);
-  }
+  const parsed = parseViNumberPhrase(s);
+  if (parsed !== null) return parsed;
   return s;
 }
 
@@ -798,13 +899,17 @@ function annotateBeats(parsed) {
   }
 
   let runningOverhead = {};
+  const runningOverheadThemes = {};
+  let powerSwapped = false;
+  let pendingOtherOverheadHint = null;
   if (isOverheadNumberStory && primaryHero) {
     runningOverhead[primaryHero] = initialHeroNum;
   }
-  const seedPalette = [180, 320, 95, 240, 64, 512];
 
   for (const b of parsed.beats) {
-    const low = stripNorm(b.text);
+    const rawText = String(b.text || "");
+    const rawLow = rawText.toLowerCase();
+    const low = stripNorm(rawText);
     const prevMode = timeMode;
     b.sfx = [];
     b.choreo = "";
@@ -816,6 +921,7 @@ function annotateBeats(parsed) {
     b.bombClock = "";
     b.scoreBadge = "";
     b.timeTransition = "";
+    b.overheadSwap = null;
 
     if (b.ageUpdate && b.ageUpdate.who) {
       runningAges[b.ageUpdate.who] = b.ageUpdate.ageScale;
@@ -826,8 +932,11 @@ function annotateBeats(parsed) {
     }
     b.statusHud = curStatusHud;
 
-    // Update glowing overhead numbers per beat
+    // Update glowing overhead numbers per beat (ONE exact number per eligible character!)
     b.prevOverheadNumbers = { ...runningOverhead };
+    const propIsOverhead = b.prop && b.prop.key === "overhead_number_focus";
+    const propNum = propIsOverhead ? parseViNumberPhrase(b.prop.raw) : null;
+
     if (b.overheadUpdates && b.overheadUpdates.length) {
       for (const up of b.overheadUpdates) {
         if (up.clear) {
@@ -841,56 +950,108 @@ function annotateBeats(parsed) {
         }
       }
     } else if (isOverheadNumberStory && b.type !== "chapter" && b.type !== "ending") {
-      // New-day reset
-      if (primaryHero && /(?:sang hom sau|qua ngay moi|buoc sang ngay moi|nua dem.*reset|hoi lai|reset ve)/.test(low) && !low.includes("khong")) {
+      const allNames = [...new Set([...Object.keys(parsed.roles || {}), ...(b.cast || [])])];
+
+      // 1. New-day reset (before any permanent power swap)
+      const explicitReset = /(?:hoi lai ve|reset ve|tu dong hoi lai|tro ve mot tram|ve lai\s*(?:100|mot tram))/.test(low) && !low.includes("khong");
+      const newDayOpener = /^(?:hom sau|sang hom sau|sang thu\s+(?:hai|ba|tu|nam|sau|bay|chu nhat|\d+)|qua ngay moi|buoc sang ngay moi)\b/.test(low);
+      if (primaryHero && !powerSwapped && (explicitReset || (newDayOpener && typeof runningOverhead[primaryHero] === "number" && runningOverhead[primaryHero] < initialHeroNum))) {
         runningOverhead[primaryHero] = initialHeroNum;
       }
-      // Spoken word subtraction for word-quota stories
+
+      // 2. Spoken word subtraction using ORIGINAL screenplay word count
       if (isWordQuotaStory && b.type === "dialogue" && typeof runningOverhead[b.speaker] === "number") {
-        const wCount = String(b.text || "").trim().split(/\s+/).filter(Boolean).length;
+        const wCount = rawText.trim().split(/\s+/).filter(Boolean).length;
         if (wCount > 0) {
           runningOverhead[b.speaker] = Math.max(0, runningOverhead[b.speaker] - wCount);
         }
       }
-      // Check narration / thought assigning overhead numbers to another character
+
+      // 3. Detect dramatic power-number swap climax ("bay thẳng sang đầu tôi", "nhập thẳng vào đầu Khánh")
+      if (primaryHero && !powerSwapped && /(?:bay thang sang dau toi|sang dau toi|nhap thang vao dau|hoan doi con so|trao doi con so)/.test(low)) {
+        const otherSwap = allNames.find((nm) => nm !== primaryHero && (low.includes(stripNorm(nm)) || typeof runningOverhead[nm] === "number"));
+        if (otherSwap) {
+          const prevOther = typeof runningOverhead[otherSwap] === "number" && runningOverhead[otherSwap] > 0 ? runningOverhead[otherSwap] : 999999;
+          runningOverhead[primaryHero] = prevOther;
+          runningOverhead[otherSwap] = 0;
+          powerSwapped = true;
+          b.overheadSwap = { from: otherSwap, to: primaryHero };
+        }
+      }
+
+      // 4. Detect assigning a number to another character (e.g., Khánh = 999.999)
       let mentionedOtherWithNum = false;
-      const allNames = [...new Set([...Object.keys(parsed.roles || {}), ...(b.cast || [])])];
-      for (const cName of allNames) {
-        if (cName === primaryHero) continue;
-        const cNorm = stripNorm(cName);
-        if (cNorm.length < 2 || !low.includes(cNorm)) continue;
-        const mOther =
-          low.match(new RegExp(cNorm + "[^.]{0,36}?(?:tren dau|con so|so)\\s*[:=]?\\s*([0-9][0-9.,]*|vo cuc)")) ||
-          low.match(new RegExp("(?:tren dau|con so|so)[^.]{0,22}?([0-9][0-9.,]*|vo cuc)[^.]{0,26}?" + cNorm)) ||
-          low.match(new RegExp("([0-9][0-9.,]*)[^.]{0,20}tren dau\\s*" + cNorm));
-        if (mOther) {
-          const val = parseOverheadValue(mOther[1]);
-          if (val !== "") {
-            runningOverhead[cName] = val;
-            mentionedOtherWithNum = true;
+      if (!powerSwapped) {
+        if (propIsOverhead && typeof propNum === "number" && propNum >= 1000) {
+          pendingOtherOverheadHint = propNum;
+        }
+        for (const cName of allNames) {
+          if (cName === primaryHero) continue;
+          const cNorm = stripNorm(cName);
+          if (cNorm.length < 2 || !low.includes(cNorm)) continue;
+          if (/tren dau/.test(low) || /con so/.test(low)) {
+            const afterOther = rawLow.slice(Math.max(0, stripNorm(rawLow).indexOf(cNorm)));
+            const mWord = afterOther.match(/(?:ma la|la|con so|so|tren dau[^.!?,;\n]{0,20})\s*[:=]?\s*(.+)$/);
+            const parsedOther = (mWord && parseViNumberPhrase(mWord[1])) ?? pendingOtherOverheadHint;
+            if (typeof parsedOther === "number" && parsedOther >= 0) {
+              runningOverhead[cName] = parsedOther;
+              if (parsedOther >= 500000) runningOverheadThemes[cName] = "villain";
+              pendingOtherOverheadHint = null;
+              mentionedOtherWithNum = true;
+            }
           }
         }
       }
-      // "everyone has a number above their head" -> seed cast members missing a number
-      if (/(?:ai cung co|moi nguoi deu co|ca lop deu co)[^.]{0,28}(?:so|con so)/.test(low)) {
-        (b.cast || []).forEach((cName, ci) => {
-          if (runningOverhead[cName] === undefined) {
-            runningOverhead[cName] = seedPalette[ci % seedPalette.length];
-          }
-        });
-      }
-      // Hero remaining number sync mentioned explicitly in narration/thought
-      if (primaryHero && !mentionedOtherWithNum) {
-        const mSync = low.match(/(?:chi con|con lai|con dung|nhay xuong|tut xuong|giam xuong|ve so|la con so|hien len con so|con)\s*([0-9][0-9.,]*)\s*(?:tu|chu)?\b/);
-        if (mSync && /(?:tu|chu|tren dau|so|con so|nhay|tut|giam|chi con|con lai|con dung|ve so)/.test(low)) {
-          const val = parseOverheadValue(mSync[1]);
-          if (typeof val === "number" && val >= 0 && val <= 10000000) {
-            runningOverhead[primaryHero] = val;
+
+      // 5. Dialogue speaker explicitly stating hero's remaining count (e.g. Khánh: "còn bao nhiêu từ? Tám mươi?")
+      if (primaryHero && b.type === "dialogue" && b.speaker !== primaryHero) {
+        const mAsk = rawLow.match(/(?:c[oò]n\s+bao\s+nhi[eê]u\s+t[uừ]\??|c[oò]n\s+l[aạ]i\s*:?)\s*([^.!?\n]+)/i);
+        if (mAsk) {
+          const pv = parseViNumberPhrase(mAsk[1]);
+          if (typeof pv === "number" && pv >= 0 && pv <= initialHeroNum) {
+            runningOverhead[primaryHero] = pv;
           }
         }
+      }
+
+      // 6. Hero remaining number sync from narration / thought (supports Vietnamese words + multi-step drops!)
+      if (primaryHero && !mentionedOtherWithNum && !b.overheadSwap && b.type !== "dialogue") {
+        // Explicit "CẬN: con số 3" or "CẬN: con số 100" when not a rival's large number
+        if (propIsOverhead && typeof propNum === "number" && propNum <= initialHeroNum && !/nhin dau|tren dau (?!toi\b)/.test(low)) {
+          runningOverhead[primaryHero] = propNum;
+        }
+        // Multi-step countdown drop ("tụt không phanh: bảy mươi... năm mươi... ba mươi...")
+        const mMulti = rawLow.match(/(?:tụt không phanh|tụt nhanh|tut khong phanh|tut nhanh)\s*[:=-]?\s*(.+)$/i);
+        if (mMulti) {
+          const nums = parseAllViNumbersInPhrase(mMulti[1]);
+          if (nums.length > 0) runningOverhead[primaryHero] = nums[nums.length - 1];
+        } else {
+          // Single sync cue ("nhảy xuống chín mươi", "tụt xuống còn bảy mươi mốt", "giảm xuống sáu mươi lăm", "số từ còn lại: tám mươi lăm", "chỉ còn đúng ba từ", "chạm về không")
+          const cueRe = /(?:nhảy xuống(?:\s+còn)?|tụt xuống(?:\s+còn)?|giảm xuống(?:\s+còn)?|số từ còn lại\s*[:=-]?|chỉ còn đúng|chỉ còn|chạm về|chạm mốc|phát sáng\s*[:=-])\s*([^.!?,;\n]+)/i;
+          const mCue = rawLow.match(cueRe);
+          if (mCue) {
+            // Avoid matching "chỉ còn ba từ nữa là mình mất giọng" incorrectly? Actually that IS 3!
+            // Avoid matching rival's "chạm về không" sentence!
+            const mentionsOtherAsSubject = allNames.some((nm) => nm !== primaryHero && new RegExp("(?:^|\\s)" + stripNorm(nm) + "\\s+(?:ha mieng|da cham|cham moc)").test(low));
+            if (!mentionsOtherAsSubject) {
+              const pv = parseViNumberPhrase(mCue[1]);
+              if (typeof pv === "number" && pv >= 0 && pv <= 10000000) {
+                if (!(pv === 0 && low.includes("neu so tren dau"))) {
+                  runningOverhead[primaryHero] = pv;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // 7. Midnight crimson theme cue ("con số trên đầu tôi đột nhiên chuyển sang màu đỏ rực")
+      if (primaryHero && /chuyen sang mau do|do ruc/.test(low) && /con so/.test(low)) {
+        runningOverheadThemes[primaryHero] = "crimson";
       }
     }
     b.overheadNumbers = { ...runningOverhead };
+    b.overheadThemes = { ...runningOverheadThemes };
 
     if (b.chapter && b.chapter !== lastChapter) {
       lastChapter = b.chapter;
@@ -1237,6 +1398,8 @@ function inferGenericBeat(b, parsed) {
   // Rotate camera framing cleanly across consecutive beats in generic scenes (close & cinematic!)
   if (b.camOverride) {
     b.cameraHint = b.camOverride;
+  } else if (b.prop && b.prop.key === "overhead_number_focus") {
+    b.cameraHint = "closeup_speaker";
   } else if (b.cameraHint === "medium") {
     const cycle = ["two_shot", "closeup_speaker", "ots_confront", "medium_close"];
     if (pose === "grab_collar") b.cameraHint = "ots_confront";
