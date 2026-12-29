@@ -295,124 +295,119 @@ function resolveStickmanStyle(name, roleMeta = {}, isPrimaryHero = false) {
   };
 }
 
-// Anatomically sculpted bare white muscular arm (smooth rounded deltoid + bicep + forearm, zero spiky fin!)
+// Single unified closed-Bezier muscular bare white arm (zero snowball/circle seams!)
 function drawMuscularArm2D(ctx, sx, sy, jx, jy, ex, ey, isBackArm = false) {
-  const baseCol = isBackArm ? "#f1eef9" : "#ffffff";
-  const shadeCol = isBackArm ? "#bdb5de" : "#cfc9e6";
+  const baseCol = isBackArm ? "#f3f0fb" : "#ffffff";
+  const shadeCol = isBackArm ? "#c0b7e0" : "#d5cfeb";
 
-  const drawMuscleSegment = (x1, y1, x2, y2, r1, rPeak, r2, peakPos, shadeSide = -1) => {
-    const dx = x2 - x1, dy = y2 - y1;
-    const len = Math.hypot(dx, dy) || 1;
-    const nx = -dy / len, ny = dx / len;
-    const px = lerp(x1, x2, peakPos);
-    const py = lerp(y1, y2, peakPos);
-    const b1x = lerp(x1, px, 0.55), b1y = lerp(y1, py, 0.55);
-    const b2x = lerp(px, x2, 0.45), b2y = lerp(py, y2, 0.45);
-    const cR = (r1 + rPeak) * 0.54;
-    const cR2 = (rPeak + r2) * 0.54;
+  // Segment perpendicular normals
+  const ux = jx - sx, uy = jy - sy;
+  const uLen = Math.hypot(ux, uy) || 1;
+  const unx = -uy / uLen, uny = ux / uLen;
 
-    const tracePath = () => {
-      ctx.beginPath();
-      ctx.moveTo(x1 + nx * r1, y1 + ny * r1);
-      ctx.quadraticCurveTo(px + nx * rPeak, py + ny * rPeak, x2 + nx * r2, y2 + ny * r2);
-      ctx.arc(x2, y2, r2, Math.atan2(ny, nx), Math.atan2(-ny, -nx), false);
-      ctx.quadraticCurveTo(px - nx * rPeak * 0.88, py - ny * rPeak * 0.88, x1 - nx * r1, y1 - ny * r1);
-      ctx.arc(x1, y1, r1, Math.atan2(-ny, -nx), Math.atan2(ny, nx), false);
-      ctx.closePath();
-    };
-    void b1x; void b1y; void b2x; void b2y; void cR; void cR2;
+  const fx = ex - jx, fy = ey - jy;
+  const fLen = Math.hypot(fx, fy) || 1;
+  const fnx = -fy / fLen, fny = fx / fLen;
 
-    ctx.save();
-    tracePath();
-    ctx.fillStyle = baseCol;
-    ctx.fill();
+  // Ensure outward side matches consistently around the elbow bend
+  const midU = { x: (sx + jx) * 0.5, y: (sy + jy) * 0.5 };
+  const midF = { x: (jx + ex) * 0.5, y: (jy + ey) * 0.5 };
+  const cross = ux * fy - uy * fx;
+  const sideFlip = Math.abs(cross) < 40 ? 1 : (cross >= 0 ? 1 : -1);
+  // Subtle straight-arm width when relaxed so arms never balloon out
+  const isStraight = Math.abs(cross) < 220;
 
-    // Sculpted underside muscle cel-shadow crescent
-    ctx.save();
-    ctx.clip();
+  const rSh = isStraight ? 14.5 : 17.0;
+  const rBi = isStraight ? 15.2 : 18.0;
+  const rEl = isStraight ? 11.8 : 13.0;
+  const rFo = isStraight ? 13.2 : 15.0;
+  const rWr = 9.8;
+
+  // Outer (A) & inner (B) boundary control points along ONE continuous closed path
+  const pShOut = [sx + unx * sideFlip * -rSh, sy + uny * sideFlip * -rSh];
+  const pBiOut = [midU.x + unx * sideFlip * -rBi * 1.15, midU.y + uny * sideFlip * -rBi * 1.15];
+  const pElOut = [jx + (unx + fnx) * 0.5 * sideFlip * -rEl * 1.18, jy + (uny + fny) * 0.5 * sideFlip * -rEl * 1.18];
+  const pFoOut = [midF.x + fnx * sideFlip * -rFo * 1.12, midF.y + fny * sideFlip * -rFo * 1.12];
+  const pWrOut = [ex + fnx * sideFlip * -rWr, ey + fny * sideFlip * -rWr];
+
+  const pWrIn = [ex + fnx * sideFlip * rWr, ey + fny * sideFlip * rWr];
+  const pFoIn = [midF.x + fnx * sideFlip * rFo * 0.88, midF.y + fny * sideFlip * rFo * 0.88];
+  const pElIn = [jx + (unx + fnx) * 0.5 * sideFlip * rEl * 0.72, jy + (uny + fny) * 0.5 * sideFlip * rEl * 0.72];
+  const pBiIn = [midU.x + unx * sideFlip * rBi * 0.88, midU.y + uny * sideFlip * rBi * 0.88];
+  const pShIn = [sx + unx * sideFlip * rSh * 0.85, sy + uny * sideFlip * rSh * 0.85];
+
+  const sCapX = sx - (ux / uLen) * 14.5;
+  const sCapY = sy - (uy / uLen) * 14.5;
+
+  const traceUnifiedArm = () => {
     ctx.beginPath();
-    ctx.moveTo(x1 + nx * shadeSide * r1 * 0.14, y1 + ny * shadeSide * r1 * 0.14);
-    ctx.quadraticCurveTo(px + nx * shadeSide * rPeak * 0.06, py + ny * shadeSide * rPeak * 0.06, x2 + nx * shadeSide * r2 * 0.22, y2 + ny * shadeSide * r2 * 0.22);
-    ctx.lineTo(x2 + nx * shadeSide * r2 * 2.2, y2 + ny * shadeSide * r2 * 2.2);
-    ctx.lineTo(x1 + nx * shadeSide * r1 * 2.2, y1 + ny * shadeSide * r1 * 2.2);
+    ctx.moveTo(pShIn[0], pShIn[1]);
+    ctx.quadraticCurveTo(pBiIn[0], pBiIn[1], pElIn[0], pElIn[1]);
+    ctx.quadraticCurveTo(pFoIn[0], pFoIn[1], pWrIn[0], pWrIn[1]);
+    ctx.lineTo(pWrOut[0], pWrOut[1]);
+    ctx.quadraticCurveTo(pFoOut[0], pFoOut[1], pElOut[0], pElOut[1]);
+    ctx.quadraticCurveTo(pBiOut[0], pBiOut[1], pShOut[0], pShOut[1]);
+    ctx.quadraticCurveTo(sCapX, sCapY, pShIn[0], pShIn[1]);
     ctx.closePath();
-    ctx.fillStyle = shadeCol;
-    ctx.fill();
-    ctx.restore();
-
-    tracePath();
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 4.2;
-    ctx.lineJoin = "round";
-    ctx.stroke();
-
-    // Subtle smooth comic muscle contour curve
-    ctx.strokeStyle = "rgba(29,18,89,0.48)";
-    ctx.lineWidth = 2.4;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(lerp(x1, px, 0.55) + nx * shadeSide * -rPeak * 0.26, lerp(y1, py, 0.55) + ny * shadeSide * -rPeak * 0.26);
-    ctx.quadraticCurveTo(px, py, lerp(px, x2, 0.45) + nx * shadeSide * r2 * 0.12, lerp(py, y2, 0.45) + ny * shadeSide * r2 * 0.12);
-    ctx.stroke();
-    ctx.restore();
   };
 
-  // Upper arm FIRST (smooth bicep/tricep swell) -> rounded elbow cap -> forearm on top!
-  drawMuscleSegment(sx, sy, jx, jy, 15.0, 20.5, 13.5, 0.50, 1);
-
-  // Smooth rounded Elbow Joint Cap (prevents sharp pinch on flexed arms!)
   ctx.save();
-  ctx.fillStyle = baseCol;
-  ctx.beginPath(); ctx.arc(jx, jy, 13.8, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = INK; ctx.lineWidth = 4.0; ctx.stroke();
-  ctx.restore();
-
-  // Forearm (muscular brachioradialis tapering neatly to wrist)
-  drawMuscleSegment(jx, jy, ex, ey, 13.8, 17.5, 10.5, 0.34, -1);
-
-  // Bulging rounded Deltoid Shoulder Cap
-  ctx.save();
-  const sAng = Math.atan2(jy - sy, jx - sx);
-  ctx.translate(sx, sy);
-  ctx.rotate(sAng);
-  const traceDelt = () => {
-    ctx.beginPath();
-    ctx.ellipse(2, 0, 21.5, 18.5, 0, 0, Math.PI * 2);
-  };
-  traceDelt();
+  traceUnifiedArm();
   ctx.fillStyle = baseCol;
   ctx.fill();
+
+  // Soft cel-shaded lavender underside along lower arm & deltoid curve
   ctx.save();
   ctx.clip();
   ctx.fillStyle = shadeCol;
   ctx.beginPath();
-  ctx.ellipse(-4, 11, 22, 13, 0, 0, Math.PI * 2);
+  ctx.moveTo(pShIn[0] + unx * sideFlip * 2, pShIn[1] + uny * sideFlip * 2);
+  ctx.quadraticCurveTo(midU.x, midU.y, pElIn[0] + unx * sideFlip * 2, pElIn[1] + uny * sideFlip * 2);
+  ctx.quadraticCurveTo(midF.x, midF.y, pWrIn[0] + fnx * sideFlip * 2, pWrIn[1] + fny * sideFlip * 2);
+  ctx.lineTo(pWrIn[0] + fnx * sideFlip * 26, pWrIn[1] + fny * sideFlip * 26);
+  ctx.lineTo(pElIn[0] + unx * sideFlip * 26, pElIn[1] + uny * sideFlip * 26);
+  ctx.lineTo(pShIn[0] + unx * sideFlip * 26, pShIn[1] + uny * sideFlip * 26);
+  ctx.closePath();
   ctx.fill();
   ctx.restore();
-  traceDelt();
+
+  // Single unified outer indigo ink contour — ZERO internal circle seams!
+  traceUnifiedArm();
   ctx.strokeStyle = INK;
   ctx.lineWidth = 4.2;
+  ctx.lineJoin = "round";
   ctx.stroke();
+
+  // 3 subtle open-ended comic muscle contour arcs
   ctx.strokeStyle = "rgba(29,18,89,0.52)";
-  ctx.lineWidth = 2.4;
+  ctx.lineWidth = 2.3;
+  ctx.lineCap = "round";
   ctx.beginPath();
-  ctx.arc(4, 2, 12, -0.5, 1.35);
+  // Partial deltoid separation curve
+  ctx.moveTo(sx + unx * sideFlip * -rSh * 0.42 + (ux / uLen) * 14, sy + uny * sideFlip * -rSh * 0.42 + (uy / uLen) * 14);
+  ctx.quadraticCurveTo(sx + (ux / uLen) * 18, sy + (uy / uLen) * 18, sx + unx * sideFlip * rSh * 0.48 + (ux / uLen) * 10, sy + uny * sideFlip * rSh * 0.48 + (uy / uLen) * 10);
+  // Short bicep peak tick
+  ctx.moveTo(midU.x + unx * sideFlip * -rBi * 0.25, midU.y + uny * sideFlip * -rBi * 0.25);
+  ctx.quadraticCurveTo(midU.x, midU.y, lerp(midU.x, jx, 0.55) + unx * sideFlip * rEl * 0.15, lerp(midU.y, jy, 0.55) + uny * sideFlip * rEl * 0.15);
+  // Subtle forearm ridge
+  ctx.moveTo(lerp(jx, midF.x, 0.35), lerp(jy, midF.y, 0.35));
+  ctx.lineTo(lerp(midF.x, ex, 0.32), lerp(midF.y, ey, 0.32));
   ctx.stroke();
   ctx.restore();
 }
 
-// Sculpted white neck/trapezius/clavicles + V-tapered blue muscle tank top w/ cyan-white athletic trim & 6-pack abs
+// Compact chibi white neck/clavicles + V-tapered royal-blue muscle tank top (cyan+white piping & tasteful 6-pack!)
 function drawMuscularTorso2D(ctx, st) {
-  // 1. White Neck, Trapezius slopes & Collarbone base
+  // 1. Compact chibi white neck & clavicles tucked right beneath the big round head
   ctx.save();
   const traceNeck = () => {
     ctx.beginPath();
-    ctx.moveTo(-40, -96);
-    ctx.quadraticCurveTo(-24, -108, -16, -126);
-    ctx.lineTo(16, -126);
-    ctx.quadraticCurveTo(24, -108, 40, -96);
-    ctx.lineTo(36, -66);
-    ctx.lineTo(-36, -66);
+    ctx.moveTo(-36, -80);
+    ctx.quadraticCurveTo(-20, -90, -14, -99);
+    ctx.lineTo(14, -99);
+    ctx.quadraticCurveTo(20, -90, 36, -80);
+    ctx.lineTo(32, -52);
+    ctx.lineTo(-32, -52);
     ctx.closePath();
   };
   traceNeck();
@@ -420,45 +415,45 @@ function drawMuscularTorso2D(ctx, st) {
   ctx.fill();
   ctx.save();
   ctx.clip();
-  ctx.fillStyle = "#cfc9e6";
-  ctx.fillRect(-42, -128, 22, 62);
-  ctx.fillRect(-20, -126, 40, 14);
+  ctx.fillStyle = "#d5cfeb";
+  ctx.fillRect(-38, -101, 20, 48);
+  ctx.fillRect(-16, -100, 32, 12);
   ctx.restore();
   traceNeck();
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 4.2;
+  ctx.lineWidth = 4.0;
   ctx.lineJoin = "round";
   ctx.stroke();
-  // Neck tendons & clavicle ink lines
-  ctx.strokeStyle = "rgba(29,18,89,0.68)";
-  ctx.lineWidth = 2.6;
+  // Subtle clavicle & tendon ticks
+  ctx.strokeStyle = "rgba(29,18,89,0.58)";
+  ctx.lineWidth = 2.2;
   ctx.lineCap = "round";
   ctx.beginPath();
-  ctx.moveTo(-10, -120); ctx.lineTo(-5, -101);
-  ctx.moveTo(10, -120); ctx.lineTo(5, -101);
-  ctx.moveTo(-28, -94); ctx.quadraticCurveTo(-13, -91, -4, -97);
-  ctx.moveTo(28, -94); ctx.quadraticCurveTo(13, -91, 4, -97);
+  ctx.moveTo(-9, -95); ctx.lineTo(-4, -82);
+  ctx.moveTo(9, -95); ctx.lineTo(4, -82);
+  ctx.moveTo(-24, -77); ctx.quadraticCurveTo(-11, -74, -3, -79);
+  ctx.moveTo(24, -77); ctx.quadraticCurveTo(11, -74, 3, -79);
   ctx.stroke();
   ctx.restore();
 
-  // 2. V-tapered Royal Blue Muscle Tank Top
+  // 2. Compact V-tapered Royal Blue Muscle Tank Top (y = -84 .. +5)
   const traceTank = () => {
     ctx.beginPath();
-    ctx.moveTo(-36, -104); // left strap outer
-    ctx.lineTo(-22, -104); // left strap inner
-    ctx.quadraticCurveTo(0, -78, 22, -104); // deep athletic U-scoop neckline
-    ctx.lineTo(36, -104); // right strap outer
-    ctx.quadraticCurveTo(33, -72, 44, -64); // curved right armhole
-    ctx.lineTo(31, 4); // V-taper waist right
-    ctx.quadraticCurveTo(0, 9, -31, 4); // fitted hem curve
-    ctx.lineTo(-44, -64); // V-taper chest left
-    ctx.quadraticCurveTo(-33, -72, -36, -104); // curved left armhole
+    ctx.moveTo(-33, -84); // left strap outer
+    ctx.lineTo(-20, -84); // left strap inner
+    ctx.quadraticCurveTo(0, -61, 20, -84); // athletic U-scoop neckline
+    ctx.lineTo(33, -84); // right strap outer
+    ctx.quadraticCurveTo(30, -56, 39, -49); // curved right armhole
+    ctx.lineTo(28, 4); // V-taper waist right
+    ctx.quadraticCurveTo(0, 8, -28, 4); // fitted hem curve
+    ctx.lineTo(-39, -49); // V-taper chest left
+    ctx.quadraticCurveTo(-30, -56, -33, -84); // curved left armhole
     ctx.closePath();
   };
 
   ctx.save();
   traceTank();
-  const tg = ctx.createLinearGradient(-44, -104, 44, 8);
+  const tg = ctx.createLinearGradient(-39, -84, 39, 8);
   tg.addColorStop(0, st.shirtHi || "#2e8eff");
   tg.addColorStop(0.55, st.shirt || "#0068f0");
   tg.addColorStop(1, st.shirtDark || "#0044b3");
@@ -467,89 +462,84 @@ function drawMuscularTorso2D(ctx, st) {
 
   ctx.save();
   ctx.clip();
-  // Athletic double trim (Cyan outer + White inner edge) on scoop collar & armholes!
+  // Crisp double athletic piping (Cyan #42def7 outer + White inner)
   const drawTrimPath = (drawFn) => {
     ctx.lineCap = "round";
-    ctx.strokeStyle = st.trimCyan || "#38d9f5";
-    ctx.lineWidth = 11.5;
+    ctx.strokeStyle = st.trimCyan || "#42def7";
+    ctx.lineWidth = 10.5;
     drawFn();
     ctx.stroke();
     ctx.strokeStyle = st.trimWhite || "#ffffff";
-    ctx.lineWidth = 4.5;
+    ctx.lineWidth = 4.0;
     drawFn();
     ctx.stroke();
   };
   drawTrimPath(() => {
     ctx.beginPath();
-    ctx.moveTo(-22, -105);
-    ctx.quadraticCurveTo(0, -78, 22, -105);
+    ctx.moveTo(-20, -85);
+    ctx.quadraticCurveTo(0, -61, 20, -85);
   });
   drawTrimPath(() => {
     ctx.beginPath();
-    ctx.moveTo(-36, -105);
-    ctx.quadraticCurveTo(-33, -72, -45, -63);
+    ctx.moveTo(-33, -85);
+    ctx.quadraticCurveTo(-30, -56, -40, -48);
   });
   drawTrimPath(() => {
     ctx.beginPath();
-    ctx.moveTo(36, -105);
-    ctx.quadraticCurveTo(33, -72, 45, -63);
+    ctx.moveTo(33, -85);
+    ctx.quadraticCurveTo(30, -56, 40, -48);
   });
 
-  // Sculpted pectoral plates
+  // Softly shaded pectoral plates
   for (const side of [-1, 1]) {
-    ctx.fillStyle = "#0042ab";
+    ctx.fillStyle = "#0049b8";
     ctx.beginPath();
-    ctx.moveTo(side * 2, -52);
-    ctx.quadraticCurveTo(side * 22, -48, side * 32, -62);
-    ctx.lineTo(side * 30, -51);
-    ctx.quadraticCurveTo(side * 18, -42, side * 2, -48);
+    ctx.moveTo(side * 2, -42);
+    ctx.quadraticCurveTo(side * 19, -39, side * 28, -50);
+    ctx.lineTo(side * 26, -41);
+    ctx.quadraticCurveTo(side * 16, -34, side * 2, -38);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = "rgba(89,178,255,0.45)";
+    ctx.fillStyle = "rgba(92,182,255,0.40)";
     ctx.beginPath();
-    ctx.ellipse(side * 15, -63, 12, 8, side * -0.18, 0, Math.PI * 2);
+    ctx.ellipse(side * 13, -51, 10.5, 6.8, side * -0.15, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Sculpted 3x2 Six-Pack Abdominal Blocks
+  // Soft cel-shaded 3x2 abdominal tone blocks (tasteful indigo contour lines, no heavy black boxes!)
   const abRows = [
-    [-40, 14, 13.5],
-    [-24, 13.5, 13],
-    [-9, 12, 11.5],
+    [-33, 11.5, 10.5],
+    [-20, 11.0, 10.0],
+    [-8, 9.8, 9.0],
   ];
   for (const [ay, aw, ah] of abRows) {
     for (const side of [-1, 1]) {
       const bx = side < 0 ? -aw - 1.5 : 1.5;
-      roundRect(ctx, bx, ay, aw, ah, 4.5);
+      roundRect(ctx, bx, ay, aw, ah, 3.8);
       ctx.fillStyle = "#0055cc";
       ctx.fill();
-      ctx.fillStyle = "rgba(96,184,255,0.42)";
-      roundRect(ctx, bx + 1.5, ay + 1.2, aw - 3, ah * 0.42, 2.5);
+      ctx.fillStyle = "rgba(96,184,255,0.36)";
+      roundRect(ctx, bx + 1.2, ay + 1.0, aw - 2.4, ah * 0.42, 2.2);
       ctx.fill();
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.6;
-      roundRect(ctx, bx, ay, aw, ah, 4.5);
+      ctx.strokeStyle = "rgba(20,27,102,0.72)";
+      ctx.lineWidth = 2.0;
+      roundRect(ctx, bx, ay, aw, ah, 3.8);
       ctx.stroke();
     }
   }
-  // Rib / serratus oblique creases & sternum cleft
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 3.0;
+  ctx.strokeStyle = "#141b66";
+  ctx.lineWidth = 2.5;
   ctx.lineCap = "round";
   ctx.beginPath();
-  ctx.moveTo(0, -76); ctx.lineTo(0, -45);
-  ctx.moveTo(-2, -52); ctx.quadraticCurveTo(-20, -47, -33, -60);
-  ctx.moveTo(2, -52); ctx.quadraticCurveTo(20, -47, 33, -60);
-  ctx.moveTo(-30, -35); ctx.lineTo(-21, -28);
-  ctx.moveTo(30, -35); ctx.lineTo(21, -28);
-  ctx.moveTo(-27, -20); ctx.lineTo(-19, -14);
-  ctx.moveTo(27, -20); ctx.lineTo(19, -14);
+  ctx.moveTo(0, -60); ctx.lineTo(0, -37);
+  ctx.moveTo(-2, -42); ctx.quadraticCurveTo(-18, -38, -28, -48);
+  ctx.moveTo(2, -42); ctx.quadraticCurveTo(18, -38, 28, -48);
   ctx.stroke();
   ctx.restore();
 
   traceTank();
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 4.4;
+  ctx.lineWidth = 4.2;
   ctx.lineJoin = "round";
   ctx.stroke();
   ctx.restore();
@@ -567,9 +557,9 @@ function drawTaperedClothSegment(ctx, x1, y1, x2, y2, r1, r2, fill, darkFill, cr
     ctx.beginPath();
     ctx.moveTo(x1 + nx * r1, y1 + ny * r1);
     ctx.lineTo(x2 + nx * r2, y2 + ny * r2);
-    ctx.arc(x2, y2, r2, a1, a2, false);
+    ctx.arc(x2, y2, r2, a1, a2, true);
     ctx.lineTo(x1 - nx * r1, y1 - ny * r1);
-    ctx.arc(x1, y1, r1, a2, a1, false);
+    ctx.arc(x1, y1, r1, a2, a1, true);
     ctx.closePath();
   };
 
@@ -631,17 +621,33 @@ function drawStickmanHand(ctx, x, y, ang, handType, flipX = 1) {
     ctx.restore();
   };
 
-  if (handType === "splay_open") {
-    // Wide splayed 4-finger white hand + thumb (blue hoodie left hand in reference!)
-    drawCap(-10, -10, 9, 21, -0.82); // thumb
-    drawCap(-6, -20, 8.5, 22, -0.34);
-    drawCap(4, -22, 8.5, 24, 0.04);
-    drawCap(13, -18, 8, 21, 0.42);
-    ctx.beginPath(); ctx.ellipse(2, -2, 13, 12, 0, 0, Math.PI * 2);
+  if (handType === "chest_curl") {
+    // Reference plump chibi back-of-hand with thumb tucked over 3 curled horizontal fingers!
+    ctx.save();
+    ctx.scale(1.16, 1.16);
+    drawCap(10, -4, 9.5, 16, 0.25);
+    drawCap(12, 3, 9.5, 15, 0.35);
+    drawCap(9, 9, 9.0, 14, 0.42);
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath(); ctx.ellipse(0, 1, 14, 11.5, -0.08, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#dcd6f0";
+    ctx.beginPath(); ctx.ellipse(2, 4, 10, 7, -0.08, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 1, 14, 11.5, -0.08, 0, Math.PI * 2); ctx.stroke();
+    drawCap(-8, -5, 9.5, 15, -0.65);
+    ctx.restore();
+  } else if (handType === "splay_open") {
+    // Wide plump chibi 4-finger white hand + thumb!
+    ctx.save();
+    ctx.scale(1.15, 1.15);
+    drawCap(-10, -10, 9.5, 21, -0.82);
+    drawCap(-6, -20, 9.0, 22, -0.34);
+    drawCap(4, -22, 9.0, 24, 0.04);
+    drawCap(13, -18, 8.6, 21, 0.42);
+    ctx.beginPath(); ctx.ellipse(2, -2, 13.5, 12, 0, 0, Math.PI * 2);
     ctx.fill(); ctx.stroke();
-    // Soft palm shade
-    ctx.fillStyle = "#e8e3f6";
-    ctx.beginPath(); ctx.ellipse(4, 1, 8, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#dcd6f0";
+    ctx.beginPath(); ctx.ellipse(4, 1, 8.5, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
   } else if (handType === "pinch_hold") {
     // Curled fingers pinching/holding dollar bill or prop at chest!
     ctx.beginPath(); ctx.ellipse(0, 0, 14, 11, 0.1, 0, Math.PI * 2);
@@ -1141,77 +1147,72 @@ export class Stickman25DEngine {
     ctx.lineWidth = 4.2;
 
     if (st.hairStyle === "spiky_blonde_hero") {
-      // Exact spiky anime golden-blonde crown + 3/4 back sideburn spikes + 6 forehead bangs framing brows!
+      // Exact organic arched anime blonde hair matching reference: 3/4 sideburn + white ear notch + varied crown spikes + separated M-sheens!
       const traceHair = () => {
         ctx.beginPath();
-        // Back-3/4 left ear/cheek notch curving up into jagged outer spikes
-        ctx.moveTo(-49, -6);
-        ctx.lineTo(-59, -18);
-        ctx.lineTo(-47, -28);
-        ctx.lineTo(-66, -42);
-        ctx.lineTo(-48, -50);
-        ctx.lineTo(-60, -68);
-        ctx.lineTo(-34, -66);
-        ctx.lineTo(-34, -88);
-        ctx.lineTo(-10, -72);
-        ctx.lineTo(4, -94);
+        // Back-3/4 cheek/sideburn (-X) wrapping neatly down with curved white ear cutout!
+        ctx.moveTo(-48, 12);
+        ctx.lineTo(-56, -2);
+        ctx.lineTo(-47, -14);
+        ctx.lineTo(-68, -28);
+        ctx.lineTo(-53, -44);
+        ctx.lineTo(-64, -64);
+        ctx.lineTo(-38, -64);
+        ctx.lineTo(-38, -88);
+        ctx.lineTo(-14, -72);
+        ctx.lineTo(2, -96);
         ctx.lineTo(18, -72);
-        ctx.lineTo(38, -86);
-        ctx.lineTo(36, -64);
-        ctx.lineTo(60, -64);
-        ctx.lineTo(44, -46);
-        ctx.lineTo(64, -34);
-        ctx.lineTo(44, -24);
-        ctx.lineTo(54, -8);
-        // 6 sharp downward forehead bangs sitting cleanly ABOVE the thick eyebrows!
-        ctx.lineTo(39, -24);
-        ctx.lineTo(35, -14);
-        ctx.lineTo(24, -28);
-        ctx.lineTo(15, -16);
-        ctx.lineTo(5, -30);
-        ctx.lineTo(-5, -15);
-        ctx.lineTo(-15, -30);
-        ctx.lineTo(-27, -14);
-        ctx.lineTo(-35, -26);
-        ctx.lineTo(-44, -2);
+        ctx.lineTo(42, -88);
+        ctx.lineTo(40, -64);
+        ctx.lineTo(66, -62);
+        ctx.lineTo(48, -42);
+        ctx.lineTo(68, -28);
+        ctx.lineTo(48, -16);
+        ctx.lineTo(54, 4);
+        // Right temple tuck -> 5 organically angled arched bangs sitting cleanly ABOVE eyebrows
+        ctx.quadraticCurveTo(44, -14, 38, -22);
+        ctx.lineTo(31, -8);
+        ctx.quadraticCurveTo(22, -24, 16, -28);
+        ctx.lineTo(8, -12);
+        ctx.quadraticCurveTo(-2, -28, -8, -32);
+        ctx.lineTo(-17, -13);
+        ctx.quadraticCurveTo(-26, -26, -32, -26);
+        ctx.lineTo(-38, -6);
+        // Curved white ear/cheek notch separating sideburn from forehead bangs!
+        ctx.quadraticCurveTo(-42, 0, -48, 12);
         ctx.closePath();
       };
       traceHair();
-      const hg = ctx.createLinearGradient(0, -94, 0, -8);
-      hg.addColorStop(0, "#ffe45e");
-      hg.addColorStop(0.62, "#ffd13b");
-      hg.addColorStop(1, "#e59a1a");
+      const hg = ctx.createLinearGradient(0, -96, 0, 4);
+      hg.addColorStop(0, "#ffea61");
+      hg.addColorStop(0.58, "#ffd23f");
+      hg.addColorStop(1, "#dfa022");
       ctx.fillStyle = hg;
       ctx.fill();
 
       ctx.save();
       ctx.clip();
-      // Zig-zag anime golden highlight ribbon across mid-crown
-      ctx.fillStyle = "#fff5a6";
-      ctx.beginPath();
-      ctx.moveTo(-64, -40);
-      ctx.lineTo(-38, -54);
-      ctx.lineTo(-22, -44);
-      ctx.lineTo(-2, -59);
-      ctx.lineTo(18, -46);
-      ctx.lineTo(40, -58);
-      ctx.lineTo(64, -42);
-      ctx.lineTo(64, -30);
-      ctx.lineTo(36, -44);
-      ctx.lineTo(16, -32);
-      ctx.lineTo(-4, -46);
-      ctx.lineTo(-24, -32);
-      ctx.lineTo(-42, -42);
-      ctx.lineTo(-64, -30);
-      ctx.closePath();
-      ctx.fill();
+      // 4 separated pale-lemon M-shaped anime sheen clusters (no flat zig-zag bar!)
+      ctx.fillStyle = "#fff5a8";
+      const clusters = [
+        [[-46, -42], [-34, -56], [-24, -44], [-34, -36]],
+        [[-18, -46], [-4, -62], [8, -48], [-4, -40]],
+        [[14, -48], [28, -62], [40, -48], [28, -40]],
+        [[38, -34], [52, -44], [58, -32], [46, -26]],
+      ];
+      for (const pts of clusters) {
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        ctx.closePath();
+        ctx.fill();
+      }
       ctx.restore();
 
       traceHair();
       ctx.strokeStyle = INK;
       ctx.lineWidth = 4.2;
-      ctx.lineJoin = "miter";
-      ctx.miterLimit = 6;
+      ctx.lineJoin = "round";
       ctx.stroke();
     } else if (st.hairStyle === "curly_puffs") {
       // Iconic 16 overlapping dark-indigo circular curls with crescent inner highlights (matches porch left!)
@@ -1345,43 +1346,43 @@ export class Stickman25DEngine {
 
   _drawStickmanFace(ctx, st, emotion, mouthOpen, blink, headMode, tStep) {
     const isHeroHair = st.hairStyle === "spiky_blonde_hero";
-    const offX = headMode === "profile" ? 18 : headMode === "threeQuarter" ? 10 : 0;
-    const eyeSep = headMode === "profile" ? 12 : 16;
-    const eyeY = isHeroHair ? 10 : -4;
+    const offX = headMode === "profile" ? 16 : headMode === "threeQuarter" ? 9 : 0;
+    const eyeSep = headMode === "profile" ? 12 : 17;
+    const eyeY = isHeroHair ? 6 : -2;
 
     // Soft rosy cheek blush (skip on sharp muscular hero matching reference!)
     if (!st.noBlush) {
-      ctx.fillStyle = "rgba(255, 132, 158, 0.36)";
-      ctx.beginPath(); ctx.ellipse(offX - 24, 14, 11, 7, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(255, 132, 158, 0.28)";
+      ctx.beginPath(); ctx.ellipse(offX - 24, 15, 10, 6.2, 0, 0, Math.PI * 2); ctx.fill();
       if (headMode !== "profile") {
-        ctx.beginPath(); ctx.ellipse(offX + 24, 14, 11, 7, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(offX + 24, 15, 10, 6.2, 0, 0, Math.PI * 2); ctx.fill();
       }
     }
 
-    // Thick expressive eyebrows + big dark-indigo cartoon eyes with catchlights
+    // Thick expressive eyebrows + restrained natural oval indigo eyes
     const drawOneEye = (ex, side) => {
       ctx.save();
       ctx.translate(ex, eyeY);
       if (blink) {
-        ctx.strokeStyle = INK; ctx.lineWidth = 4.6; ctx.lineCap = "round";
-        ctx.beginPath(); ctx.moveTo(-10, 2); ctx.quadraticCurveTo(0, 7, 10, 2); ctx.stroke();
+        ctx.strokeStyle = INK; ctx.lineWidth = 4.2; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(-9.5, 2); ctx.quadraticCurveTo(0, 6.5, 9.5, 2); ctx.stroke();
       } else {
-        const shock = emotion === "ngac_nhien" || emotion === "lo";
+        const subtleShock = emotion === "ngac_nhien" || emotion === "lo";
         ctx.fillStyle = INK;
-        ctx.beginPath(); ctx.ellipse(0, 0, shock ? 10.5 : 9.2, shock ? 14 : 12.2, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(0, 0, subtleShock ? 9.8 : 9.4, subtleShock ? 13.6 : 12.8, 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = "#ffffff";
-        ctx.beginPath(); ctx.arc(-3.2, -4.4, shock ? 4.2 : 3.8, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(2.5, 3.2, 1.8, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(-3.0, -4.6, 3.6, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(2.4, 3.6, 1.7, 0, Math.PI * 2); ctx.fill();
       }
-      // Expressive flat brow above eye
-      let dy = isHeroHair ? -18 : -21, ang = 0;
-      if (emotion === "gian") { dy = -16; ang = side < 0 ? 0.34 : -0.34; }
-      else if (emotion === "lo" || emotion === "khoc") { dy = -20; ang = side < 0 ? -0.30 : 0.30; }
-      else if (emotion === "ngac_nhien") { dy = -26; }
+      // Subtle, natural rounded eyebrows (never overly angry/dramatic!)
+      let dy = isHeroHair ? -18.5 : -20.5, ang = side < 0 ? -0.04 : 0.04;
+      if (emotion === "gian") { dy = -16.5; ang = side < 0 ? 0.18 : -0.18; }
+      else if (emotion === "lo" || emotion === "khoc") { dy = -19.5; ang = side < 0 ? -0.16 : 0.16; }
+      else if (emotion === "ngac_nhien") { dy = -22.5; ang = 0; }
       ctx.translate(0, dy);
       ctx.rotate(ang);
-      ctx.strokeStyle = INK; ctx.lineWidth = 5.6; ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(10, 0); ctx.stroke();
+      ctx.strokeStyle = INK; ctx.lineWidth = 5.0; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(-9.5, 0); ctx.lineTo(9.5, 0); ctx.stroke();
       ctx.restore();
     };
 
@@ -1392,57 +1393,52 @@ export class Stickman25DEngine {
       drawOneEye(offX + eyeSep, 1);
     }
 
-    // 8-Frame Cartoon Mouth Visemes (signature D-mouth with #e082b4 / #c79ef0 tongue!)
+    // Restrained, charming compact curved D-mouth (NO harsh white teeth bar, soft pink tongue oval!)
     ctx.save();
-    ctx.translate(offX + (headMode === "profile" ? 4 : 0), isHeroHair ? 32 : 21);
-    ctx.strokeStyle = INK; ctx.lineWidth = 4.5; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.translate(offX + (headMode === "profile" ? 4 : 0), isHeroHair ? 29 : 22);
+    ctx.strokeStyle = INK; ctx.lineWidth = 4.0; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    const effOpen = clamp(mouthOpen * 0.68, 0, 0.64);
 
-    if (mouthOpen > 0.14) {
-      const mh = 11 + mouthOpen * 13;
-      const mw = 13 + mouthOpen * 7;
+    if (effOpen > 0.14) {
+      const mw = 11.5 + effOpen * 4.0;
+      const mh = 5.5 + effOpen * 7.5;
       ctx.beginPath();
-      ctx.moveTo(-mw, -4);
-      ctx.lineTo(mw, -4);
-      ctx.quadraticCurveTo(mw, mh, 0, mh);
-      ctx.quadraticCurveTo(-mw, mh, -mw, -4);
+      ctx.moveTo(-mw, -2);
+      ctx.quadraticCurveTo(0, -4, mw, -2);
+      ctx.quadraticCurveTo(mw * 0.9, mh, 0, mh);
+      ctx.quadraticCurveTo(-mw * 0.9, mh, -mw, -2);
       ctx.closePath();
       ctx.fillStyle = INK; ctx.fill();
       ctx.save(); ctx.clip();
-      ctx.fillStyle = st.noBlush ? "#e082b4" : "#c79ef0";
-      ctx.beginPath(); ctx.ellipse(0, mh - 2, mw * 0.62, mh * 0.52, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(-mw, -5, mw * 2, 5.5);
+      ctx.fillStyle = "#e580b2";
+      ctx.beginPath(); ctx.ellipse(0, mh - 1.5, mw * 0.56, mh * 0.45, 0, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
       ctx.stroke();
     } else if (emotion === "gian") {
-      ctx.fillStyle = "#ffffff";
-      roundRect(ctx, -16, -6, 32, 13, 4);
-      ctx.fill(); ctx.stroke();
-      ctx.lineWidth = 2.6;
-      ctx.beginPath(); ctx.moveTo(-16, 0.5); ctx.lineTo(16, 0.5); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-10, 2); ctx.quadraticCurveTo(0, -2, 10, 2); ctx.stroke();
     } else if (emotion === "ngac_nhien") {
       ctx.fillStyle = INK;
-      ctx.beginPath(); ctx.ellipse(0, 2, 7.5, 10, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, 1.5, 5.2, 6.4, 0, 0, Math.PI * 2); ctx.fill();
     } else if (emotion === "lo" || emotion === "khoc") {
-      ctx.beginPath(); ctx.moveTo(-11, 5); ctx.quadraticCurveTo(0, -6, 11, 5); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-9, 3.5); ctx.quadraticCurveTo(0, -3.5, 9, 3.5); ctx.stroke();
     } else {
-      ctx.beginPath(); ctx.moveTo(-11, -3); ctx.quadraticCurveTo(0, 10, 11, -3); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-9.5, -1); ctx.quadraticCurveTo(0, 7.5, 9.5, -1); ctx.stroke();
     }
     ctx.restore();
   }
 
   _drawStickmanHuman(ctx, st, x, y, scale, facing, pose, emotion, mouthOpen, tStep, u, activeProp, showCashDefault, loc = "") {
-    // Frame-snapped 15fps pose cycling for lively conversational Storytime feel!
+    // Frame-snapped 15fps pose cycling — calm natural cadence (1.15s)!
     let effPose = pose;
     if (pose === "talk") {
-      const cycle = Math.floor(tStep / 0.68) % 3;
-      effPose = cycle === 0 ? (showCashDefault ? "show_cash" : "talk_open") : cycle === 1 ? "talk_explain" : "talk_point";
+      const cycle = Math.floor(tStep / 1.15) % 2;
+      effPose = cycle === 0 ? (showCashDefault ? "show_cash" : "talk_open") : "talk_explain";
     }
     const ageScale = typeof st.ageScale === "number" ? st.ageScale : 1.0;
-    const breath = Math.sin(tStep * 3.0) * 2.5;
-    let bodyY = breath, torsoAng = 0, headAng = Math.sin(tStep * 1.6) * 0.04;
+    const breath = Math.sin(tStep * 2.4) * 1.8;
+    let bodyY = breath, torsoAng = 0, headAng = Math.sin(tStep * 1.3) * 0.025;
     let headMode = facing !== 0 ? "threeQuarter" : "front";
-    let handL = [-36, -64], handR = [38, -64];
+    let handL = [-42, -58], handR = [42, -58];
     let handTypeL = "relaxed_side", handTypeR = "relaxed_side";
     let footL = [-16, 0], footR = [16, 0];
     let showCashHand = activeProp === "tien_do" || effPose === "show_cash";
@@ -1458,11 +1454,16 @@ export class Stickman25DEngine {
     let showMatch = activeProp === "que_diem" || effPose === "light_match";
     let showKite = activeProp === "canh_dieu" || effPose === "chase_kite" || effPose === "leap_grab";
 
-    if (effPose === "show_cash" || (isMuscular && pose === "idle" && activeProp === "")) {
-      // Exact reference chest flex: shoulder -> elbow outward at (92, -104) -> forearm inward to chest fist at (12, -112)!
-      handR = [12, -112 + Math.sin(tStep * 4) * 3]; handTypeR = isMuscular && !showCashHand ? "fist_clench" : "pinch_hold";
-      handL = [-82, -122 + Math.cos(tStep * 4) * 4]; handTypeL = "splay_open";
-      headMode = "front"; torsoAng = -0.02;
+    // Clean natural straight resting arm target (hand at hip, elbow slightly outside)
+    if (effPose === "idle" && isMuscular) {
+      handL = [-44, -56]; handR = [44, -56];
+      handTypeL = "relaxed_side"; handTypeR = "relaxed_side";
+      headMode = "threeQuarter";
+    } else if (effPose === "show_cash") {
+      // Exact calm reference gesture: chest_curl hand + open splay_open hand, keeping natural 3/4 head!
+      handR = [14, -64 + Math.sin(tStep * 3.0) * 2.5]; handTypeR = isMuscular && !showCashHand ? "chest_curl" : "pinch_hold";
+      handL = [-76, -118 + Math.cos(tStep * 2.8) * 3.5]; handTypeL = "splay_open";
+      headMode = "threeQuarter"; torsoAng = -0.015;
       bendDirR = 1;
     } else if (effPose === "draw_notebook") {
       handL = [12, -98]; handTypeL = "relaxed_side";
@@ -1520,10 +1521,15 @@ export class Stickman25DEngine {
       torsoAng = 0.08;
       handR = [82, -142]; handTypeR = "splay_open";
       handL = [18, -122]; handTypeL = "fist_clench";
-    } else if (effPose === "talk_open" || effPose === "talk_explain") {
-      handR = [isMuscular ? 12 : 62, (isMuscular ? -112 : -134) + Math.sin(tStep * 5.2) * 8]; handTypeR = isMuscular ? "fist_clench" : "splay_open";
-      handL = [isMuscular ? -82 : -32, (isMuscular ? -122 : -108) + Math.cos(tStep * 4.4) * 6]; handTypeL = isMuscular ? "splay_open" : "relaxed_side";
-      headMode = isMuscular ? "front" : "threeQuarter";
+    } else if (effPose === "talk_open") {
+      handR = [isMuscular ? 14 : 62, (isMuscular ? -64 : -134) + Math.sin(tStep * 3.0) * 3.0]; handTypeR = isMuscular ? "chest_curl" : "splay_open";
+      handL = [isMuscular ? -76 : -32, (isMuscular ? -118 : -108) + Math.cos(tStep * 2.8) * 3.5]; handTypeL = isMuscular ? "splay_open" : "relaxed_side";
+      headMode = "threeQuarter";
+      bendDirR = 1;
+    } else if (effPose === "talk_explain") {
+      handR = [isMuscular ? 58 : 60, -116 + Math.sin(tStep * 3.2) * 4.0]; handTypeR = "splay_open";
+      handL = [isMuscular ? -44 : -34, -64 + Math.cos(tStep * 2.6) * 2.5]; handTypeL = "relaxed_side";
+      headMode = "threeQuarter";
       bendDirR = 1;
     } else if (effPose === "talk_point" || effPose === "point") {
       handR = [72, -142]; handTypeR = "point_finger";
@@ -1604,30 +1610,47 @@ export class Stickman25DEngine {
     const legR1 = isMuscular ? 15.5 : 14;
     const legR2 = isMuscular ? 14.0 : 12.5;
     const drawLeg = (hipX, foot, fill, hi) => {
-      if (!isMoving) {
-        drawTaperedClothSegment(ctx, hipX, -106, foot[0], foot[1] - 12, legR1, legR2, fill, hi, false);
-        ctx.strokeStyle = isMuscular ? (st.pantsSeam || "#2a375e") : "rgba(255,255,255,0.16)";
-        ctx.lineWidth = isMuscular ? 2.8 : 2.4;
-        ctx.beginPath(); ctx.moveTo(hipX + 4, -96); ctx.lineTo(foot[0] + 4, foot[1] - 24); ctx.stroke();
-        if (isMuscular) {
-          // Stitched ankle hem line
-          ctx.strokeStyle = "#2a375e"; ctx.lineWidth = 2.6;
-          ctx.beginPath(); ctx.moveTo(foot[0] - 11, foot[1] - 20); ctx.lineTo(foot[0] + 11, foot[1] - 20); ctx.stroke();
-        }
-        if (st.stripe) {
-          ctx.strokeStyle = st.stripe; ctx.lineWidth = 4;
-          ctx.beginPath(); ctx.moveTo(hipX + 6, -102); ctx.lineTo(foot[0] + 5, foot[1] - 14); ctx.stroke();
-        }
-        ctx.save();
-        ctx.translate(foot[0] + 4, foot[1] - 5);
-        roundRect(ctx, -14, -6, 36, 15, 7);
-        ctx.fillStyle = st.shoe; ctx.fill();
-        ctx.strokeStyle = INK; ctx.lineWidth = 3.8; ctx.stroke();
-        ctx.strokeStyle = st.shoeAcc || "#0077ff"; ctx.lineWidth = 3.0;
-        ctx.beginPath(); ctx.moveTo(-4, -1); ctx.lineTo(8, -1); if (isMuscular) { ctx.moveTo(-1, -4); ctx.lineTo(6, 2); } ctx.stroke();
-        ctx.restore();
-        return;
+    // Clean straight pants cuffs when standing (no inverted arc!)
+    if (!isMoving) {
+      const lx = hipX;
+      ctx.save();
+      const traceStraightLeg = () => {
+        ctx.beginPath();
+        ctx.moveTo(lx - legR1, -106);
+        ctx.lineTo(lx + legR1, -106);
+        ctx.lineTo(foot[0] + legR2, foot[1] - 12);
+        ctx.lineTo(foot[0] - legR2, foot[1] - 12);
+        ctx.closePath();
+      };
+      traceStraightLeg();
+      ctx.fillStyle = fill; ctx.fill();
+      ctx.save(); ctx.clip();
+      ctx.fillStyle = hi; ctx.fillRect(lx - legR1, -108, legR1 * 0.85, 102);
+      ctx.restore();
+      traceStraightLeg();
+      ctx.strokeStyle = INK; ctx.lineWidth = 4.0; ctx.lineJoin = "round"; ctx.stroke();
+      ctx.strokeStyle = isMuscular ? (st.pantsSeam || "#2a375e") : "rgba(255,255,255,0.16)";
+      ctx.lineWidth = isMuscular ? 2.6 : 2.2;
+      ctx.beginPath(); ctx.moveTo(lx + 4, -96); ctx.lineTo(foot[0] + 4, foot[1] - 20); ctx.stroke();
+      if (isMuscular) {
+        ctx.strokeStyle = "#2a375e"; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(foot[0] - legR2 + 2, foot[1] - 20); ctx.lineTo(foot[0] + legR2 - 2, foot[1] - 20); ctx.stroke();
       }
+      if (st.stripe) {
+        ctx.strokeStyle = st.stripe; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(lx + 6, -102); ctx.lineTo(foot[0] + 5, foot[1] - 14); ctx.stroke();
+      }
+      ctx.restore();
+      ctx.save();
+      ctx.translate(foot[0] + 4, foot[1] - 5);
+      roundRect(ctx, -14, -6, 36, 15, 7);
+      ctx.fillStyle = st.shoe; ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = 3.8; ctx.stroke();
+      ctx.strokeStyle = st.shoeAcc || "#0077ff"; ctx.lineWidth = 3.0;
+      ctx.beginPath(); ctx.moveTo(-4, -1); ctx.lineTo(8, -1); if (isMuscular) { ctx.moveTo(-1, -4); ctx.lineTo(6, 2); } ctx.stroke();
+      ctx.restore();
+      return;
+    }
       const ik = solveIK2D(hipX, -106, foot[0], foot[1] - 12, 49, 48, 1);
       drawTaperedClothSegment(ctx, hipX, -106, ik.jx, ik.jy, legR1, legR2, fill, hi, true);
       drawTaperedClothSegment(ctx, ik.jx, ik.jy, ik.ex, ik.ey, legR2, legR2 - 1, fill, hi, false);
@@ -1658,21 +1681,25 @@ export class Stickman25DEngine {
       ctx.stroke();
     }
 
-    // --- Torso Pivot ---
+    // --- Torso Pivot (compact chibi height for muscular hero!) ---
     ctx.save();
-    ctx.translate(0, -104);
+    ctx.translate(0, isMuscular ? -94 : -104);
     ctx.rotate(torsoAng);
 
     // Back arm (drawn behind torso)
     const armCol = st.sleeve || st.shirt;
     const armDark = st.sleeveDark || st.shirtDark;
-    const sxL = isMuscular ? -40 : -30;
-    const sxR = isMuscular ? 40 : 28;
-    const ikL = solveIK2D(sxL, -84, handL[0], handL[1] + 96, isMuscular ? 45 : 44, isMuscular ? 43 : 42, -1);
+    const sxL = isMuscular ? -34 : -30;
+    const sxR = isMuscular ? 34 : 28;
+    const syArm = isMuscular ? -68 : -84;
+    const isRelaxedHangR = isMuscular && effPose === "idle";
+    const ikL = (isMuscular && effPose === "idle")
+      ? { jx: -42, jy: -32, ex: -42, ey: 4 }
+      : solveIK2D(sxL, syArm, handL[0], handL[1] + 96, isMuscular ? 39 : 44, isMuscular ? 37 : 42, -1);
     if (isMuscular) {
-      drawMuscularArm2D(ctx, sxL, -84, ikL.jx, ikL.jy, ikL.ex, ikL.ey, true);
+      drawMuscularArm2D(ctx, sxL, syArm, ikL.jx, ikL.jy, ikL.ex, ikL.ey, true);
     } else {
-      drawTaperedClothSegment(ctx, sxL, -84, ikL.jx, ikL.jy, 14.5, 12.5, armDark, armDark, true);
+      drawTaperedClothSegment(ctx, sxL, syArm, ikL.jx, ikL.jy, 14.5, 12.5, armDark, armDark, true);
       drawTaperedClothSegment(ctx, ikL.jx, ikL.jy, ikL.ex, ikL.ey, 12.5, 10.5, armCol, armDark, false);
     }
     drawStickmanHand(ctx, ikL.ex, ikL.ey, Math.atan2(ikL.ey - ikL.jy, ikL.ex - ikL.jx) + Math.PI / 2, handTypeL, -1);
@@ -1760,15 +1787,17 @@ export class Stickman25DEngine {
       }
     }
 
-    // Front arm (drawn over torso) + optional hand-held props locked to wrist!
-    const useHeroFlexR = isMuscular && (effPose === "show_cash" || effPose === "talk_open" || effPose === "talk_explain" || (pose === "idle" && activeProp === ""));
+    // Front arm (drawn over torso) + smooth straight resting hang on idle!
+    const useHeroFlexR = isMuscular && (effPose === "show_cash" || effPose === "talk_open");
     const ikR = useHeroFlexR
-      ? { jx: 90, jy: -76 + Math.sin(tStep * 4) * 2, ex: handR[0], ey: handR[1] + 24 }
-      : solveIK2D(sxR, -84, handR[0], handR[1] + 96, isMuscular ? 45 : 44, isMuscular ? 43 : 42, bendDirR);
+      ? { jx: 72, jy: -66 + Math.sin(tStep * 3.0) * 2, ex: handR[0], ey: handR[1] }
+      : isRelaxedHangR
+      ? { jx: 42, jy: -32, ex: 42, ey: 4 }
+      : solveIK2D(sxR, syArm, handR[0], handR[1] + 96, isMuscular ? 39 : 44, isMuscular ? 37 : 42, bendDirR);
     if (isMuscular) {
-      drawMuscularArm2D(ctx, sxR, -84, ikR.jx, ikR.jy, ikR.ex, ikR.ey, false);
+      drawMuscularArm2D(ctx, sxR, syArm, ikR.jx, ikR.jy, ikR.ex, ikR.ey, false);
     } else {
-      drawTaperedClothSegment(ctx, sxR, -84, ikR.jx, ikR.jy, 14.5, 12.5, armCol, armDark, true);
+      drawTaperedClothSegment(ctx, sxR, syArm, ikR.jx, ikR.jy, 14.5, 12.5, armCol, armDark, true);
       drawTaperedClothSegment(ctx, ikR.jx, ikR.jy, ikR.ex, ikR.ey, 12.5, 10.5, armCol, armDark, false);
     }
 
@@ -1794,13 +1823,13 @@ export class Stickman25DEngine {
     } else if (showPhoneHand) {
       this._drawPhoneProp(ctx, ikR.ex + 4, ikR.ey - 10, 0.12);
     }
-    const handAngR = useHeroFlexR ? -Math.PI / 2 : Math.atan2(ikR.ey - ikR.jy, ikR.ex - ikR.jx) + Math.PI / 2;
+    const handAngR = useHeroFlexR ? 0.08 : Math.atan2(ikR.ey - ikR.jy, ikR.ex - ikR.jx) + Math.PI / 2;
     drawStickmanHand(ctx, ikR.ex, ikR.ey, handAngR, handTypeR, 1);
 
-    // --- Pure White Round Stickman Head ---
-    const headR = 54;
+    // --- Pure White Round Chibi Stickman Head (big 35% head ratio, zero giraffe neck!) ---
+    const headR = isMuscular ? 60 : 58;
     ctx.save();
-    ctx.translate(0, -156);
+    ctx.translate(0, isMuscular ? -144 : -154);
     ctx.rotate(headAng);
 
     if (st.mask) {
@@ -1946,19 +1975,23 @@ export class Stickman25DEngine {
     const tStep = isFrozen ? 0 : Math.floor(t * 15) / 15;
     const isTopDown = camTag === "top_down";
 
+    // True perspective height scaled with generous 12% top headroom for spiky hair!
     const projectFn = (wx, wy, wz) => {
       const v = new THREE.Vector3(wx, wy, wz);
-      const dist = camera.position.distanceTo(v);
+      const vCam = v.clone().applyMatrix4(camera.matrixWorldInverse);
+      const depth = -vCam.z;
+      if (depth < 0.35) return null;
       v.project(camera);
       if (v.z < -1 || v.z > 1) return null;
-      const refDist = 5.0;
-      const minScale = camTag === "tiny_in_doorway" ? 0.24 : 0.45;
-      const scale = clamp((refDist / Math.max(1.8, dist)) * (H / 720) * (W > H ? 1.02 : 0.78), minScale, 1.55);
+      const visibleWorldH = 2 * depth * Math.tan((camera.fov * Math.PI) / 360);
+      const charWorldH = camTag === "tiny_in_doorway" ? 1.48 : 1.72;
+      const minScale = camTag === "tiny_in_doorway" ? 0.22 : 0.45;
+      const scale = clamp((charWorldH / Math.max(0.5, visibleWorldH)) * (H / 296), minScale, 3.6);
       return {
         x: (v.x * 0.5 + 0.5) * W,
         y: (-v.y * 0.5 + 0.5) * H,
         scale,
-        z: dist,
+        z: depth,
       };
     };
 

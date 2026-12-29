@@ -368,9 +368,9 @@ export class Studio3DEngine {
 
       // Subtle focus-tracked Depth of Field (keeps faces sharp, softens distant skyline!)
       this.bokehPass = new BokehPass(this.scene, this.camera, {
-        focus: 4.5,
-        aperture: 0.000055,
-        maxblur: 0.0038,
+        focus: 3.2,
+        aperture: 0.000095,
+        maxblur: 0.0052,
       });
       this.bokehPass.enabled = this.dofEnabled && this.styleMode === "roblox_cinema";
 
@@ -617,10 +617,10 @@ export class Studio3DEngine {
 
     const chars = new Map();
     const props = [];
-    let camPos = new THREE.Vector3(0, 2.0 + groundY, 5.2);
-    let camLook = new THREE.Vector3(0, 1.38 + groundY, -0.4);
+    let camPos = new THREE.Vector3(0, 1.32 + groundY, 3.2);
+    let camLook = new THREE.Vector3(0, 1.18 + groundY, -0.4);
     let camRoll = 0;
-    let camFov = 42;
+    let camFov = 35;
     let camTag = "normal";
     let thoughtAnchorName = "";
     let showGlass = false;
@@ -787,7 +787,7 @@ export class Studio3DEngine {
       const isConfront = basePose === "grab_collar" || basePose === "pinned";
       const isHeroAction = basePose === "jump_lunge" || basePose === "shout" || ev.cameraHint === "hero_low_dutch";
 
-      // Dedicated Sunlit Porch ("hien_nha") staging matching reference framing!
+      // Dedicated Sunlit Porch ("hien_nha") staging matching close cinematic reference framing!
       if (loc === "hien_nha") {
         const humans = cast.filter((nm) => {
           const r = (this.parsed?.roles?.[nm]?.roleType || "").toLowerCase();
@@ -797,30 +797,31 @@ export class Studio3DEngine {
         const pets = cast.filter((nm) => !humans.includes(nm));
         humans.forEach((name, idx) => {
           const isActor = name === actor;
-          const x = humans.length === 1 ? 0.55 : idx === 0 ? -0.62 : 0.72;
-          const z = idx === 0 ? -0.35 : -0.45;
+          const x = humans.length === 1 ? 0.0 : idx === 0 ? -0.52 : 0.54;
+          const z = -0.45;
           const rotY = idx === 0 ? 0.65 : -0.58;
           const pose = isActor ? basePose : (ev.type === "dialogue" && ev.speaker === name ? "talk" : "idle");
-          const emo = isActor || (ev.type === "dialogue" && ev.speaker === name) ? (ev.emotion || "cuoi") : "cuoi";
+          const emo = isActor || (ev.type === "dialogue" && ev.speaker === name) ? (ev.emotion || "cuoi") : "binh_thuong";
           addChar(name, x, 0, z, rotY, { pose, emotion: emo, mouthOpen: lipFor(name).open, viseme: lipFor(name).viseme });
           if (ev.type === "thought" && ev.speaker === name) thoughtAnchorName = name;
         });
         pets.forEach((name) => {
-          addChar(name, 1.72, 0, -1.65, -0.35, { pose: "idle", emotion: "cuoi" });
+          addChar(name, 1.28, 0, -1.35, -0.35, { pose: "idle", emotion: "cuoi" });
         });
         const isPortrait = this.height > this.width;
-        camPos.set(0.28, 1.56, isPortrait ? 6.2 : 4.45);
-        camLook.set(0.18, 1.24, -0.8);
+        camPos.set(0.10, 1.16, isPortrait ? 4.35 : 3.65);
+        camLook.set(0.04, 1.06, -0.55);
+        camFov = 36;
         camTag = "porch_two_shot";
         return { camPos, camLook, camRoll, camFov, camTag, chars, props, thoughtAnchorName, showGlass, bombClock, particleProg, debrisProg, showSpeedLines };
       }
 
-      // Dedicated Gym Treadmill ("phong_gym") staging!
+      // Dedicated Gym Treadmill ("phong_gym") close cinematic staging!
       if (loc === "phong_gym") {
         const deckY = (this.envMeta && this.envMeta.treadmillDeckY) || 0.22;
         cast.forEach((name, idx) => {
           const isActor = name === actor;
-          const x = idx === 0 ? 0.0 : (idx % 2 === 1 ? -1.45 : 1.45);
+          const x = idx === 0 ? 0.0 : (idx % 2 === 1 ? -1.15 : 1.15);
           const y = idx === 0 ? deckY : 0;
           const z = idx === 0 ? -0.15 : 0.25;
           const pose = isActor ? (basePose === "idle" ? "run_treadmill" : basePose) : "idle";
@@ -828,8 +829,9 @@ export class Studio3DEngine {
           addChar(name, x, y, z, idx === 0 ? 0.35 : -0.45, { pose, emotion: emo, mouthOpen: lipFor(name).open, viseme: lipFor(name).viseme });
         });
         const isPortrait = this.height > this.width;
-        camPos.set(1.65, 1.68, isPortrait ? 5.6 : 4.2);
-        camLook.set(0.0, 1.26, -0.15);
+        camPos.set(1.22, 1.38, isPortrait ? 4.05 : 3.75);
+        camLook.set(0.0, 1.24, -0.15);
+        camFov = 36;
         camTag = "gym_treadmill";
         return { camPos, camLook, camRoll, camFov, camTag, chars, props, thoughtAnchorName, showGlass, bombClock, particleProg, debrisProg, showSpeedLines };
       }
@@ -840,7 +842,8 @@ export class Studio3DEngine {
       cast.forEach((name, idx) => {
         const isActor = name === actor;
         const isTarget = name === target;
-        let x = n === 1 ? 0 : lerp(-1.12 * Math.min(2.1, (n - 1) * 0.82), 1.12 * Math.min(2.1, (n - 1) * 0.82), idx / Math.max(1, n - 1));
+        const halfSpread = n === 2 ? 0.62 : Math.min(1.65, (n - 1) * 0.58);
+        let x = n === 1 ? 0 : lerp(-halfSpread, halfSpread, idx / Math.max(1, n - 1));
         let z = zBase + (idx % 2 === 0 ? 0.12 : -0.12);
         let pose = "idle";
         let emo = "binh_thuong";
@@ -914,9 +917,9 @@ export class Studio3DEngine {
 
       const aPos = chars.get(actor);
       const isPortrait = this.height > this.width;
-      const distMult = isPortrait ? 1.62 : 1.0;
+      const distMult = isPortrait ? 1.22 : 1.0;
 
-      // Dedicated Editorial Camera Cut Overrides (JZeno/SRT + TOI!)
+      // Dedicated Editorial Camera Cut Overrides (JZeno/SRT + Close Cinema!)
       const camMode = ev.camOverride || ev.cameraHint || "";
       if (camMode === "top_down") {
         camPos.set(0.3, 10.6 + groundY, 0.4);
@@ -924,12 +927,13 @@ export class Studio3DEngine {
         camFov = 46;
         camTag = "top_down";
       } else if (camMode === "closeup_hand" && aPos) {
-        camPos.set(aPos.x + 0.35, 1.05 + groundY, aPos.z + 2.05 * distMult);
-        camLook.set(aPos.x + 0.12, 0.92 + groundY, aPos.z);
+        camPos.set(aPos.x + 0.32, 1.05 + groundY, aPos.z + 1.95 * (isPortrait ? 1.02 : 1.0));
+        camLook.set(aPos.x + 0.12, 0.94 + groundY, aPos.z);
+        camFov = 34;
         camTag = "closeup_hand";
       } else if (camMode === "tiny_in_doorway" || (loc === "toa_thap" && camMode !== "closeup_speaker" && camMode !== "closeup_hand")) {
         if (aPos) { aPos.x = 0; aPos.z = -1.45; }
-        camPos.set(0, 1.85 + groundY, 10.8 * distMult);
+        camPos.set(0, 1.85 + groundY, 10.8 * (isPortrait ? 1.38 : 1.0));
         camLook.set(0, 2.75 + groundY, -2.6);
         camFov = 48;
         camTag = "tiny_in_doorway";
@@ -938,36 +942,46 @@ export class Studio3DEngine {
         camLook.set(0.4, 0.6 + groundY, -0.4);
         camTag = "race_side";
       } else if (isHeroAction && aPos) {
-        // Low-angle Dutch tilt Hero Shot with flying embers & debris (Screenshot 3!)
-        camPos.set(aPos.x - 0.35, 1.12 + groundY, aPos.z + 2.65 * distMult);
-        camLook.set(aPos.x, 1.56 + groundY, aPos.z);
-        camRoll = -0.068;
-        camFov = 48;
+        // Low-angle Dutch tilt Hero Shot with flying embers & debris
+        camPos.set(aPos.x - 0.28, 1.08 + groundY, aPos.z + 2.38 * (isPortrait ? 1.05 : 1.0));
+        camLook.set(aPos.x, 1.36 + groundY, aPos.z);
+        camRoll = -0.055;
+        camFov = 39;
         camTag = "dutch";
         particleProg = easeOutCubic(Math.min(1, u * 1.35));
         debrisProg = easeOutCubic(Math.min(1, u * 1.4));
         showSpeedLines = true;
       } else if (loc === "thanh_pho_co" && n >= 2) {
-        // Wide two-shot framing BOTH Elder & Boy side by side in front of pillar (Screenshot 2!)
-        camPos.set(0.0, 1.72 + groundY, zBase + 3.85 * distMult);
-        camLook.set(0.0, 1.28 + groundY, zBase - 0.25);
+        camPos.set(0.0, 1.36 + groundY, zBase + 3.15 * distMult);
+        camLook.set(0.0, 1.18 + groundY, zBase - 0.25);
+        camFov = 36;
         camTag = "city_two_shot";
       } else if (ev.cameraHint === "closeup_speaker" && aPos) {
-        camPos.set(aPos.x + (aPos.x < 0 ? 0.92 : -0.92), 1.62 + groundY, aPos.z + 2.25 * distMult);
-        camLook.set(aPos.x, 1.48 + groundY, aPos.z);
+        camPos.set(aPos.x + (aPos.x < 0 ? 0.42 : -0.42), 1.32 + groundY, aPos.z + 2.75 * (isPortrait ? 1.08 : 1.0));
+        camLook.set(aPos.x, 1.20 + groundY, aPos.z);
+        camFov = 35;
         camTag = "closeup";
       } else if (isConfront) {
-        camPos.set(0.0, 1.66 + groundY, zBase + 3.65 * distMult);
-        camLook.set(0.0, 1.42 + groundY, zBase);
+        camPos.set(0.0, 1.24 + groundY, zBase + 3.45 * distMult);
+        camLook.set(0.0, 1.14 + groundY, zBase);
+        camFov = 36;
         camTag = "confront";
       } else if (ev.cameraHint === "ots_confront" && aPos) {
-        camPos.set(aPos.x + (aPos.x < 0 ? -1.25 : 1.25), 1.68 + groundY, aPos.z + 2.95 * distMult);
-        camLook.set(0, 1.42 + groundY, zBase);
+        camPos.set(aPos.x + (aPos.x < 0 ? -0.78 : 0.78), 1.28 + groundY, aPos.z + 3.35 * distMult);
+        camLook.set(0, 1.14 + groundY, zBase);
+        camFov = 36;
         camTag = "ots";
-      } else {
-        camPos.set(0, 1.92 + groundY, zBase + 4.75 * distMult);
-        camLook.set(0, 1.38 + groundY, zBase);
+      } else if (ev.cameraHint === "wide" || ev.cameraHint === "wide_establish") {
+        camPos.set(0, 1.32 + groundY, zBase + 4.15 * distMult);
+        camLook.set(0, 1.14 + groundY, zBase);
+        camFov = 38;
         camTag = "wide";
+      } else {
+        // Default close cinematic two_shot / medium_close framing with clear hair headroom
+        camPos.set(0, 1.22 + groundY, zBase + 3.45 * distMult);
+        camLook.set(0, 1.12 + groundY, zBase);
+        camFov = 36;
+        camTag = "medium_close";
       }
     }
 
@@ -1229,13 +1243,13 @@ export class Studio3DEngine {
       });
     }
 
-    // Apply per-beat breathing camera BEFORE blending so cuts stay 100% C0-continuous
+    // Apply per-beat steady cinematic push-in BEFORE blending so cuts stay 100% C0-continuous
     const applyCamMotion = (pos, targetEv, targetU, targetT) => {
       const out = pos.clone();
       if (targetEv.timeMode !== "freeze" && targetEv.cameraHint !== "closeup_prop" && targetEv.location !== "hanh_tinh") {
-        out.x += Math.sin(targetT * 0.55) * 0.24 + (targetU - 0.5) * 0.16;
-        out.y += Math.sin(targetT * 1.15) * 0.04;
-        out.z -= easeOutCubic(targetU) * 0.18;
+        out.x += Math.sin(targetT * 0.48) * 0.08 + (targetU - 0.5) * 0.08;
+        out.y += Math.sin(targetT * 0.95) * 0.02;
+        out.z -= easeOutCubic(targetU) * 0.22;
       }
       if (targetEv.impact) {
         out.z *= 0.90;

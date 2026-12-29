@@ -95,7 +95,7 @@
 <header>
   <div class="brand">
     <span>🎬 3D Story Video Studio</span>
-    <span class="pill" id="verBadge" title="Phiên bản & commit hiện tại">v2.6.1</span>
+    <span class="pill" id="verBadge" title="Phiên bản & commit hiện tại">v2.6.2</span>
     <span class="pill" id="scultaBadge">Sculta Rust WASM…</span>
     <span class="pill ok" id="ffBadge">FFmpeg OK</span>
   </div>
@@ -904,7 +904,7 @@ async function refreshUpdateStatus(silent = true) {
     const l = d.local || {};
     const rem = d.remote || {};
     if (l.short_sha && l.short_sha !== "unknown") {
-      badge.textContent = `v${l.version || "2.6.1"} · ${l.short_sha}`;
+      badge.textContent = `v${l.version || "2.6.2"} · ${l.short_sha}`;
       badge.title = `${l.mode === "git" ? "Git" : "Bundle EXE"} • ${l.message || l.sha}`;
     }
     if (!d.ok) {
@@ -989,7 +989,7 @@ async function boot() {
   voiceCatalog = await voicesR.json();
   $("ffBadge").textContent = info.ffmpeg ? "FFmpeg OK" : "Thiếu FFmpeg";
   if (info.version_info && info.version_info.short_sha) {
-    $("verBadge").textContent = `v${info.version_info.version || "2.6.1"} · ${info.version_info.short_sha}`;
+    $("verBadge").textContent = `v${info.version_info.version || "2.6.2"} · ${info.version_info.short_sha}`;
   }
   $("voicePreset").innerHTML = renderVoiceOptions();
 

@@ -1024,11 +1024,11 @@ function inferGenericBeat(b, parsed) {
     else if (low.includes("bang tot nghiep")) autoProp = "bang_cap";
   }
 
-  // Rotate camera framing cleanly across consecutive beats in generic scenes
+  // Rotate camera framing cleanly across consecutive beats in generic scenes (close & cinematic!)
   if (b.camOverride) {
     b.cameraHint = b.camOverride;
   } else if (b.cameraHint === "medium") {
-    const cycle = ["wide_establish", "two_shot", "closeup_speaker", "ots_confront"];
+    const cycle = ["two_shot", "closeup_speaker", "ots_confront", "medium_close"];
     if (pose === "grab_collar") b.cameraHint = "ots_confront";
     else if (pose === "jump_lunge" || pose === "shout") b.cameraHint = "hero_low_dutch";
     else if (b.location === "duong_dua" && (low.includes("tren cao") || low.includes("khuc cua"))) b.cameraHint = "top_down";
