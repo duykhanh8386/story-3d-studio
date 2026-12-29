@@ -197,15 +197,15 @@ function makePosterTexture(kind = "space") {
   return tex;
 }
 
-function makeLockerFrontTexture(color = "#dc2626") {
+function makeLockerFrontTexture(color = "#dc2626", borderColor = "#7f1d1d", ventColor = "#450a0a") {
   const c = document.createElement("canvas");
   c.width = 160; c.height = 420;
   const ctx = c.getContext("2d");
   ctx.fillStyle = color; ctx.fillRect(0, 0, 160, 420);
-  ctx.strokeStyle = "#7f1d1d"; ctx.lineWidth = 10; ctx.strokeRect(5, 5, 150, 410);
+  ctx.strokeStyle = borderColor; ctx.lineWidth = 10; ctx.strokeRect(5, 5, 150, 410);
   ctx.fillStyle = "#f1f5f9"; ctx.fillRect(46, 38, 68, 22);
   ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 3; ctx.strokeRect(46, 38, 68, 22);
-  ctx.fillStyle = "#450a0a";
+  ctx.fillStyle = ventColor;
   for (let i = 0; i < 4; i++) ctx.fillRect(36, 92 + i * 18, 88, 8);
   for (let i = 0; i < 4; i++) ctx.fillRect(36, 312 + i * 18, 88, 8);
   ctx.fillStyle = "#e2e8f0"; ctx.fillRect(116, 190, 18, 56);
@@ -321,6 +321,7 @@ function addSunShafts(root, positions) {
     const plane = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 5.6), mat);
     plane.position.set(x, y, z);
     plane.rotation.set(0.25, 0.25, rz);
+    plane.userData.noDepthFX = true;
     root.add(plane);
   }
 }
@@ -420,9 +421,40 @@ function buildLopHoc(root, labels) {
   root.add(board);
   root.add(makeRoundedBox(5.95, 2.18, 0.12, 0x6b4423, 0, 2.95, -4.46, 0.58, 0.04));
 
-  // Warm overhead ceiling panel (subtle glow, no blowout)
+  // Pinned notice sheets on chalkboard corners
+  const noteMat1 = new THREE.MeshStandardMaterial({ color: 0xfefce8, roughness: 0.8 });
+  const noteMat2 = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, roughness: 0.8 });
+  const pinMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+  for (const [nx, ny, rotZ, mat] of [[-2.48, 3.50, -0.08, noteMat1], [-2.32, 2.42, 0.06, noteMat2], [2.46, 2.44, -0.05, noteMat1]]) {
+    const note = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.52), mat);
+    note.position.set(nx, ny, -4.36);
+    note.rotation.z = rotZ;
+    const pin = new THREE.Mesh(new THREE.CircleGeometry(0.032, 10), pinMat);
+    pin.position.set(0, 0.20, 0.01);
+    note.add(pin);
+    root.add(note);
+  }
+
+  // Bank of 6 steel-blue school lockers along the right-back classroom wall
+  const blueLockTex = makeLockerFrontTexture("#2b6cb0", "#1e3a5f", "#172554");
+  const blueLockMat = new THREE.MeshStandardMaterial({ map: blueLockTex, roughness: 0.34, metalness: 0.16 });
+  const blueSideMat = new THREE.MeshStandardMaterial({ color: "#1e4e8c", roughness: 0.38, metalness: 0.12 });
+  for (let i = 0; i < 6; i++) {
+    const lx = 3.32 + i * 0.64;
+    const locker = new THREE.Mesh(
+      new THREE.BoxGeometry(0.62, 2.38, 0.54),
+      [blueSideMat, blueSideMat, blueSideMat, blueSideMat, blueLockMat, blueSideMat]
+    );
+    locker.position.set(lx, 1.19, -4.16);
+    locker.castShadow = true;
+    locker.receiveShadow = true;
+    root.add(locker);
+  }
+
+  // Warm overhead ceiling panel with crisp frame
   const ceilMat = new THREE.MeshStandardMaterial({ color: 0xfff9eb, emissive: 0xfff2c6, emissiveIntensity: 0.65, roughness: 0.3 });
   for (const lx of [-2.8, 2.8]) {
+    root.add(makeRoundedBox(2.58, 0.11, 0.72, 0x334155, lx, 4.78, -1.2, 0.5, 0.02));
     const pan = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 0.55), ceilMat);
     pan.position.set(lx, 4.75, -1.2);
     root.add(pan);
@@ -431,7 +463,7 @@ function buildLopHoc(root, labels) {
   const p1 = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.40), new THREE.MeshBasicMaterial({ map: makePosterTexture("space") }));
   p1.position.set(-4.35, 2.82, -4.44);
   root.add(p1);
-  root.add(makePottedPlant(4.65, 0, -3.75, 1.15));
+  root.add(makePottedPlant(-4.95, 0, -3.78, 1.15));
 
   // Sunny windows with blue sky gradient outside
   for (const wz of [-2.2, 0.8]) {

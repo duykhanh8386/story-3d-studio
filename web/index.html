@@ -95,7 +95,7 @@
 <header>
   <div class="brand">
     <span>🎬 3D Story Video Studio</span>
-    <span class="pill" id="verBadge" title="Phiên bản & commit hiện tại">v2.2.0</span>
+    <span class="pill" id="verBadge" title="Phiên bản & commit hiện tại">v2.4.0</span>
     <span class="pill" id="scultaBadge">Sculta Rust WASM…</span>
     <span class="pill ok" id="ffBadge">FFmpeg OK</span>
   </div>
@@ -173,7 +173,7 @@
         <div>
           <label for="styleSel">Phong cách nhân vật 3D</label>
           <select id="styleSel" onchange="onStyleChange()">
-            <option value="roblox_cinema" selected>Roblox Điện Ảnh (Pixar / Blender 3D)</option>
+            <option value="roblox_cinema" selected>Roblox Điện Ảnh GFX (Viền nét & Cel-Shade 3D)</option>
             <option value="flat_2d_story">🎨 2D Flat Vector Art (Explainer / Motion Graphics)</option>
             <option value="roblox_toon">Roblox Hoạt Hình (Viền Đậm)</option>
             <option value="roblox_pbr">Roblox Studio Chuẩn (Sáng nét)</option>
@@ -825,7 +825,7 @@ async function refreshUpdateStatus(silent = true) {
     const l = d.local || {};
     const rem = d.remote || {};
     if (l.short_sha && l.short_sha !== "unknown") {
-      badge.textContent = `v${l.version || "2.2.0"} · ${l.short_sha}`;
+      badge.textContent = `v${l.version || "2.4.0"} · ${l.short_sha}`;
       badge.title = `${l.mode === "git" ? "Git" : "Bundle EXE"} • ${l.message || l.sha}`;
     }
     if (!d.ok) {
@@ -910,7 +910,7 @@ async function boot() {
   voiceCatalog = await voicesR.json();
   $("ffBadge").textContent = info.ffmpeg ? "FFmpeg OK" : "Thiếu FFmpeg";
   if (info.version_info && info.version_info.short_sha) {
-    $("verBadge").textContent = `v${info.version_info.version || "2.2.0"} · ${info.version_info.short_sha}`;
+    $("verBadge").textContent = `v${info.version_info.version || "2.4.0"} · ${info.version_info.short_sha}`;
   }
   $("voicePreset").innerHTML = renderVoiceOptions();
 

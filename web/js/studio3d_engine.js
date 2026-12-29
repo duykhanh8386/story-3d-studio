@@ -20,11 +20,11 @@ const VISEME_NAMES = ["closed", "aa", "ee", "oh", "fv", "shout", "puff"];
 const FONT_STACK = `"Segoe UI", system-ui, "Malgun Gothic", "Yu Gothic", "Meiryo", "Microsoft YaHei", sans-serif`;
 
 const HUD_LABELS = {
-  vi: { nextChapter: "CHƯƠNG TIẾP THEO", holding: "⏸ ĐANG NÍN THỞ", rewind: "⏪ TUA NGƯỢC 20s", milestone: "TIẾN TRÌNH LUYỆN NÍN THỞ", thinks: "nghĩ" },
-  en: { nextChapter: "NEXT CHAPTER", holding: "⏸ HOLDING BREATH", rewind: "⏪ REWIND 20s", milestone: "BREATH-HOLD PROGRESS", thinks: "thinks" },
-  ko: { nextChapter: "다음 챕터", holding: "⏸ 숨 참는 중", rewind: "⏪ 20초 되감기", milestone: "숨 참기 훈련 기록", thinks: "생각" },
-  ja: { nextChapter: "次のチャプター", holding: "⏸ 息を止め中", rewind: "⏪ 20秒巻き戻し", milestone: "息止めトレーニング記録", thinks: "心の声" },
-  zh: { nextChapter: "下一章节", holding: "⏸ 屏息中", rewind: "⏪ 倒回 20 秒", milestone: "屏息训练进度", thinks: "心想" },
+  vi: { nextChapter: "CHƯƠNG TIẾP THEO", holding: "⏸ ĐANG NÍN THỞ", rewind: "⏪ TUA NGƯỢC 20s", milestone: "TIẾN TRÌNH LUYỆN NÍN THỞ", thinks: "nghĩ", timeLeft: "HƠI THỞ:", critical: "NGUY CẤP!" },
+  en: { nextChapter: "NEXT CHAPTER", holding: "⏸ HOLDING BREATH", rewind: "⏪ REWIND 20s", milestone: "BREATH-HOLD PROGRESS", thinks: "thinks", timeLeft: "TIME LEFT:", critical: "CRITICAL!" },
+  ko: { nextChapter: "다음 챕터", holding: "⏸ 숨 참는 중", rewind: "⏪ 20초 되감기", milestone: "숨 참기 훈련 기록", thinks: "생각", timeLeft: "남은 숨:", critical: "위험!" },
+  ja: { nextChapter: "次のチャプター", holding: "⏸ 息を止め中", rewind: "⏪ 20秒巻き戻し", milestone: "息止めトレーニング記録", thinks: "心の声", timeLeft: "残り息:", critical: "危険！" },
+  zh: { nextChapter: "下一章节", holding: "⏸ 屏息中", rewind: "⏪ 倒回 20 秒", milestone: "屏息训练进度", thinks: "心想", timeLeft: "剩余屏息:", critical: "危急!" },
 };
 
 function wrapLines(ctx, text, maxWidth) {
@@ -196,12 +196,115 @@ export class Studio3DEngine {
         by: 0.6 + ((i * 0.91) % 3.4),
         bz: ((i * 1.37) % 5.2) - 2.6,
         ph: i * 0.85,
+        noDepthFX: true,
       };
       this.particleGroup.add(m);
       this.dustMotes.push(m);
     }
 
+    // 3D Time-Stasis Floating Field (glass/ice shards, floating gears, suspended papers!)
+    this.stasisGroup = new THREE.Group();
+    this.stasisGroup.visible = false;
+    this.stasisGroup.userData.noDepthFX = true;
+    this.stasisGears = [];
+    this.stasisShards = [];
+    this.stasisPapers = [];
+    this._buildStasisField();
+    this.scene.add(this.stasisGroup);
+
     this.curTime = 0;
+  }
+
+  _buildStasisField() {
+    const shardMat = new THREE.MeshBasicMaterial({
+      color: 0xbae6fd,
+      transparent: true,
+      opacity: 0.62,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const edgeMat = new THREE.LineBasicMaterial({ color: 0xf0f9ff, transparent: true, opacity: 0.9 });
+    const shardGeo = new THREE.OctahedronGeometry(0.11, 0);
+    const shardEdgeGeo = new THREE.EdgesGeometry(shardGeo);
+
+    for (let i = 0; i < 16; i++) {
+      const g = new THREE.Group();
+      const mesh = new THREE.Mesh(shardGeo, shardMat);
+      const wire = new THREE.LineSegments(shardEdgeGeo, edgeMat);
+      g.add(mesh, wire);
+      const s = 0.65 + (i % 4) * 0.34;
+      g.scale.set(s * 0.6, s * 1.65, s * 0.28);
+      const px = (((i * 2.13) % 5.4) - 2.7);
+      const py = 0.65 + ((i * 0.77) % 1.9);
+      const pz = (((i * 1.41) % 2.8) - 1.2);
+      g.position.set(px, py, pz);
+      g.rotation.set(i * 0.9, i * 1.3, i * 0.6);
+      g.userData = { baseRot: [i * 0.9, i * 1.3, i * 0.6], spin: (i % 2 === 0 ? 1 : -1) * (1.2 + (i % 3) * 0.5), noDepthFX: true };
+      mesh.userData.noDepthFX = true;
+      wire.userData.noDepthFX = true;
+      this.stasisGroup.add(g);
+      this.stasisShards.push(g);
+    }
+
+    // 6 Floating 3D Clockwork Gears / Mini Clocks
+    const gearMat = new THREE.MeshBasicMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.85 });
+    const ringGeo = new THREE.TorusGeometry(0.16, 0.025, 8, 20);
+    const toothGeo = new THREE.BoxGeometry(0.05, 0.08, 0.025);
+    for (let i = 0; i < 6; i++) {
+      const gear = new THREE.Group();
+      gear.add(new THREE.Mesh(ringGeo, gearMat));
+      const inner = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.015, 6, 12), gearMat);
+      gear.add(inner);
+      for (let t = 0; t < 8; t++) {
+        const a = (t / 8) * Math.PI * 2;
+        const tooth = new THREE.Mesh(toothGeo, gearMat);
+        tooth.position.set(Math.cos(a) * 0.19, Math.sin(a) * 0.19, 0);
+        tooth.rotation.z = a + Math.PI / 2;
+        gear.add(tooth);
+      }
+      const gx = i % 2 === 0 ? -1.9 - (i % 3) * 0.35 : 1.7 + (i % 3) * 0.38;
+      const gy = 0.95 + (i % 3) * 0.58;
+      const gz = -0.8 + (i % 2) * 1.1;
+      gear.position.set(gx, gy, gz);
+      gear.scale.setScalar(0.85 + (i % 3) * 0.25);
+      gear.userData = { baseZ: i * 0.55, spinDir: i % 2 === 0 ? 1 : -1, noDepthFX: true };
+      this.stasisGroup.add(gear);
+      this.stasisGears.push(gear);
+    }
+
+    // 6 Suspended Floating Paper Sheets with ink lines
+    const pc = document.createElement("canvas");
+    pc.width = 128; pc.height = 170;
+    const pctx = pc.getContext("2d");
+    pctx.fillStyle = "#f8fafc";
+    pctx.fillRect(0, 0, 128, 170);
+    pctx.strokeStyle = "#334155";
+    pctx.lineWidth = 5;
+    pctx.strokeRect(4, 4, 120, 162);
+    pctx.fillStyle = "#64748b";
+    for (let y = 26; y < 148; y += 18) pctx.fillRect(18, y, 92, 6);
+    const paperTex = new THREE.CanvasTexture(pc);
+    paperTex.colorSpace = THREE.SRGBColorSpace;
+    const paperMat = new THREE.MeshBasicMaterial({ map: paperTex, side: THREE.DoubleSide });
+    const paperGeo = new THREE.PlaneGeometry(0.24, 0.32, 4, 4);
+    const ppos = paperGeo.attributes.position;
+    for (let vi = 0; vi < ppos.count; vi++) {
+      const px = ppos.getX(vi);
+      ppos.setZ(vi, Math.sin(px * 12) * 0.025);
+    }
+    paperGeo.computeVertexNormals();
+    for (let i = 0; i < 6; i++) {
+      const sheet = new THREE.Mesh(paperGeo, paperMat);
+      sheet.position.set(
+        (((i * 1.97) % 4.6) - 2.3),
+        0.78 + (i % 3) * 0.62,
+        -1.35 + (i % 2) * 0.95
+      );
+      sheet.rotation.set(0.35 + i * 0.4, i * 0.8, 0.25 - i * 0.3);
+      sheet.userData = { baseRot: [0.35 + i * 0.4, i * 0.8, 0.25 - i * 0.3], noDepthFX: true };
+      this.stasisGroup.add(sheet);
+      this.stasisPapers.push(sheet);
+    }
   }
 
   async init(canvas, opts = {}) {
@@ -268,6 +371,24 @@ export class Studio3DEngine {
         maxblur: 0.0038,
       });
       this.bokehPass.enabled = this.dofEnabled && this.styleMode === "roblox_cinema";
+
+      // Wrap BokehPass render so translucent FX/dust/shadows/stasis shards NEVER corrupt depth buffer!
+      const origBokehRender = this.bokehPass.render.bind(this.bokehPass);
+      this.bokehPass.render = (renderer, writeBuffer, readBuffer, deltaTime, maskActive) => {
+        const hidden = [];
+        this.scene.traverse((obj) => {
+          if (obj.visible && obj.userData && obj.userData.noDepthFX) {
+            obj.visible = false;
+            hidden.push(obj);
+          }
+        });
+        try {
+          origBokehRender(renderer, writeBuffer, readBuffer, deltaTime, maskActive);
+        } finally {
+          for (const obj of hidden) obj.visible = true;
+        }
+      };
+
       this.composer.addPass(this.bokehPass);
 
       const outputPass = new OutputPass();
@@ -284,15 +405,15 @@ export class Studio3DEngine {
     if (mode === "flat_2d_story" || mode === "roblox_toon" || mode === "roblox_pbr") this.styleMode = mode;
     else this.styleMode = "roblox_cinema";
     const toon = this.styleMode === "roblox_toon";
-    this.characters.forEach((c) => c.setToonMode && c.setToonMode(toon));
+    this.characters.forEach((c) => c.setVisualStyle ? c.setVisualStyle(this.styleMode) : (c.setToonMode && c.setToonMode(toon)));
     if (this.envMeta && this.envMeta.extras) {
-      this.envMeta.extras.forEach((e) => e.setToonMode && e.setToonMode(toon));
+      this.envMeta.extras.forEach((e) => e.setVisualStyle ? e.setVisualStyle(this.styleMode) : (e.setToonMode && e.setToonMode(toon)));
     }
     if (this.bokehPass) {
       this.bokehPass.enabled = this.dofEnabled && this.styleMode === "roblox_cinema";
     }
     if (this.bloomPass) {
-      this.bloomPass.strength = this.styleMode === "roblox_cinema" ? 0.26 : this.styleMode === "roblox_pbr" ? 0.14 : 0.06;
+      this.bloomPass.strength = this.styleMode === "roblox_cinema" ? 0.22 : this.styleMode === "roblox_pbr" ? 0.14 : 0.06;
     }
     if (this.timeline) this.seek(this.curTime);
   }
@@ -362,11 +483,11 @@ export class Studio3DEngine {
     const roleMeta = (this.parsed && this.parsed.roles && this.parsed.roles[name]) || {};
     if (this.characters.has(name)) {
       const existing = this.characters.get(name);
-      existing.setToonMode && existing.setToonMode(this.styleMode === "roblox_toon");
+      existing.setVisualStyle ? existing.setVisualStyle(this.styleMode) : (existing.setToonMode && existing.setToonMode(this.styleMode === "roblox_toon"));
       return existing;
     }
     const c = createCharacter3D(name, roleMeta.roleType || "");
-    c.setToonMode && c.setToonMode(this.styleMode === "roblox_toon");
+    c.setVisualStyle ? c.setVisualStyle(this.styleMode) : (c.setToonMode && c.setToonMode(this.styleMode === "roblox_toon"));
     c.root.visible = false;
     this.scene.add(c.root);
     this.characters.set(name, c);
@@ -405,7 +526,7 @@ export class Studio3DEngine {
     this.envMeta = buildEnvironment3D(location, timeOfDay, this.lang);
     this.envGroup = this.envMeta.root;
     if (this.envMeta.extras) {
-      this.envMeta.extras.forEach((e) => e.setToonMode && e.setToonMode(this.styleMode === "roblox_toon"));
+      this.envMeta.extras.forEach((e) => e.setVisualStyle ? e.setVisualStyle(this.styleMode) : (e.setToonMode && e.setToonMode(this.styleMode === "roblox_toon")));
     }
     this.scene.add(this.envGroup);
     this.currentEnvKey = key;
@@ -533,13 +654,14 @@ export class Studio3DEngine {
         camPos.set(1.65, 1.75, 2.55); camLook.set(0.2, 0.92, 0.82);
       }
     } else if ((ch === "throw_eraser" || ch === "eraser_freeze" || ch === "eraser_pass") && hasChar("Bi") && hasChar("Hùng")) {
-      addChar("Bi", -1.4, 0, 0.55, 1.05, {
-        pose: ch === "throw_eraser" ? "sit" : isFrozen ? "gasp" : "sit",
+      addChar("Bi", -1.35, 0, 0.55, 0.85, {
+        pose: ch === "throw_eraser" ? "sit" : isFrozen ? "hold_breath" : "sit",
         emotion: isFrozen || ch === "eraser_pass" ? "ngac_nhien" : "binh_thuong",
+        viseme: isFrozen ? "puff" : "closed",
       });
       const hLip = lipFor("Hùng");
-      addChar("Hùng", 1.85, 0, 0.35, -1.2, {
-        pose: ch === "throw_eraser" ? "throw" : "hands_on_hips",
+      addChar("Hùng", 1.72, 0, 0.35, -1.12, {
+        pose: ch === "throw_eraser" ? "throw" : isFrozen ? "punch" : "hands_on_hips",
         emotion: "gian", frozen: isFrozen, mouthOpen: hLip.open, viseme: hLip.viseme,
       });
       if (ch === "throw_eraser") {
@@ -549,8 +671,8 @@ export class Studio3DEngine {
         camPos.set(0.2, 1.92, 4.9); camLook.set(0.15, 1.34, 0.45);
         showSpeedLines = u > 0.35 && u < 0.82;
       } else if (ch === "eraser_freeze") {
-        addProp("cuc_tay", -0.76, 1.36, 0.58, 0.18, 0.45, -0.15, 1.75);
-        camPos.set(-0.35, 1.56, 2.95); camLook.set(-1.12, 1.36, 0.55);
+        addProp("cuc_tay", -0.05, 1.46, 0.72, 0.18, 0.45, -0.15, 1.42);
+        camPos.set(0.15, 1.62, 3.95); camLook.set(0.05, 1.38, 0.45);
         camTag = "closeup";
       } else {
         addProp("cuc_tay", lerp(-0.76, -3.2, easeOutCubic(u)), 1.45, 0.52, u * 9, u * 11, u * 6, 1.85);
@@ -843,7 +965,7 @@ export class Studio3DEngine {
       );
     });
 
-    // Background crowd extras
+    // Background crowd extras + stasis aura
     if (this.envMeta && this.envMeta.extras) {
       this.envMeta.extras.forEach((ex, i) => {
         poseCharacter(ex, {
@@ -852,7 +974,48 @@ export class Studio3DEngine {
           t: this.curTime,
           frozen: isFrozen,
         });
+        if (ex.setStasisAura) ex.setStasisAura({ frozen: isFrozen, heroActive: false });
       });
+    }
+
+    // Selective time-freeze lighting (cool icy rim vs vibrant normal room!)
+    if (ev.location !== "hanh_tinh") {
+      if (isFrozen) {
+        this.dirLight.color.setHex(0xdbeafe);
+        this.dirLight.intensity = 1.38;
+        this.rimLight.color.setHex(0x38bdf8);
+        this.rimLight.intensity = 1.15;
+      } else if (ev.timeOfDay === "toi") {
+        this.dirLight.color.setHex(0xdbeafe);
+        this.dirLight.intensity = 1.05;
+        this.rimLight.color.setHex(0xfde68a);
+        this.rimLight.intensity = 0.85;
+      } else if (ev.timeOfDay === "chieu") {
+        this.dirLight.color.setHex(0xffd2a1);
+        this.dirLight.intensity = 1.55;
+        this.rimLight.color.setHex(0x7cc4ff);
+        this.rimLight.intensity = 0.65;
+      } else {
+        this.dirLight.color.setHex(0xfff1d6);
+        this.dirLight.intensity = 1.62;
+        this.rimLight.color.setHex(0x7cc4ff);
+        this.rimLight.intensity = 0.62;
+      }
+    }
+
+    // 3D Time-Stasis Floating Field (glass shards, gears, suspended paper sheets)
+    const showStasis = (isFrozen || isRewind) && ev.location !== "hanh_tinh";
+    this.stasisGroup.visible = showStasis;
+    if (showStasis) {
+      const groundOff = (this.envMeta && this.envMeta.terraceY) || 0;
+      this.stasisGroup.position.y = groundOff;
+      if (isRewind) {
+        this.stasisGears.forEach((g) => { g.rotation.z = g.userData.baseZ - this.curTime * 4.5 * g.userData.spinDir; });
+        this.stasisShards.forEach((s) => { s.rotation.set(s.userData.baseRot[0] - this.curTime * 2.2 * s.userData.spin, s.userData.baseRot[1] - this.curTime * 1.4, s.userData.baseRot[2]); });
+      } else {
+        this.stasisGears.forEach((g) => { g.rotation.z = g.userData.baseZ; });
+        this.stasisShards.forEach((s) => { s.rotation.set(...s.userData.baseRot); });
+      }
     }
 
     // Compute beat state + staggered lead-and-follow blend within same scene
@@ -863,11 +1026,16 @@ export class Studio3DEngine {
     const blend = canBlend ? smoothstep(0, 0.48, localT) : 1.0;
     const prevState = canBlend && blend < 0.999 ? this._computeBeatState(prevEv, 1.0, prevEv.t1) : null;
 
-    // Apply characters with automatic stepping walk-in whenever translating!
+    // Apply characters with automatic stepping walk-in + selective stasis aura!
+    let heroHoloPos = null;
     curState.chars.forEach((data, name) => {
       const c = this.characters.get(name);
       if (!c) return;
       c.root.visible = true;
+      const charFrozen = Boolean(data.poseOpts.frozen);
+      const charHeroActive = isFrozen && !charFrozen;
+      if (c.setStasisAura) c.setStasisAura({ frozen: charFrozen, heroActive: charHeroActive });
+
       const pData = prevState && prevState.chars.get(name);
       if (pData && blend < 0.999) {
         const dx = data.x - pData.x;
@@ -985,21 +1153,48 @@ export class Studio3DEngine {
       };
     }
 
-    // --- 2D COMPOSITE: SPEED LINES, SHOCKWAVE, HUD & KINETIC CAPTIONS ---
+    // Project active unfrozen hero head for diegetic Breath-Hold Hologram Timer HUD
+    if (isFrozen && ev.type !== "chapter" && ev.type !== "ending") {
+      let heroName = "";
+      if (curState.chars.has("Bi") && !curState.chars.get("Bi").poseOpts.frozen) heroName = "Bi";
+      else {
+        for (const [nm, d] of curState.chars.entries()) {
+          if (!d.poseOpts.frozen) { heroName = nm; break; }
+        }
+      }
+      if (heroName && this.characters.has(heroName)) {
+        const hp = new THREE.Vector3();
+        this.characters.get(heroName).headGroup.getWorldPosition(hp);
+        hp.y += 0.34;
+        hp.project(this.camera);
+        if (hp.z > -1 && hp.z < 1) {
+          heroHoloPos = {
+            x: (hp.x * 0.5 + 0.5) * this.width,
+            y: (-hp.y * 0.5 + 0.5) * this.height,
+          };
+        }
+      }
+    }
+
+    // --- 2D COMPOSITE: SPEED LINES, STASIS VIGNETTE, HOLO TIMER & KINETIC CAPTIONS ---
     ctx.save();
     ctx.clearRect(0, 0, this.width, this.height);
-    if (isFrozen) ctx.filter = "grayscale(100%) contrast(116%) brightness(100%)";
-    else if (isRewind) ctx.filter = "sepia(30%) hue-rotate(215deg) saturate(150%) contrast(112%)";
-    else ctx.filter = "contrast(110%) saturate(118%)";
+    if (isRewind) ctx.filter = "sepia(22%) hue-rotate(210deg) saturate(140%) contrast(108%)";
+    else ctx.filter = "contrast(106%) saturate(112%)";
     ctx.drawImage(this.glCanvas, 0, 0, this.width, this.height);
     ctx.filter = "none";
 
-    // Subtle filmic vignette
-    const vig = ctx.createRadialGradient(this.width / 2, this.height / 2, this.height * 0.36, this.width / 2, this.height / 2, this.width * 0.76);
+    // Subtle filmic or icy-cyan stasis border vignette (NO flat full-screen gray!)
+    const vig = ctx.createRadialGradient(this.width / 2, this.height / 2, this.height * 0.34, this.width / 2, this.height / 2, this.width * 0.74);
     vig.addColorStop(0, "rgba(0,0,0,0)");
-    vig.addColorStop(1, isFrozen ? "rgba(5,12,24,0.50)" : isRewind ? "rgba(38,14,72,0.48)" : "rgba(0,0,0,0.22)");
+    vig.addColorStop(1, isFrozen ? "rgba(14,116,144,0.38)" : isRewind ? "rgba(38,14,72,0.44)" : "rgba(0,0,0,0.20)");
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, this.width, this.height);
+
+    // Subtle crisp corner anime frost rays during time-freeze
+    if (isFrozen) {
+      this._drawStasisCornerLines(ctx, this.curTime);
+    }
 
     // 2D Anime radial speed lines on explosive action beats!
     if (curState.showSpeedLines && !isFrozen) {
@@ -1027,6 +1222,9 @@ export class Studio3DEngine {
     if (ev.type === "chapter") this._drawChapterCard(ctx, dispText, u, labels);
     else if (ev.type === "ending") this._drawEndingCard(ctx, dispEnd, u);
     else {
+      if (isFrozen && heroHoloPos) {
+        this._drawBreathHoloHUD(ctx, heroHoloPos, u, this.curTime, labels);
+      }
       if (ev.breathHud) {
         const hudText = isRewind ? labels.rewind : isFrozen && ev.breathHud.includes("NÍN THỞ") ? labels.holding : ev.breathHud;
         this._drawBadge(ctx, hudText, 24, 22, isRewind ? "rgba(109,40,217,0.88)" : isFrozen ? "rgba(14,116,144,0.88)" : "rgba(15,23,42,0.82)", "#f8fafc");
@@ -1038,6 +1236,118 @@ export class Studio3DEngine {
         if (this.subtitleStyle === "kinetic") this._drawKineticSubtitle(ctx, ev, dispText, u, isFrozen, isRewind);
         else this._drawSubtitle(ctx, ev, dispText, isFrozen, isRewind, labels);
       }
+    }
+    ctx.restore();
+  }
+
+  _drawStasisCornerLines(ctx, t) {
+    const cx = this.width / 2;
+    const cy = this.height / 2;
+    const outer = Math.hypot(cx, cy) * 1.06;
+    const inner = Math.min(this.width, this.height) * 0.44;
+    ctx.save();
+    ctx.lineCap = "round";
+    for (let i = 0; i < 24; i++) {
+      if (i === 0 || i === 12) continue;
+      const ang = (i / 24) * Math.PI * 2;
+      const r0 = inner + ((i * 29) % 48);
+      ctx.strokeStyle = i % 2 === 0 ? "rgba(186,230,253,0.34)" : "rgba(255,255,255,0.24)";
+      ctx.lineWidth = i % 3 === 0 ? 3.5 : 1.8;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0);
+      ctx.lineTo(cx + Math.cos(ang) * outer, cy + Math.sin(ang) * outer);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  _drawBreathHoloHUD(ctx, heroPos, u, t, labels) {
+    const s = Math.max(0.68, Math.min(1.15, this.width / 1280));
+    const secsLeft = Math.max(1, Math.round(lerp(18, 1, clamp(u * 1.08))));
+    const timeStr = `0:${String(secsLeft).padStart(2, "0")}`;
+    const isCrit = secsLeft <= 4;
+    const pulse = isCrit ? 0.72 + 0.28 * Math.abs(Math.sin(t * 10)) : 1.0;
+
+    const pw = Math.round(188 * s);
+    const ph = Math.round(86 * s);
+    // Float cleanly ABOVE and beside hero head so puffed cheeks & eyes stay 100% clear!
+    const placeRight = heroPos.x < this.width * 0.52;
+    const px = clamp(heroPos.x + (placeRight ? 62 * s : -pw - 62 * s), 20, this.width - pw - 20);
+    const py = clamp(heroPos.y - ph - 32 * s, 26 * s, this.height * 0.34);
+
+    ctx.save();
+    // Glowing pointer arrow from panel to hero's head
+    ctx.strokeStyle = `rgba(239, 68, 68, ${0.9 * pulse})`;
+    ctx.fillStyle = `rgba(239, 68, 68, ${0.95 * pulse})`;
+    ctx.lineWidth = 4 * s;
+    const startX = placeRight ? px - 4 * s : px + pw + 4 * s;
+    const startY = py + ph * 0.58;
+    const endX = heroPos.x + (placeRight ? 18 * s : -18 * s);
+    const endY = heroPos.y + 12 * s;
+    ctx.beginPath();
+    ctx.moveTo(startX, startY);
+    ctx.quadraticCurveTo((startX + endX) / 2, startY + 12 * s, endX, endY);
+    ctx.stroke();
+    const ang = Math.atan2(endY - startY, endX - (startX + endX) / 2);
+    ctx.beginPath();
+    ctx.moveTo(endX, endY);
+    ctx.lineTo(endX - Math.cos(ang - 0.48) * 14 * s, endY - Math.sin(ang - 0.48) * 14 * s);
+    ctx.lineTo(endX - Math.cos(ang + 0.48) * 14 * s, endY - Math.sin(ang + 0.48) * 14 * s);
+    ctx.closePath();
+    ctx.fill();
+
+    // Neon crimson holographic panel
+    ctx.shadowColor = "rgba(239, 68, 68, 0.85)";
+    ctx.shadowBlur = 18 * s;
+    ctx.fillStyle = "rgba(42, 8, 16, 0.84)";
+    roundRectPath(ctx, px, py, pw, ph, 14 * s);
+    ctx.fill();
+    ctx.strokeStyle = `rgba(255, 82, 82, ${pulse})`;
+    ctx.lineWidth = 3 * s;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Simple crisp vector lung icon
+    const lx = px + 28 * s;
+    const ly = py + 44 * s;
+    ctx.fillStyle = `rgba(255, 110, 110, ${0.9 * pulse})`;
+    ctx.beginPath(); ctx.ellipse(lx - 9 * s, ly + 3 * s, 8 * s, 14 * s, 0.25, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(lx + 9 * s, ly + 3 * s, 8 * s, 14 * s, -0.25, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#fecaca";
+    ctx.lineWidth = 2.5 * s;
+    ctx.beginPath(); ctx.moveTo(lx, ly - 16 * s); ctx.lineTo(lx, ly - 4 * s); ctx.stroke();
+
+    // Localized header + 7-segment monospace digital countdown
+    ctx.fillStyle = "#fca5a5";
+    ctx.font = `800 ${Math.round(13 * s)}px ${FONT_STACK}`;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillText(labels.timeLeft || "TIME LEFT:", px + 54 * s, py + 11 * s);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.shadowColor = "#ef4444";
+    ctx.shadowBlur = 10 * s;
+    ctx.font = `900 ${Math.round(38 * s)}px "Consolas", "Courier New", monospace`;
+    ctx.fillText(timeStr, px + 54 * s, py + 28 * s);
+    ctx.shadowBlur = 0;
+
+    // Pulsing CRITICAL! tag when < 4s
+    if (isCrit) {
+      const tw = Math.round(108 * s);
+      const th = Math.round(22 * s);
+      const tx = px + pw - tw - 6 * s;
+      const ty = py + ph + 8 * s;
+      ctx.fillStyle = `rgba(220, 38, 38, ${0.92 * pulse})`;
+      roundRectPath(ctx, tx, ty, tw, th, 8 * s);
+      ctx.fill();
+      ctx.strokeStyle = "#fef2f2";
+      ctx.lineWidth = 1.8 * s;
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `900 ${Math.round(12 * s)}px ${FONT_STACK}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(labels.critical || "CRITICAL!", tx + tw / 2, ty + th / 2 + 1);
     }
     ctx.restore();
   }
