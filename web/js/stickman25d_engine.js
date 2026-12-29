@@ -1725,8 +1725,8 @@ export class Stickman25DEngine {
     } else if (effPose === "cover_mouth") {
       const shiv = Math.sin(tStep * 14.0) * 2.0;
       bodyY = 4; torsoAng = 0.05;
-      handL = [-14 + sh, -198]; handTypeL = "splay_open";
-      handR = [16 - sh, -198]; handTypeR = "splay_open";
+      handL = [-14 + shiv, -198]; handTypeL = "splay_open";
+      handR = [16 - shiv, -198]; handTypeR = "splay_open";
     } else if (effPose === "cross_arms") {
       torsoAng = -0.04;
       footL = [-22, 0]; footR = [22, 0];
