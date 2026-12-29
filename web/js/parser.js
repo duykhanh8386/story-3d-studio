@@ -139,6 +139,8 @@ export function normalizeActionInfo(raw) {
   if (s.includes("doc sach") || s.includes("xem bai") || s.includes("doc")) return { key: "read", matched: true, custom: false };
   if (s.includes("quet") || s.includes("lau nha")) return { key: "sweep", matched: true, custom: false };
   if (s.includes("vo tay")) return { key: "clap", matched: true, custom: false };
+  if (s.includes("bam dien thoai") || s.includes("xem dien thoai") || s.includes("luot dien thoai") || s.includes("cam dien thoai") || s.includes("use_phone")) return { key: "use_phone", matched: true, custom: false };
+  if (s.includes("be em be") || s.includes("om con") || s.includes("be con") || s.includes("cradle")) return { key: "cradle_baby", matched: true, custom: false };
   if (s.includes("be ") || s.includes("om ")) return { key: "carry", matched: true, custom: false };
   if (s.includes("nem do") || s.includes("nem")) return { key: "throw", matched: true, custom: false };
   if (s.includes("ngoi")) return { key: "sit", matched: true, custom: false };
@@ -1532,6 +1534,8 @@ function inferGenericBeat(b, parsed) {
     else if (/\b(nga lan|nga nhao|nga sap|vap nga|truot nga)\b/.test(low)) pose = "fall";
     else if (motionTrack === "rush_in" || low.includes("chay")) pose = "run";
     else if (motionTrack === "approach" || motionTrack === "pace_think" || low.includes("di bo") || low.includes("di dao") || low.includes("buoc vao") || low.includes("di toi")) pose = "walk";
+    else if (low.includes("bam dien thoai") || low.includes("xem dien thoai") || low.includes("luot dien thoai") || low.includes("cam dien thoai")) pose = "use_phone";
+    else if (low.includes("be em be") || low.includes("om con") || low.includes("be con")) pose = "cradle_baby";
     else if (low.includes("ngoi")) pose = "sit";
     else if (/\bnga\b/.test(low)) pose = "fall";
     else if (low.includes("khoc")) pose = "cry";

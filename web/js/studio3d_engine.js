@@ -1135,6 +1135,42 @@ export class Studio3DEngine {
         if (loc === "hai_dang" && (rType.includes("thuyen") || rType.includes("boat") || name.toLowerCase().includes("thuyen"))) {
           x = 2.65; z = -6.8;
         }
+        // Living-room cozy teal sofa seating (matches Ảnh 2 sofa scene!)
+        let ySeat = 0;
+        if (loc === "phong_khach" && this.envMeta && typeof this.envMeta.sofaSeatZ === "number") {
+          const sceneEvs = (this.timeline && this.timeline.events) || [];
+          const isSofaAct = (a) => a.action === "use_phone" || a.action === "phone" || a.action === "cradle_baby" || a.action === "sit";
+          const hasSofaInScene = sceneEvs.some((se) => se.sceneIndex === ev.sceneIndex && Array.isArray(se.actions) && se.actions.some(isSofaAct));
+          const priorAct = hasSofaInScene
+            ? sceneEvs.filter((se) => se.sceneIndex === ev.sceneIndex && se.id <= ev.id && Array.isArray(se.actions))
+              .flatMap((se) => se.actions)
+              .filter((a) => a.who === name && isSofaAct(a))
+              .pop()
+            : null;
+          if (priorAct && !["fall", "slip_trash", "run", "walk", "punch", "jump_lunge"].includes(pose)) {
+            pose = priorAct.action;
+          }
+          const isSofaPose = pose === "sit" || pose === "use_phone" || pose === "phone" || pose === "cradle_baby";
+          const isBabyRole = /\b(em be|baby|toddler|be bo|be na|be )\b/.test(`${name.toLowerCase()} ${rType}`);
+          const holderWho = sceneEvs
+            .filter((se) => se.sceneIndex === ev.sceneIndex && se.id <= ev.id && Array.isArray(se.actions))
+            .flatMap((se) => se.actions)
+            .filter((a) => a.action === "cradle_baby")
+            .map((a) => a.who)
+            .pop();
+          if (isBabyRole && holderWho && chars.has(holderWho)) {
+            const hd = chars.get(holderWho);
+            pose = "sit";
+            x = hd.x + 0.22;
+            ySeat = 0.28;
+            z = this.envMeta.sofaSeatZ + 0.14;
+          } else if (isSofaPose) {
+            z = this.envMeta.sofaSeatZ;
+            ySeat = this.envMeta.sofaSeatY || 0.04;
+            if (n === 2) x = idx === 0 ? -0.68 : 0.72;
+            else if (n >= 3) x = idx === 0 ? -0.82 : idx === 1 ? 0.62 : 0.96;
+          }
+        }
         // Keep street actors clear of bottom subtitle band & keep cat darting clearly across foreground
         if (loc === "duong_dua" && (rType.includes("xe ") || name.toLowerCase().includes("xe "))) {
           x = idx === 0 ? -0.45 : 0.45;
@@ -1148,9 +1184,10 @@ export class Studio3DEngine {
         // Natural gaze: face active partner/speaker rather than staring stiffly forward!
         const actorXGuess = n === 1 ? 0 : (cast.indexOf(actor) === 0 ? -0.58 : 0.58);
         const faceTarget = isActor ? (target ? (x < 0 ? 0.82 : -0.82) : 0.12) : (x < actorXGuess ? 0.72 : -0.72);
-        const rotY = isHeroAction && isActor ? 0.08 : (mt === "pace_think" && isActor ? (Math.cos(u * Math.PI * 2) >= 0 ? 0.9 : -0.9) : (n === 1 ? 0.08 : faceTarget));
+        const isSofaSeated = loc === "phong_khach" && (pose === "sit" || pose === "use_phone" || pose === "phone" || pose === "cradle_baby");
+        const rotY = isSofaSeated ? ((pose === "use_phone" || pose === "phone") ? 0.05 : -0.18) : (isHeroAction && isActor ? 0.08 : (mt === "pace_think" && isActor ? (Math.cos(u * Math.PI * 2) >= 0 ? 0.9 : -0.9) : (n === 1 ? 0.08 : faceTarget)));
         const lookX = isHeroAction && isActor ? 0 : n === 1 ? 0 : (rotY >= 0 ? 0.35 : -0.35);
-        addChar(name, x, 0, z, rotY, { pose, emotion: emo, mouthOpen: talkLip.open, viseme: talkLip.viseme, frozen: isFrozen && !isActor, lookX });
+        addChar(name, x, ySeat, z, rotY, { pose, emotion: emo, mouthOpen: talkLip.open, viseme: talkLip.viseme, frozen: isFrozen && !isActor, lookX });
         if (ev.type === "thought" && ev.speaker === name) thoughtAnchorName = name;
       });
 
@@ -1727,6 +1764,17 @@ export class Studio3DEngine {
           if (o.visible && o.userData && o.userData.noTopDown) { o.visible = false; hiddenTop.push(o); }
         });
       }
+      // Update camera-relative 5-angle TOI vector turnaround planes BEFORE matrix update!
+      this.characters.forEach((chObj) => {
+        if (chObj.root.visible && chObj.updateViewForCamera) {
+          chObj.updateViewForCamera(this.camera, {
+            timeOfDay: ev.timeOfDay,
+            location: ev.location,
+            isFrozen,
+          });
+        }
+      });
+
       // Update world matrices once so speaker DoF distance & 3D head projections are razor accurate!
       this.scene.updateMatrixWorld(true);
       this.camera.updateMatrixWorld(true);

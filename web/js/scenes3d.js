@@ -970,8 +970,59 @@ function buildDuongPho(root) {
   return { clock: null };
 }
 
+function makeAnh2FrameTex(kind = "portrait") {
+  const c = document.createElement("canvas");
+  c.width = 256; c.height = 256;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = kind === "sailboat" ? "#d9c2e9" : kind === "house" ? "#f4f2de" : "#eed8ba";
+  ctx.fillRect(0, 0, 256, 256);
+  if (kind === "portrait") {
+    // Smiling bald TOI portrait frame (Ảnh 2 left frame!)
+    ctx.fillStyle = "#4b7da8";
+    ctx.beginPath(); ctx.ellipse(128, 256, 76, 62, 0, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = "#faf0ea"; ctx.strokeStyle = "#241b4b"; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.arc(128, 122, 64, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#241b4b";
+    ctx.beginPath(); ctx.ellipse(104, 120, 8, 12, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(152, 120, 8, 12, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(128, 140, 20, 0.15, Math.PI - 0.15); ctx.stroke();
+  } else if (kind === "house") {
+    // Kid's sun & cozy house drawing (Ảnh 2 center frame!)
+    ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.arc(62, 62, 26, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#7cb57e"; ctx.fillRect(0, 188, 256, 68);
+    ctx.fillStyle = "#eab308"; ctx.fillRect(88, 126, 88, 72);
+    ctx.fillStyle = "#dc2626";
+    ctx.beginPath(); ctx.moveTo(76, 128); ctx.lineTo(132, 82); ctx.lineTo(188, 128); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#241b4b"; ctx.fillRect(120, 156, 24, 42);
+  } else {
+    // Sunset sailboat painting (Ảnh 2 right frame!)
+    const g = ctx.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, "#d8b4e2"); g.addColorStop(0.55, "#f8c8a0"); g.addColorStop(1, "#5c8eb2");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = "#487494"; ctx.fillRect(0, 162, 256, 94);
+    ctx.fillStyle = "#f8fafc";
+    ctx.beginPath(); ctx.moveTo(92, 158); ctx.lineTo(114, 72); ctx.lineTo(148, 158); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(156, 158); ctx.lineTo(176, 98); ctx.lineTo(204, 158); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#7c3f1c";
+    ctx.beginPath(); ctx.moveTo(82, 160); ctx.lineTo(212, 160); ctx.lineTo(194, 178); ctx.lineTo(96, 178); ctx.closePath(); ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function addWallArtFrame(root, x, y, z, w, h, frameHex, kind) {
+  root.add(makeRoundedBox(w + 0.14, h + 0.14, 0.06, frameHex, x, y, z, 0.55, 0.02));
+  const art = new THREE.Mesh(
+    new THREE.PlaneGeometry(w, h),
+    new THREE.MeshBasicMaterial({ map: makeAnh2FrameTex(kind) })
+  );
+  art.position.set(x, y, z + 0.036);
+  root.add(art);
+}
+
 function buildPhongKhach(root) {
-  // Cozy TOI Living Room / Playroom — direct 3D match to reference Ảnh 2 (irlvsHaVVl4)!
+  // Cozy TOI Living Room — exact match to reference Ảnh 2 (teal 3-cushion sofa + warm floor lamp + 3 frames + left doorway)!
   const wood = makeWoodTexture("#cf9a62", "#ad7946", 4);
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(14, 11),
@@ -979,74 +1030,122 @@ function buildPhongKhach(root) {
   );
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; root.add(floor);
 
-  const wallTex = makeWallpaperTexture("#ecdab2", "#d6be8c", 5, 2);
+  const wallTex = makeWallpaperTexture("#ead7b0", "#d3bb8b", 5, 2);
   const wainsTex = makeWainscotTexture("#6f9c88", "#57816f", 7);
   const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.86 });
   const wainsMat = new THREE.MeshStandardMaterial({ map: wainsTex, roughness: 0.72 });
 
-  // Split back wall with OPEN doorway revealing lit hallway/kitchenette behind!
-  const backL = new THREE.Mesh(new THREE.BoxGeometry(5.6, 4.6, 0.24), wallMat);
-  backL.position.set(-3.45, 2.3, -3.8); backL.receiveShadow = true; root.add(backL);
-  const backR = new THREE.Mesh(new THREE.BoxGeometry(4.9, 4.6, 0.24), wallMat);
-  backR.position.set(3.55, 2.3, -3.8); backR.receiveShadow = true; root.add(backR);
+  // Split back wall with OPEN doorway on the LEFT (x=-3.55), unbroken center-right wall behind sofa!
+  const backL = new THREE.Mesh(new THREE.BoxGeometry(2.2, 4.6, 0.24), wallMat);
+  backL.position.set(-5.7, 2.3, -3.8); backL.receiveShadow = true; root.add(backL);
+  const backR = new THREE.Mesh(new THREE.BoxGeometry(8.8, 4.6, 0.24), wallMat);
+  backR.position.set(1.85, 2.3, -3.8); backR.receiveShadow = true; root.add(backR);
   const backTop = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.85, 0.24), wallMat);
-  backTop.position.set(0.25, 3.68, -3.8); backTop.receiveShadow = true; root.add(backTop);
+  backTop.position.set(-3.55, 3.68, -3.8); backTop.receiveShadow = true; root.add(backTop);
 
   // Sage-green lower wainscoting strips + chair rail & baseboard
-  const wl = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.15, 0.27), wainsMat); wl.position.set(-3.45, 0.58, -3.79); root.add(wl);
-  const wr = new THREE.Mesh(new THREE.BoxGeometry(4.9, 1.15, 0.27), wainsMat); wr.position.set(3.55, 0.58, -3.79); root.add(wr);
-  root.add(makeRoundedBox(5.6, 0.09, 0.34, 0xf6efe0, -3.45, 1.17, -3.78, 0.5, 0.02));
-  root.add(makeRoundedBox(4.9, 0.09, 0.34, 0xf6efe0, 3.55, 1.17, -3.78, 0.5, 0.02));
-  root.add(makeRoundedBox(5.6, 0.16, 0.34, 0xf6efe0, -3.45, 0.08, -3.78, 0.52, 0.02));
-  root.add(makeRoundedBox(4.9, 0.16, 0.34, 0xf6efe0, 3.55, 0.08, -3.78, 0.52, 0.02));
+  const wl = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.24, 0.27), wainsMat); wl.position.set(-5.7, 0.62, -3.79); root.add(wl);
+  const wr = new THREE.Mesh(new THREE.BoxGeometry(8.8, 1.24, 0.27), wainsMat); wr.position.set(1.85, 0.62, -3.79); root.add(wr);
+  root.add(makeRoundedBox(2.2, 0.09, 0.34, 0xf6efe0, -5.7, 1.26, -3.78, 0.5, 0.02));
+  root.add(makeRoundedBox(8.8, 0.09, 0.34, 0xf6efe0, 1.85, 1.26, -3.78, 0.5, 0.02));
+  root.add(makeRoundedBox(2.2, 0.16, 0.34, 0xf6efe0, -5.7, 0.08, -3.78, 0.52, 0.02));
+  root.add(makeRoundedBox(8.8, 0.16, 0.34, 0xf6efe0, 1.85, 0.08, -3.78, 0.52, 0.02));
 
   // Side walls for true 3/4 corner room depth
   const leftW = new THREE.Mesh(new THREE.BoxGeometry(0.24, 4.6, 11), wallMat); leftW.position.set(-5.6, 2.3, 0.4); root.add(leftW);
-  const leftWains = new THREE.Mesh(new THREE.BoxGeometry(0.27, 1.15, 11), wainsMat); leftWains.position.set(-5.59, 0.58, 0.4); root.add(leftWains);
+  const leftWains = new THREE.Mesh(new THREE.BoxGeometry(0.27, 1.24, 11), wainsMat); leftWains.position.set(-5.59, 0.62, 0.4); root.add(leftWains);
   const rightW = new THREE.Mesh(new THREE.BoxGeometry(0.24, 4.6, 11), wallMat); rightW.position.set(5.6, 2.3, 0.4); root.add(rightW);
-  const rightWains = new THREE.Mesh(new THREE.BoxGeometry(0.27, 1.15, 11), wainsMat); rightWains.position.set(5.59, 0.58, 0.4); root.add(rightWains);
+  const rightWains = new THREE.Mesh(new THREE.BoxGeometry(0.27, 1.24, 11), wainsMat); rightWains.position.set(5.59, 0.62, 0.4); root.add(rightWains);
 
-  // Soft ceiling + crown molding + corner AO
+  // Soft ceiling + corner AO
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(13, 11), new THREE.MeshStandardMaterial({ color: 0xf4ecdc, roughness: 0.9 }));
   ceil.rotation.x = Math.PI / 2; ceil.position.set(0, 4.55, 0.4); root.add(ceil);
   addCornerContactAO(root, 12, 10, -3.68, -5.48, 5.48);
 
-  // Open hallway doorway leading into lit kitchenette room!
-  addOpenHallwayDoor(root, 0.25, -3.8);
+  // Open hallway doorway on left revealing lit room behind!
+  addOpenHallwayDoor(root, -3.55, -3.8);
 
   // Tall curtained patio door/window on right wall casting diagonal warm sunlight!
-  addCurtainedPatioWindow(root, 5.46, -1.1, false);
-  addSunShafts(root, [[2.8, 2.2, -0.8, 0.42], [1.4, 2.0, -0.2, 0.42]]);
-  addFloorSunPatch(root, 1.15, 0.42, 4.8, 3.2, -0.20);
+  addCurtainedPatioWindow(root, 5.46, -1.0, false);
+  addSunShafts(root, [[2.6, 2.2, -0.8, 0.42], [1.4, 2.0, -0.2, 0.42]]);
+  addFloorSunPatch(root, 1.0, 0.52, 4.4, 2.8, -0.20);
+
+  // --- Cozy Beveled 3-Cushion Teal Fabric Sofa (exact Ảnh 2 centerpiece!) ---
+  const sofa = new THREE.Group();
+  sofa.position.set(0.05, 0, -2.55);
+  const tealMain = 0x136a74;
+  const tealDark = 0x0d4f57;
+  // Tapered oak legs
+  for (const [lx, lz] of [[-1.72, 0.46], [1.72, 0.46], [-1.72, -0.46], [1.72, -0.46]]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.036, 0.24, 10), new THREE.MeshStandardMaterial({ color: 0xa67346, roughness: 0.6 }));
+    leg.position.set(lx, 0.12, lz); leg.castShadow = true; sofa.add(leg);
+  }
+  // Base deck & 3 plush seat cushions
+  sofa.add(makeRoundedBox(3.75, 0.28, 1.18, tealDark, 0, 0.36, 0, 0.85, 0.06));
+  for (const cx of [-1.10, 0.0, 1.10]) {
+    sofa.add(makeRoundedBox(1.06, 0.22, 1.02, tealMain, cx, 0.56, 0.08, 0.88, 0.07));
+    sofa.add(makeRoundedBox(1.04, 0.78, 0.30, tealMain, cx, 1.02, -0.36, 0.88, 0.08));
+  }
+  // Rounded sofa armrests with cute wooden button accents!
+  for (const sx of [-1, 1]) {
+    sofa.add(makeRoundedBox(0.36, 0.76, 1.16, tealDark, sx * 1.80, 0.66, 0.0, 0.86, 0.09));
+    const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.04, 14), new THREE.MeshStandardMaterial({ color: 0xc29560, roughness: 0.5 }));
+    btn.rotation.x = Math.PI / 2;
+    btn.position.set(sx * 1.80, 0.60, 0.59);
+    sofa.add(btn);
+  }
+  // Cute cream-striped throw pillow on center cushion (Ảnh 2!)
+  sofa.add(makeRoundedBox(0.62, 0.54, 0.16, 0xede2d4, 0.04, 0.94, -0.14, 0.92, 0.07));
+  for (const py of [0.84, 0.96, 1.08]) {
+    sofa.add(makeBox(0.50, 0.035, 0.18, 0x9b5a68, 0.04, py, -0.135, 0.9));
+  }
+  root.add(sofa);
+
+  // --- Warm Glowing Floor Lamp beside right sofa armrest (Ảnh 2!) ---
+  const lampG = new THREE.Group();
+  lampG.position.set(2.38, 0, -2.52);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.04, 2.02, 10), new THREE.MeshStandardMaterial({ color: 0xb07c49, roughness: 0.5 }));
+  pole.position.y = 1.01; lampG.add(pole);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.06, 16), new THREE.MeshStandardMaterial({ color: 0x8f6237, roughness: 0.55 }));
+  base.position.y = 0.03; lampG.add(base);
+  const shade = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.26, 0.42, 0.52, 20, 1, false),
+    new THREE.MeshStandardMaterial({ color: 0xfff5cb, emissive: 0xffd166, emissiveIntensity: 0.85, roughness: 0.5 })
+  );
+  shade.position.y = 2.05; lampG.add(shade);
+  const warmHalo = new THREE.PointLight(0xffb85c, 1.35, 6.8, 1.6);
+  warmHalo.position.set(0, 2.05, 0.35);
+  lampG.add(warmHalo);
+  root.add(lampG);
+
+  // Small side accent table at far right
+  const sTab = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 20), new THREE.MeshStandardMaterial({ color: 0x4b9aa0, roughness: 0.55 }));
+  sTab.position.set(3.25, 0.72, -1.65); root.add(sTab);
+  const sLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.72, 12), new THREE.MeshStandardMaterial({ color: 0x3b7d82, roughness: 0.55 }));
+  sLeg.position.set(3.25, 0.36, -1.65); root.add(sLeg);
+
+  // 3 Framed Wall Artworks above sofa (exact Ảnh 2 composition!)
+  addWallArtFrame(root, -1.05, 2.68, -3.65, 0.74, 0.90, 0x9b6639, "portrait");
+  addWallArtFrame(root, -0.05, 2.86, -3.65, 0.62, 0.52, 0x5c8b78, "house");
+  addWallArtFrame(root, 0.98, 2.64, -3.65, 1.12, 0.78, 0xf1ece2, "sailboat");
 
   // Pastel patterned play-rug in foreground center
   const rug = new THREE.Mesh(
-    new THREE.PlaneGeometry(5.6, 3.4),
+    new THREE.PlaneGeometry(5.6, 3.0),
     new THREE.MeshStandardMaterial({ map: makePlayRugTexture(), roughness: 0.95 })
   );
-  rug.rotation.x = -Math.PI / 2; rug.position.set(0.2, 0.008, 0.55); rug.receiveShadow = true;
+  rug.rotation.x = -Math.PI / 2; rug.position.set(0.15, 0.008, 0.45); rug.receiveShadow = true;
   rug.userData.noDepthFX = true;
   root.add(rug);
 
-  // Left oak cubby shelf with woven toy baskets, storybook & floating shelf!
-  root.add(makeRoundedBox(3.4, 0.92, 0.72, 0xd1a26d, -3.25, 0.46, -3.32, 0.56, 0.04));
-  root.add(makeRoundedBox(0.95, 0.62, 0.62, 0x9b647d, -2.25, 0.42, -3.22, 0.85, 0.05)); // plum basket
-  root.add(makeRoundedBox(0.75, 0.54, 0.60, 0xdfb256, -4.15, 0.38, -3.22, 0.85, 0.05)); // woven basket
-  root.add(makeRoundedBox(2.2, 0.08, 0.36, 0xc99664, -3.5, 2.38, -3.52, 0.52, 0.02));
-  addFramedArt(root, 2.25, 2.28, -3.65, 0.98, 0.76, "family");
-  addFramedArt(root, 3.25, 2.38, -3.65, 0.58, 0.48, "cat");
-
-  // Lush terracotta indoor leaf plant + wooden toy blocks stack!
-  root.add(makePottedPlant(3.65, 0, -2.55, 1.42));
-  root.add(makePottedPlant(-3.0, 2.42, -3.52, 0.46));
   const blkCols = [0x6e85c2, 0xe8a84a, 0x7cb57e, 0xd96e7d];
   blkCols.forEach((col, bi) => {
-    root.add(makeRoundedBox(0.24, 0.24, 0.24, col, 1.38, 0.12 + bi * 0.24, 0.22, 0.48, 0.03));
+    root.add(makeRoundedBox(0.24, 0.24, 0.24, col, 1.85, 0.12 + bi * 0.24, 0.32, 0.48, 0.03));
   });
 
-  const clock = makeClock(-1.75, 3.05, -3.65);
+  const clock = makeClock(-2.15, 2.86, -3.65);
   root.add(clock.group);
-  return { clock };
+  return { clock, sofaSeatZ: -1.78, sofaSeatY: 0.04 };
 }
 
 function buildVanPhong(root, labels) {

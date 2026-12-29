@@ -372,7 +372,7 @@
   <div class="brand">
     <span class="brand-logo">🎬</span>
     <span>3D Story Video Studio</span>
-    <span class="pill" id="verBadge" title="Phiên bản &amp; commit hiện tại">v3.1.0</span>
+    <span class="pill" id="verBadge" title="Phiên bản &amp; commit hiện tại">v3.2.0</span>
     <span class="pill dim" id="scultaBadge">Sculta WASM…</span>
     <span class="pill ok" id="ffBadge">FFmpeg OK</span>
   </div>
@@ -413,6 +413,7 @@
             <option value="fable2d">Mẫu 4: 2D Bẫy Khỉ</option>
             <option value="step1">Mẫu 5: Stickman $1/Bước</option>
             <option value="toi">Mẫu 6: TOI &amp; Kể Hình Ảnh</option>
+            <option value="sofa_toi">Mẫu 7: Gia Đình Sofa (Chuẩn TOI Ảnh 2)</option>
           </select>
           <select id="recentScriptsSel" onchange="onPickRecentScript(this.value)" title="Khôi phục kịch bản đã dùng gần đây">
             <option value="">🕘 Gần đây (0)</option>
@@ -524,9 +525,9 @@
       <!-- TAB 3: EXPORT & STYLE -->
       <section class="insp-pane" id="insp-export">
         <div class="section-box">
-          <label for="styleSel" style="margin-top:0;">Phong cách nhân vật &amp; đồ họa 3D</label>
-          <select id="styleSel" onchange="onStyleChange()">
-            <option value="stickman_25d" selected>🎭 TOI 2.5D/3D Stylized Toon (Viền #241B4B + DoF)</option>
+          <label for="exportStyleSel" style="margin-top:0;">Phong cách nhân vật &amp; đồ họa 3D (đồng bộ với thanh dưới)</label>
+          <select id="exportStyleSel" onchange="onStyleChange(this.value)">
+            <option value="stickman_25d" selected>🎭 TOI 2.5D/3D (Nét vẽ Ảnh 2 + Phòng 3D DoF)</option>
             <option value="roblox_cinema">Roblox Điện Ảnh GFX (Viền nét &amp; Cel-Shade 3D)</option>
             <option value="flat_2d_story">🎨 2D Flat Vector Art (Explainer / Motion Graphics)</option>
             <option value="roblox_toon">Roblox Hoạt Hình (Viền Đậm)</option>
@@ -592,6 +593,18 @@
 
     <!-- PINNED ALWAYS-VISIBLE RENDER DOCK -->
     <div class="render-dock">
+      <div style="margin-bottom:7px;">
+        <div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:6px;">
+          <label for="styleSel" style="margin:0;white-space:nowrap;color:#cbd5e1;font-size:11.5px;">🎭 Phong cách nhân vật</label>
+          <select id="styleSel" onchange="onStyleChange(this.value)" style="flex:1;padding:5px 8px;font-size:11.8px;font-weight:600;">
+            <option value="stickman_25d" selected>🎭 TOI 2.5D/3D (Chuẩn Ảnh 2)</option>
+            <option value="roblox_cinema">Roblox Điện Ảnh GFX 3D</option>
+            <option value="flat_2d_story">🎨 2D Flat Vector Art</option>
+            <option value="roblox_toon">Roblox Hoạt Hình (Viền Đậm)</option>
+            <option value="roblox_pbr">Roblox Studio Chuẩn (Sáng nét)</option>
+          </select>
+        </div>
+      </div>
       <div class="quick-bar">
         <span class="muted" id="quickSummaryText" style="font-size:11.2px;font-weight:600;color:#cbd5e1;">TOI 3D · 16:9 · 720p · 30fps</span>
         <div class="row" style="gap:5px;">
@@ -636,7 +649,13 @@
           <span class="pill dim" id="liveStoryTitle">Đang nạp…</span>
         </div>
         <div class="row" style="gap:6px;">
-          <span class="pill dim" title="Space: Phát/Dừng · ←/→: Tua 2s · Ctrl+Enter: Cập nhật 3D · Ctrl+S: Lưu nháp">⌨ Space · Ctrl+Enter</span>
+          <select id="stageStyleSel" onchange="onStyleChange(this.value)" title="Đổi nhanh phong cách nhân vật trực tiếp trên Sân khấu 3D" style="width:auto;padding:4px 8px;font-size:11.5px;font-weight:600;border-color:rgba(56,189,248,0.38);">
+            <option value="stickman_25d" selected>🎭 TOI 2.5D/3D (Ảnh 2)</option>
+            <option value="roblox_cinema">Roblox GFX 3D</option>
+            <option value="flat_2d_story">2D Flat Vector</option>
+            <option value="roblox_toon">Roblox Toon</option>
+            <option value="roblox_pbr">Roblox PBR</option>
+          </select>
           <button class="sm" onclick="downloadStageSnapshot()" title="Chụp khung hình 3D hiện tại (.jpg)">📸 Chụp</button>
           <button class="sm" onclick="toggleStageFullscreen()" title="Xem toàn màn hình">⛶ Phóng to</button>
           <span class="timecode" id="curBeatBadge">00:00 / 00:00</span>
@@ -952,7 +971,7 @@ function applyDraftControlsToDOM(draft) {
   if (!draft) return;
   if (typeof draft.script === "string") $("scriptInput").value = draft.script;
   if (draft.style_mode && [...$("styleSel").options].some((o) => o.value === draft.style_mode)) {
-    $("styleSel").value = draft.style_mode;
+    syncStyleSelectors(draft.style_mode);
   }
   if (draft.aspect === "9:16" || draft.aspect === "16:9") {
     $("aspectSel").value = draft.aspect;
@@ -1131,6 +1150,7 @@ window.onPickSampleTemplate = async (key) => {
   else if (key === "fable2d") await window.load2DFableSample();
   else if (key === "step1") await window.loadStickmanStepSample();
   else if (key === "toi") await window.loadToiCinemaSample();
+  else if (key === "sofa_toi") await window.loadToiSofaSample();
   if (sel) sel.value = "";
   await saveDraftNow(true, true);
   showToast("📚 Đã nạp mẫu (bản cũ được lưu trong 🕘 Gần đây)", "info");
@@ -1144,7 +1164,7 @@ window.onPickRecentScript = async (entryId) => {
   await archiveCurrentBeforeReplace();
   $("scriptInput").value = item.script || "";
   if (item.style_mode && [...$("styleSel").options].some((o) => o.value === item.style_mode)) {
-    $("styleSel").value = item.style_mode;
+    syncStyleSelectors(item.style_mode);
     engine.setStyleMode(item.style_mode);
   }
   if (item.aspect === "9:16" || item.aspect === "16:9") {
@@ -1257,8 +1277,17 @@ document.addEventListener("keydown", (e) => {
 });
 
 /* Style / Subtitle / Language */
-window.onStyleChange = () => {
-  engine.setStyleMode($("styleSel").value);
+function syncStyleSelectors(val) {
+  ["styleSel", "stageStyleSel", "exportStyleSel"].forEach((id) => {
+    const el = $(id);
+    if (el && [...el.options].some((o) => o.value === val)) el.value = val;
+  });
+}
+
+window.onStyleChange = (val) => {
+  const next = val || $("styleSel").value;
+  syncStyleSelectors(next);
+  engine.setStyleMode(next);
   scheduleWorkspaceSave();
 };
 
@@ -1391,7 +1420,7 @@ Kael (ngạc nhiên, chốt): Thời khắc *thức tỉnh* đã đến rồi!`;
 };
 
 window.load2DFableSample = async () => {
-  $("styleSel").value = "flat_2d_story";
+  syncStyleSelectors("flat_2d_story");
   engine.setStyleMode("flat_2d_story");
   $("aspectSel").value = "9:16";
   window.onFormatChange();
@@ -1414,7 +1443,7 @@ Khỉ (ngạc nhiên, chốt): Chỉ cần *mở bàn tay* ra là thoát! Nhưng
 };
 
 window.loadStickmanStepSample = async () => {
-  $("styleSel").value = "stickman_25d";
+  syncStyleSelectors("stickman_25d");
   engine.setStyleMode("stickman_25d");
   $("aspectSel").value = "16:9";
   window.onFormatChange();
@@ -1448,7 +1477,7 @@ KẾT: Nếu mỗi bước chân được 1 đô | bạn sẽ chạy bao xa mỗ
 };
 
 window.loadToiCinemaSample = async () => {
-  $("styleSel").value = "stickman_25d";
+  syncStyleSelectors("stickman_25d");
   engine.setStyleMode("stickman_25d");
   $("aspectSel").value = "16:9";
   window.onFormatChange();
@@ -1486,6 +1515,27 @@ CẢNH: phòng khách, tối | Nam, Mẹ
 [Mẹ: thổi nến]
 KỂ: Mẹ nhắm mắt *thổi tắt ngọn nến* trước khi căn phòng chìm vào ánh đèn ấm.
 TĨNH (2.4s): Giữ nhịp lặng ấm áp cho nụ cười hạnh phúc của mẹ.`;
+  await applyPreview();
+};
+
+window.loadToiSofaSample = async () => {
+  syncStyleSelectors("stickman_25d");
+  engine.setStyleMode("stickman_25d");
+  $("aspectSel").value = "16:9";
+  window.onFormatChange();
+  $("scriptInput").value = `TÊN: Gia Đình Sofa — Chuẩn TOI 2.5D/3D (Ảnh 2)
+NHẠC: nhẹ
+GIỌNG KỂ: Quốc Tuấn
+VAI: Phong = ao hoodie xanh, dau troc
+VAI: Mẹ = me
+VAI: Bé Bo = em be
+
+PHẦN: Buổi Tối Ấm Áp Trong Phòng Khách
+CẢNH: phòng khách, sáng | Phong, Mẹ, Bé Bo
+[Phong: bấm điện thoại]
+[Mẹ: bế em bé]
+Phong (lo): Không biết bao giờ chuyện này mới qua...
+Mẹ (cuoi): Yên tâm đi con, cả nhà luôn ở bên cạnh con mà!`;
   await applyPreview();
 };
 
@@ -2289,7 +2339,7 @@ async function refreshUpdateStatus(silent = true) {
     const l = d.local || {};
     const rem = d.remote || {};
     if (l.short_sha && l.short_sha !== "unknown") {
-      badge.textContent = `v${l.version || "3.1.0"} · ${l.short_sha}`;
+      badge.textContent = `v${l.version || "3.2.0"} · ${l.short_sha}`;
       badge.title = `${l.mode === "git" ? "Git" : "Bundle EXE"} • ${l.message || l.sha}`;
     }
     if (!d.ok) {
@@ -2390,7 +2440,7 @@ function startLivePlanPolling() {
         await archiveCurrentBeforeReplace();
         $("scriptInput").value = d.script;
         if (d.style_mode) {
-          $("styleSel").value = d.style_mode;
+          syncStyleSelectors(d.style_mode);
           engine.setStyleMode(d.style_mode);
         }
         if (d.aspect) {
@@ -2429,7 +2479,7 @@ async function boot() {
   $("ffBadge").textContent = info.ffmpeg ? "FFmpeg OK" : "Thiếu FFmpeg";
   if (info.version_info && info.version_info.short_sha) {
     bootShortSha = info.version_info.short_sha;
-    $("verBadge").textContent = `v${info.version_info.version || "3.1.0"} · ${bootShortSha}`;
+    $("verBadge").textContent = `v${info.version_info.version || "3.2.0"} · ${bootShortSha}`;
   }
   $("voicePreset").innerHTML = renderVoiceOptions();
 
