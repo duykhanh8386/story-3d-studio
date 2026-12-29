@@ -68,6 +68,7 @@ class Studio3DExtensionsRegistry {
     this.scenes = new Map();
     this.props2d = new Map();
     this.actions2d = new Map();
+    this.choreos2d = new Map();
     this.overlays2d = new Map();
   }
 
@@ -75,6 +76,7 @@ class Studio3DExtensionsRegistry {
     this.scenes.clear();
     this.props2d.clear();
     this.actions2d.clear();
+    this.choreos2d.clear();
     this.overlays2d.clear();
   }
 
@@ -123,6 +125,53 @@ class Studio3DExtensionsRegistry {
     return true;
   }
 
+  registerChoreo2D(def = {}) {
+    const key = stripExtNorm(def.key).replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+    if (BLOCKED_EXT_KEYS.has(key)) return false;
+    if (!key || typeof def.stage !== "function") return false;
+    this.choreos2d.set(key, {
+      key,
+      label: String(def.label || key),
+      beatId: typeof def.beatId === "number" && Number.isFinite(def.beatId) ? def.beatId : -1,
+      sceneIndex: typeof def.sceneIndex === "number" && Number.isFinite(def.sceneIndex) ? def.sceneIndex : -1,
+      cameraHint: String(def.cameraHint || ""),
+      matchKeywords: Array.isArray(def.matchKeywords)
+        ? def.matchKeywords.map((k) => stripExtNorm(k)).filter(Boolean)
+        : [],
+      stage: def.stage,
+      worldDraw: typeof def.worldDraw === "function" ? def.worldDraw : null,
+    });
+    return true;
+  }
+
+  findChoreoForBeat(ev, storyNorm = "") {
+    if (!ev || !this.choreos2d.size) return null;
+    const evId = typeof ev.id === "number" ? ev.id : -999;
+    // 1. Exact beat override wins first (from per-scene Agent prompt editor!)
+    for (const item of this.choreos2d.values()) {
+      if (item.beatId >= 0 && item.beatId === evId) return item;
+    }
+    // 2. Otherwise keyword match (preferring same sceneIndex & longest keyword!)
+    const beatNorm = stripExtNorm(ev.text || "");
+    const stNorm = stripExtNorm(storyNorm || "");
+    let best = null;
+    let bestScore = 0;
+    for (const item of this.choreos2d.values()) {
+      if (item.beatId >= 0) continue;
+      if (item.sceneIndex >= 0 && item.sceneIndex !== ev.sceneIndex) continue;
+      for (const kw of item.matchKeywords) {
+        if (kw.length >= 2 && (beatNorm.includes(kw) || stNorm.includes(kw))) {
+          const score = kw.length + (item.sceneIndex === ev.sceneIndex ? 40 : 0);
+          if (score > bestScore) {
+            bestScore = score;
+            best = item;
+          }
+        }
+      }
+    }
+    return best;
+  }
+
   registerOverlay2D(def = {}) {
     if (isDuplicateOverheadExtension("overlays2d", def)) return false;
     const key = stripExtNorm(def.key).replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
@@ -131,6 +180,7 @@ class Studio3DExtensionsRegistry {
       key,
       label: String(def.label || key),
       description: String(def.description || ""),
+      beatId: typeof def.beatId === "number" && Number.isFinite(def.beatId) ? def.beatId : -1,
       matchKeywords: Array.isArray(def.matchKeywords)
         ? def.matchKeywords.map((k) => stripExtNorm(k)).filter(Boolean)
         : [],
@@ -215,8 +265,11 @@ class Studio3DExtensionsRegistry {
     const hasBuiltinOverhead = Boolean(api.ev && api.ev.overheadNumbers && Object.keys(api.ev.overheadNumbers).length > 0);
     for (const [key, item] of this.overlays2d.entries()) {
       if (hasBuiltinOverhead && isDuplicateOverheadExtension("overlays2d", item)) continue;
+      if (typeof item.beatId === "number" && item.beatId >= 0 && api.ev && item.beatId !== api.ev.id) continue;
       const kw = item.matchKeywords;
+      const exactBeat = typeof item.beatId === "number" && item.beatId >= 0 && api.ev && item.beatId === api.ev.id;
       const shouldRun =
+        exactBeat ||
         !kw.length ||
         kw.some((k) => storyNorm.includes(k) || beatNorm.includes(k));
       if (!shouldRun) continue;
@@ -249,6 +302,14 @@ class Studio3DExtensionsRegistry {
         key: a.key,
         label: a.label,
         aliases: a.aliases,
+      })),
+      choreos2d: [...this.choreos2d.values()].map((c) => ({
+        key: c.key,
+        label: c.label,
+        beatId: c.beatId,
+        sceneIndex: c.sceneIndex,
+        cameraHint: c.cameraHint,
+        matchKeywords: c.matchKeywords,
       })),
       overlays2d: [...this.overlays2d.values()].map((o) => ({
         key: o.key,

@@ -63,6 +63,11 @@
     border: 1px solid var(--border); color: var(--text); cursor: pointer;
   }
   .chip:hover { border-color: var(--amber); color: var(--amber); }
+  .chip.active { background: rgba(56,189,248,.18); border-color: var(--accent); color: #7dd3fc; font-weight: 700; }
+  .scene-director {
+    margin-top: 10px; padding: 10px; border-radius: 10px;
+    border: 1px solid rgba(56,189,248,.35); background: #0e1424;
+  }
   .cast-row { display: grid; grid-template-columns: 95px 1fr; gap: 8px; align-items: center; margin-top: 6px; }
   .prog-bar { height: 10px; background: #0a0e1a; border-radius: 99px; overflow: hidden; border: 1px solid var(--border); margin: 8px 0; }
   .prog-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #22c55e); transition: width .25s; }
@@ -95,7 +100,7 @@
 <header>
   <div class="brand">
     <span>🎬 3D Story Video Studio</span>
-    <span class="pill" id="verBadge" title="Phiên bản & commit hiện tại">v2.7.3</span>
+    <span class="pill" id="verBadge" title="Phiên bản & commit hiện tại">v2.8.0</span>
     <span class="pill" id="scultaBadge">Sculta Rust WASM…</span>
     <span class="pill ok" id="ffBadge">FFmpeg OK</span>
   </div>
@@ -285,6 +290,46 @@
         <span class="muted" id="curBeatInfo">Sẵn sàng</span>
       </div>
       <div class="chips" id="sceneChips"></div>
+      <div id="sceneDirectorPanel" class="scene-director hidden">
+        <div class="row" style="justify-content:space-between;margin-bottom:6px;gap:6px;">
+          <b id="sceneDirTitle" style="font-size:12.5px;color:#7dd3fc;">🎯 Đạo diễn &amp; Sửa cảnh bằng Agent</b>
+          <span class="row" style="gap:5px;">
+            <button class="sm" onclick="stepSceneBeat(-1)" title="Nhịp trước">◀</button>
+            <button class="sm" onclick="playSelectedBeat()" title="Phát thử nhịp đang chọn">▶ Phát nhịp này</button>
+            <button class="sm" onclick="stepSceneBeat(1)" title="Nhịp sau">▶</button>
+            <button class="sm" onclick="resetSceneBeatEdit()" title="Xóa góc quay &amp; hoạt cảnh AI riêng của nhịp này">↺ Khôi phục gốc</button>
+          </span>
+        </div>
+        <div class="grid2" style="margin-bottom:6px;">
+          <div>
+            <label for="sceneBeatSel" style="margin-top:0;">Nhịp trong cảnh</label>
+            <select id="sceneBeatSel" onchange="onSceneBeatChange(Number(this.value))" style="font-size:12px;"></select>
+          </div>
+          <div>
+            <label for="sceneCamSel" style="margin-top:0;">Góc máy điện ảnh (Đổi tức thì)</label>
+            <select id="sceneCamSel" onchange="onSceneCamChange(this.value)" style="font-size:12px;">
+              <option value="auto">🎬 Tự động Điện ảnh (Đa góc)</option>
+              <option value="establish_crane">🏗 Toàn cảnh Cần cẩu (Crane Down)</option>
+              <option value="diagonal_two_shot">📐 2 Nhân vật Chéo Chiều sâu</option>
+              <option value="ots_left">👤 Qua vai Trái (OTS Left)</option>
+              <option value="ots_right">👤 Qua vai Phải (OTS Right)</option>
+              <option value="thirds_left">📏 Bố cục 1/3 Trái</option>
+              <option value="thirds_right">📏 Bố cục 1/3 Phải</option>
+              <option value="closeup_emotion">🎥 Cận cảnh Biểu cảm</option>
+              <option value="low_angle_power">⬆ Góc thấp Hùng vĩ (Low Angle)</option>
+              <option value="high_angle_drama">⬇ Góc cao Kịch tính (High Angle)</option>
+              <option value="dutch_tension">⚡ Góc nghiêng Căng thẳng (Dutch)</option>
+              <option value="action_track">🏃 Lia máy Hành động (Tracking)</option>
+              <option value="top_down">🛰 Từ trên đỉnh đầu (Top-Down)</option>
+            </select>
+          </div>
+        </div>
+        <div class="row" style="gap:6px;flex-wrap:nowrap;">
+          <input type="text" id="scenePromptInput" placeholder="Nhập yêu cầu để đội 2 Agent sửa lại chuyển động / đạo cụ / góc quay cho riêng cảnh này…" style="font-size:12px;flex:1;">
+          <button class="sm amber" id="btnSceneAgentEdit" onclick="triggerSceneAgentEdit()" style="white-space:nowrap;">✨ Giao Agent Sửa Cảnh Này</button>
+        </div>
+        <div id="sceneAgentStatus" class="muted" style="margin-top:5px;font-size:11.5px;"></div>
+      </div>
     </div>
 
     <div class="card">
@@ -328,6 +373,10 @@ let castVoices = {};
 let pollTimer = null;
 let activeRenderJobId = null;
 let activeRenderState = null;
+let bootShortSha = "";
+let selectedSceneIdx = -1;
+let selectedBeatId = -1;
+let loopBeatEnd = 0;
 let curLang = "vi";
 let curTranslation = null;
 let showSubtitles = true;
@@ -349,7 +398,11 @@ function updateTimeUI() {
   const ev = summary.events.find((e) => curTime >= e.t0 && curTime < e.t1) || summary.events[summary.events.length - 1];
   if (ev) {
     const modeTag = ev.timeMode === "freeze" ? " • ⏸ ĐÓNG BĂNG" : ev.timeMode === "rewind" ? " • ⏪ TUA NGƯỢC" : "";
-    $("curBeatInfo").textContent = `${ev.locationRaw} • ${ev.speaker || ev.type}${modeTag}`;
+    const camLbl = ev.cameraHint ? ` • 🎥 ${ev.cameraHint}` : "";
+    $("curBeatInfo").textContent = `${ev.locationRaw} • ${ev.speaker || ev.type}${modeTag}${camLbl}`;
+    document.querySelectorAll("#sceneChips .chip").forEach((el) => {
+      el.classList.toggle("active", Number(el.dataset.sceneIdx) === ev.sceneIndex);
+    });
   }
 }
 
@@ -359,7 +412,11 @@ function tick(ts) {
   const dt = Math.min(0.1, (ts - lastTs) / 1000);
   lastTs = ts;
   curTime += dt;
-  if (summary && curTime >= summary.totalDuration) {
+  if (loopBeatEnd > 0 && curTime >= loopBeatEnd) {
+    loopBeatEnd = 0;
+    playing = false;
+    $("btnPlay").textContent = "▶ Xem trước 3D";
+  } else if (summary && curTime >= summary.totalDuration) {
     curTime = 0;
     playing = false;
     $("btnPlay").textContent = "▶ Xem trước 3D";
@@ -672,42 +729,172 @@ function renderCastUI() {
 
 function renderSceneChips() {
   if (!summary) return;
-  const seen = new Set();
-  const chips = [];
-  const chByBeat = new Map();
-  for (const ch of summary.chapters || []) {
-    const idx = Math.max(0, Math.min(summary.events.length - 1, ch.beatIndex || 0));
-    if (summary.events[idx]) chByBeat.set(idx, ch.title);
-  }
-  summary.events.forEach((ev, idx) => {
-    if (chByBeat.has(idx)) {
-      chips.push({ label: `📖 ${chByBeat.get(idx)}`, t: ev.t0 });
+  const evs = (engine.timeline && engine.timeline.events) || summary.events || [];
+  const sceneMap = new Map();
+  for (let i = 0; i < evs.length; i++) {
+    const ev = evs[i];
+    if (ev.type === "ending") continue;
+    if (!sceneMap.has(ev.sceneIndex)) {
+      sceneMap.set(ev.sceneIndex, {
+        sceneIndex: ev.sceneIndex,
+        firstBeatIdx: i,
+        focusBeatIdx: i,
+        t0: ev.t0,
+        locationRaw: ev.locationRaw || `Cảnh ${ev.sceneIndex + 1}`,
+        badge: "",
+        special: false,
+      });
     }
-    if (ev.choreo && !seen.has(ev.choreo)) {
+    const sc = sceneMap.get(ev.sceneIndex);
+    if (ev.choreo === "slip_trash") {
+      sc.badge = "Trượt thùng rác";
+      sc.focusBeatIdx = i;
+      sc.t0 = ev.t0;
+      sc.special = true;
+    } else if (ev.choreo && !sc.special) {
       const labels = {
-        throw_eraser: "Ném cục tẩy",
-        eraser_freeze: "⏸ Cục tẩy dừng",
+        throw_eraser: "Ném tẩy",
+        eraser_freeze: "Tẩy dừng",
         training: "Luyện phổi",
-        exam_walk: "Thi 10 điểm",
+        exam_walk: "Thi 10đ",
         cafeteria_tie: "Buộc dây giày",
-        cafeteria_fall: "Hùng ngã",
+        cafeteria_fall: "Vấp ngã",
         flowerpot_rescue: "Cứu chậu hoa",
         robber_reveal: "Tháo mặt nạ",
-        frozen_fight: "Đánh nhau tĩnh lặng",
-        bullet_freeze: "Viên đạn dừng",
+        frozen_fight: "Đánh nhau",
+        bullet_freeze: "Đạn dừng",
         dad_swat_bullet: "Bố cầm chổi",
-        bomb_countdown: "💣 Bom 3 giây",
-        bomb_rewind: "⏪ Tua ngược",
-        robbers_tied: "Trói băng cướp",
+        bomb_countdown: "Bom 3s",
+        bomb_rewind: "Tua ngược",
+        robbers_tied: "Trói cướp",
       };
       if (labels[ev.choreo]) {
-        seen.add(ev.choreo);
-        chips.push({ label: labels[ev.choreo], t: ev.t0 });
+        sc.badge = labels[ev.choreo];
+        sc.focusBeatIdx = i;
+        sc.special = true;
       }
     }
-  });
-  $("sceneChips").innerHTML = chips.map((c) => `<span class="chip" onclick="jumpTo(${c.t})">${esc(c.label)}</span>`).join("");
+  }
+  const chips = [...sceneMap.values()];
+  $("sceneChips").innerHTML = chips.map((c) => {
+    const icon = c.badge === "Trượt thùng rác" ? "💥" : c.special ? "⚡" : "🎬";
+    const sub = c.badge ? ` (${c.badge})` : "";
+    const actCls = c.sceneIndex === selectedSceneIdx ? " active" : "";
+    return `<span class="chip${actCls}" data-scene-idx="${c.sceneIndex}" onclick="selectSceneChip(${c.sceneIndex}, ${c.focusBeatIdx})">${icon} C${c.sceneIndex + 1}: ${esc(c.locationRaw)}${esc(sub)}</span>`;
+  }).join("");
 }
+
+window.selectSceneChip = (sceneIdx, beatIdx = -1) => {
+  const evs = (engine.timeline && engine.timeline.events) || [];
+  const scBeats = evs.map((e, i) => ({ ev: e, idx: i })).filter((x) => x.ev.sceneIndex === sceneIdx);
+  if (!scBeats.length) return;
+  selectedSceneIdx = sceneIdx;
+  const pick = (beatIdx >= 0 && evs[beatIdx] && evs[beatIdx].sceneIndex === sceneIdx) ? { ev: evs[beatIdx], idx: beatIdx } : scBeats[0];
+  selectedBeatId = pick.ev.id;
+
+  const panel = $("sceneDirectorPanel");
+  panel.classList.remove("hidden");
+  $("sceneDirTitle").textContent = `🎯 Cảnh ${sceneIdx + 1}: ${pick.ev.locationRaw || ""} (${scBeats.length} nhịp)`;
+  $("sceneBeatSel").innerHTML = scBeats.map((x) => {
+    const txt = String(x.ev.text || "").slice(0, 56);
+    return `<option value="${x.ev.id}"${x.ev.id === selectedBeatId ? " selected" : ""}>#${x.ev.id} [${fmtTime(x.ev.t0)}] ${esc(txt)}${(x.ev.text || "").length > 56 ? "…" : ""}</option>`;
+  }).join("");
+
+  const curOv = engine.getBeatCameraOverrides()[String(selectedBeatId)] || "auto";
+  $("sceneCamSel").value = curOv;
+  $("sceneAgentStatus").textContent = `Đang xem nhịp #${selectedBeatId} • Góc máy: ${pick.ev.cameraHint || "auto"} • Chuyển động: ${pick.ev.inferredPose || "idle"}${pick.ev.motionTrack ? " / " + pick.ev.motionTrack : ""}`;
+
+  document.querySelectorAll("#sceneChips .chip").forEach((el) => {
+    el.classList.toggle("active", Number(el.dataset.sceneIdx) === sceneIdx);
+  });
+  loopBeatEnd = 0;
+  curTime = Math.max(0, pick.ev.t0 + 0.05);
+  engine.seek(curTime);
+  updateTimeUI();
+};
+
+window.onSceneBeatChange = (beatId) => {
+  const evs = (engine.timeline && engine.timeline.events) || [];
+  const ev = evs.find((e) => e.id === beatId);
+  if (!ev) return;
+  selectedBeatId = beatId;
+  const curOv = engine.getBeatCameraOverrides()[String(selectedBeatId)] || "auto";
+  $("sceneCamSel").value = curOv;
+  $("sceneAgentStatus").textContent = `Đang xem nhịp #${beatId} • Góc máy: ${ev.cameraHint || "auto"} • Chuyển động: ${ev.inferredPose || "idle"}${ev.motionTrack ? " / " + ev.motionTrack : ""}`;
+  loopBeatEnd = 0;
+  curTime = Math.max(0, ev.t0 + 0.05);
+  engine.seek(curTime);
+  updateTimeUI();
+};
+
+window.stepSceneBeat = (delta) => {
+  const sel = $("sceneBeatSel");
+  if (!sel || !sel.options.length) return;
+  const ni = Math.max(0, Math.min(sel.options.length - 1, sel.selectedIndex + delta));
+  sel.selectedIndex = ni;
+  window.onSceneBeatChange(Number(sel.value));
+};
+
+window.onSceneCamChange = (camMode) => {
+  if (selectedBeatId < 0) return;
+  engine.setBeatCameraOverride(selectedBeatId, camMode);
+  $("sceneAgentStatus").textContent = camMode === "auto"
+    ? `✓ Đã trả góc quay nhịp #${selectedBeatId} về Tự động Điện ảnh.`
+    : `✓ Đã đổi góc quay nhịp #${selectedBeatId} → ${camMode} (áp dụng cả xem trước & xuất MP4)!`;
+  updateTimeUI();
+};
+
+window.playSelectedBeat = () => {
+  const evs = (engine.timeline && engine.timeline.events) || [];
+  const ev = evs.find((e) => e.id === selectedBeatId);
+  if (!ev) return;
+  curTime = Math.max(0, ev.t0);
+  loopBeatEnd = ev.t1;
+  playing = true;
+  lastTs = 0;
+  $("btnPlay").textContent = "⏸ Tạm dừng";
+  rafId = requestAnimationFrame(tick);
+};
+
+window.resetSceneBeatEdit = async () => {
+  if (selectedBeatId < 0) return;
+  engine.setBeatCameraOverride(selectedBeatId, "auto");
+  $("sceneCamSel").value = "auto";
+  try {
+    await fetch("/api/antigravity/reset-beat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ beat_id: selectedBeatId, scene_index: selectedSceneIdx }),
+    });
+    await engine.reloadExtensions();
+    await applyPreview(true);
+    window.selectSceneChip(selectedSceneIdx, (engine.timeline.events || []).findIndex((e) => e.id === selectedBeatId));
+    $("sceneAgentStatus").textContent = `↺ Đã khôi phục nhịp #${selectedBeatId} về mặc định.`;
+  } catch (e) {
+    $("sceneAgentStatus").textContent = "Lỗi khôi phục: " + e.message;
+  }
+};
+
+window.triggerSceneAgentEdit = async () => {
+  const note = ($("scenePromptInput")?.value || "").trim();
+  if (!note) return alert("Hãy nhập yêu cầu sửa cảnh (VD: Cho Hùng trượt xa hơn, thêm cặp sách văng ra, đổi góc thấp).");
+  const evs = (engine.timeline && engine.timeline.events) || [];
+  const ev = evs.find((e) => e.id === selectedBeatId);
+  if (!ev) return;
+  const scBeats = evs.filter((e) => e.sceneIndex === ev.sceneIndex);
+  const targetScene = {
+    sceneIndex: ev.sceneIndex,
+    beatId: ev.id,
+    location: ev.locationRaw || ev.location,
+    cast: ev.cast || [],
+    beatText: ev.text || "",
+    sceneBeatsText: scBeats.map((b) => `#${b.id} [${b.speaker || b.type}]: ${b.text}`).join("\n"),
+  };
+  $("sceneAgentStatus").textContent = "🤖 Đang điều phối đội 2 Agent sửa riêng cảnh này…";
+  $("btnSceneAgentEdit").disabled = true;
+  await window.triggerAntigravityExpand(true, targetScene, note);
+  $("btnSceneAgentEdit").disabled = false;
+};
 
 function renderSocialUI() {
   const s = (curTranslation && curLang !== "vi" && curTranslation.social) || (summary && summary.social) || {};
@@ -773,6 +960,7 @@ function renderCustomExtensionsUI(ext) {
   pushCards("scenes", "Cảnh 3D", ext.scenes);
   pushCards("props2d", "Đạo cụ 2D", ext.props2d);
   pushCards("actions2d", "Hành động 2D", ext.actions2d);
+  pushCards("choreos2d", "Hoạt cảnh & Camera", ext.choreos2d);
   pushCards("overlays2d", "Hiệu ứng Overlay", ext.overlays2d);
   box.innerHTML = cards.length ? cards.join("") : `<span class="muted">Chưa có mở rộng AI nào. Khi kịch bản có cảnh/đạo cụ/chi tiết mới, Antigravity sẽ tự tạo tại đây.</span>`;
 }
@@ -804,6 +992,7 @@ function missingSig(mv) {
     ...(mv.scenes || []).map((x) => "s:" + x.key),
     ...(mv.props || []).map((x) => "p:" + x.key),
     ...(mv.actions || []).map((x) => "a:" + x.key),
+    ...(mv.storyBeats || []).map((x) => "b:" + x.beatId),
   ].sort().join("|");
 }
 
@@ -819,6 +1008,7 @@ function updateMissingBox(mv) {
   if (mv.scenes && mv.scenes.length) bits.push(`Cảnh mới: <b>${mv.scenes.map((x) => esc(x.raw)).join(", ")}</b>`);
   if (mv.props && mv.props.length) bits.push(`Đạo cụ mới: <b>${mv.props.map((x) => esc(x.raw)).join(", ")}</b>`);
   if (mv.actions && mv.actions.length) bits.push(`Hành động mới: <b>${mv.actions.map((x) => esc(x.raw)).join(", ")}</b>`);
+  if (mv.storyBeats && mv.storyBeats.length) bits.push(`Hoạt cảnh chưa dựng: <b>${mv.storyBeats.length} nhịp</b>`);
   box.innerHTML = `✨ Phát hiện ${mv.totalCount} chi tiết chưa có trong kho: ${bits.join(" · ")}`;
   box.classList.remove("hidden");
 }
@@ -875,25 +1065,27 @@ window.openAgyLogin = async () => {
   } catch (_) {}
 };
 
-window.triggerAntigravityExpand = async (manual = true) => {
+window.triggerAntigravityExpand = async (manual = true, targetScene = null, overrideNote = "") => {
   const script = $("scriptInput").value.trim();
-  const userNote = ($("agNoteInput")?.value || "").trim();
-  const mv = (summary && summary.missingVisuals) || { scenes: [], props: [], actions: [], totalCount: 0 };
-  if (!manual && (!mv.totalCount)) return;
-  if (manual && script.length < 10 && !userNote) {
+  const userNote = (overrideNote || $("agNoteInput")?.value || "").trim();
+  const mv = (summary && summary.missingVisuals) || { scenes: [], props: [], actions: [], storyBeats: [], totalCount: 0 };
+  if (!manual && !mv.totalCount) return;
+  if (manual && script.length < 10 && !userNote && !targetScene) {
     return alert("Hãy dán kịch bản hoặc ghi chú chi tiết cần vẽ thêm.");
   }
   if (agPollTimer) {
-    if (manual) alert("Antigravity đang dựng chi tiết cho kịch bản hiện tại, vui lòng chờ giây lát.");
+    if (manual) alert("Đội Agent Antigravity đang dựng chi tiết cho cảnh hiện tại, vui lòng chờ giây lát.");
     return;
   }
 
   const sig = missingSig(mv);
-  if (sig) agExpandedSigs.add(sig);
+  if (sig && !targetScene) agExpandedSigs.add(sig);
 
   $("btnAgExpand").disabled = true;
   $("agProgWrap").classList.remove("hidden");
-  $("agProgMsg").textContent = "Đang gửi yêu cầu tới Antigravity Local (agy)…";
+  $("agProgMsg").textContent = targetScene
+    ? `🤖 Đang phối hợp 2 Agent sửa nhịp #${targetScene.beatId}…`
+    : "🤖 Đang gửi kịch bản tới đội 2 Agent Antigravity Local…";
   $("agProgPct").textContent = "5%";
   $("agProgFill").style.width = "5%";
   $("btnAgyLogin").classList.add("hidden");
@@ -902,7 +1094,7 @@ window.triggerAntigravityExpand = async (manual = true) => {
     const r = await fetch("/api/antigravity/expand", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ script, missing_visuals: mv, user_note: userNote }),
+      body: JSON.stringify({ script, missing_visuals: mv, user_note: userNote, target_scene: targetScene }),
     });
     const d = await r.json();
     if (!r.ok || !d.id) throw new Error(d.error || "Không khởi chạy được Antigravity.");
@@ -914,17 +1106,31 @@ window.triggerAntigravityExpand = async (manual = true) => {
         $("agProgPct").textContent = `${j.progress || 0}%`;
         $("agProgFill").style.width = `${j.progress || 0}%`;
         $("agProgMsg").textContent = j.state === "error" ? (j.error || "Lỗi") : (j.message || j.state);
+        if (targetScene && $("sceneAgentStatus")) {
+          $("sceneAgentStatus").textContent = j.state === "error" ? `❌ ${j.error}` : `${j.progress || 0}% · ${j.message || j.state}`;
+        }
         if (j.state === "done" || j.state === "error") {
           clearInterval(agPollTimer);
           agPollTimer = null;
           $("btnAgExpand").disabled = false;
+          if ($("btnSceneAgentEdit")) $("btnSceneAgentEdit").disabled = false;
           if (j.state === "done") {
             const res = j.result || {};
             lastExtRev = res.revision || lastExtRev;
             await engine.reloadExtensions();
             await applyPreview(true);
-            $("statsText").textContent = `✓ Antigravity đã dựng mới & nạp nóng: ${res.summary_vi || "xong"}`;
-            if (manual && $("agNoteInput")) $("agNoteInput").value = "";
+            $("statsText").textContent = `✓ Antigravity (${res.agents_used || 1} Agent): ${res.summary_vi || "xong"}`;
+            if (targetScene) {
+              const bIdx = ((engine.timeline && engine.timeline.events) || []).findIndex((e) => e.id === targetScene.beatId);
+              if (bIdx >= 0) {
+                window.selectSceneChip(targetScene.sceneIndex, bIdx);
+                window.playSelectedBeat();
+              }
+              if ($("sceneAgentStatus")) $("sceneAgentStatus").textContent = `✓ Đã sửa nhịp #${targetScene.beatId}: ${res.summary_vi || "xong"}`;
+              if ($("scenePromptInput")) $("scenePromptInput").value = "";
+            } else if (manual && $("agNoteInput")) {
+              $("agNoteInput").value = "";
+            }
           } else if (j.code === "NEED_AGY_LOGIN") {
             $("btnAgyLogin").classList.remove("hidden");
           }
@@ -966,7 +1172,21 @@ KẾT: Vế 1 | Vế 2 | Câu hỏi tương tác?`;
 window.applyPreview = async (skipAutoExpand = false) => {
   const txt = $("scriptInput").value;
   if (!txt.trim()) return;
-  $("statsText").textContent = "Đang biên dịch đạo cụ 3D từ Sculta WASM…";
+  // Auto-sync if server updated to a newer commit while this tab stayed open!
+  try {
+    const ir = await fetch("/api/info", { cache: "no-store" });
+    if (ir.ok) {
+      const infoNow = await ir.json();
+      const shaNow = (infoNow.version_info && infoNow.version_info.short_sha) || "";
+      if (bootShortSha && shaNow && shaNow !== bootShortSha) {
+        sessionStorage.setItem("studio3d_draft_script", txt);
+        window.location.reload();
+        return;
+      }
+    }
+  } catch (_) {}
+  $("statsText").textContent = "Đang nạp mở rộng AI & biên dịch đạo cụ 3D…";
+  await engine.reloadExtensions();
   summary = await engine.loadScript(txt);
   curTime = 0;
   if (curLang !== "vi") {
@@ -1054,6 +1274,7 @@ window.startRender = async () => {
         show_subtitles: showSubtitles,
         target_lang: curLang,
         translation: curTranslation,
+        cam_overrides: engine.getBeatCameraOverrides(),
         voice_preset: $("voicePreset").value,
         cast_voices: castVoices,
         music: $("musicSelect").value,
@@ -1232,7 +1453,7 @@ async function refreshUpdateStatus(silent = true) {
     const l = d.local || {};
     const rem = d.remote || {};
     if (l.short_sha && l.short_sha !== "unknown") {
-      badge.textContent = `v${l.version || "2.7.3"} · ${l.short_sha}`;
+      badge.textContent = `v${l.version || "2.8.0"} · ${l.short_sha}`;
       badge.title = `${l.mode === "git" ? "Git" : "Bundle EXE"} • ${l.message || l.sha}`;
     }
     if (!d.ok) {
@@ -1317,7 +1538,8 @@ async function boot() {
   voiceCatalog = await voicesR.json();
   $("ffBadge").textContent = info.ffmpeg ? "FFmpeg OK" : "Thiếu FFmpeg";
   if (info.version_info && info.version_info.short_sha) {
-    $("verBadge").textContent = `v${info.version_info.version || "2.7.2"} · ${info.version_info.short_sha}`;
+    bootShortSha = info.version_info.short_sha;
+    $("verBadge").textContent = `v${info.version_info.version || "2.8.0"} · ${bootShortSha}`;
   }
   if (localStorage.getItem("studio3d_ag_auto") === "0" && $("chkAgAuto")) {
     $("chkAgAuto").checked = false;
@@ -1327,7 +1549,14 @@ async function boot() {
   await engine.init($("stage"), { width: 1280, height: 720, wasmUrl: "/vendor/sculta/sculta.wasm" });
   lastExtRev = info.extensions_revision || 0;
   await refreshAntigravityStatus();
-  await loadSample();
+  const savedDraft = sessionStorage.getItem("studio3d_draft_script");
+  if (savedDraft && savedDraft.trim().length > 10) {
+    sessionStorage.removeItem("studio3d_draft_script");
+    $("scriptInput").value = savedDraft;
+    await applyPreview(true);
+  } else {
+    await loadSample();
+  }
   await refreshJobs();
   refreshUpdateStatus(true);
   startLivePlanPolling();

@@ -320,13 +320,13 @@ def _run_render_job(job_id: str, payload: dict) -> None:
         pause_flag.unlink(missing_ok=True)
 
 
-def _run_antigravity_job(job_id: str, script: str, missing_visuals: dict, user_note: str) -> None:
+def _run_antigravity_job(job_id: str, script: str, missing_visuals: dict, user_note: str, target_scene: dict | None = None) -> None:
     with JOBS_LOCK:
         AG_JOBS[job_id] = {
             "id": job_id,
             "state": "running",
             "progress": 5,
-            "message": "Đang kết nối Antigravity Local...",
+            "message": "Đang kết nối đội Agent Antigravity Local...",
             "logs": [],
             "error": "",
             "code": "",
@@ -343,7 +343,10 @@ def _run_antigravity_job(job_id: str, script: str, missing_visuals: dict, user_n
                 st["logs"] = (st["logs"] + [str(msg)])[-30:]
 
     try:
-        res = AGB.run_antigravity_expand(script, missing_visuals, user_note, DATA_DIR, on_progress=on_prog)
+        res = AGB.run_antigravity_expand(
+            script, missing_visuals, user_note, DATA_DIR,
+            on_progress=on_prog, target_scene=target_scene,
+        )
         with JOBS_LOCK:
             st = AG_JOBS[job_id]
             if res.get("ok"):
@@ -403,7 +406,9 @@ class Studio3DHandler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+        self.send_header("Pragma", "no-cache")
+        self.send_header("Expires", "0")
         if extra:
             for k, v in extra.items():
                 self.send_header(k, v)
@@ -431,6 +436,10 @@ class Studio3DHandler(BaseHTTPRequestHandler):
         total = fp.stat().st_size
         rng = self.headers.get("Range")
         headers = {"Accept-Ranges": "bytes"}
+        if fp.suffix.lower() in (".html", ".js", ".mjs", ".css", ".json"):
+            headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+            headers["Pragma"] = "no-cache"
+            headers["Expires"] = "0"
         if download_name:
             headers["Content-Disposition"] = f'attachment; filename="{download_name}"'
 
@@ -602,7 +611,8 @@ class Studio3DHandler(BaseHTTPRequestHandler):
             script = str(d.get("script") or "").strip()
             missing_visuals = d.get("missing_visuals") if isinstance(d.get("missing_visuals"), dict) else {}
             user_note = str(d.get("user_note") or "").strip()
-            if len(script) < 10 and not user_note:
+            target_scene = d.get("target_scene") if isinstance(d.get("target_scene"), dict) else None
+            if len(script) < 10 and not user_note and not target_scene:
                 self._json({"error": "Kịch bản hoặc ghi chú chi tiết quá ngắn."}, 400)
                 return
             jid = f"ag_{int(time.time() * 1000)}_{''.join(random.choice(string.ascii_lowercase + string.digits) for _ in range(4))}"
@@ -611,15 +621,22 @@ class Studio3DHandler(BaseHTTPRequestHandler):
                     "id": jid,
                     "state": "queued",
                     "progress": 1,
-                    "message": "Đang xếp hàng gửi cho Antigravity Local...",
+                    "message": "Đang xếp hàng gửi cho đội Agent Antigravity Local...",
                     "logs": [],
                     "error": "",
                     "code": "",
                     "result": None,
                     "created_at": utc_iso(),
                 }
-            AG_POOL.submit(_run_antigravity_job, jid, script, missing_visuals, user_note)
+            AG_POOL.submit(_run_antigravity_job, jid, script, missing_visuals, user_note, target_scene)
             self._json({"ok": True, "id": jid})
+            return
+
+        if p == "/api/antigravity/reset-beat":
+            beat_id = int(d.get("beat_id") if d.get("beat_id") is not None else -1)
+            scene_idx = int(d.get("scene_index") if d.get("scene_index") is not None else -1)
+            res = AGB.delete_beat_overrides(DATA_DIR, beat_id, scene_idx)
+            self._json(res, 200 if res.get("ok") else 400)
             return
 
         if p == "/api/antigravity/install-bridge":
@@ -738,6 +755,7 @@ class Studio3DHandler(BaseHTTPRequestHandler):
                 "show_subtitles": d.get("show_subtitles", True) is not False,
                 "target_lang": str(d.get("target_lang") or "vi").strip().lower()[:2] or "vi",
                 "translation": d.get("translation") if isinstance(d.get("translation"), dict) else None,
+                "cam_overrides": d.get("cam_overrides") if isinstance(d.get("cam_overrides"), dict) else {},
                 "music": str(d.get("music") or ""),
                 "music_vol": float(d.get("music_vol", 50)),
                 "max_seconds": float(d.get("max_seconds") or 0),

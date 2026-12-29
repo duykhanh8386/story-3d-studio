@@ -712,6 +712,7 @@ export function parseScript(scriptText) {
   }
 
   annotateBeats(parsed);
+  assignCinematicCameras(parsed);
   return parsed;
 }
 
@@ -1311,6 +1312,107 @@ function annotateBeats(parsed) {
       b.cameraHint = b.camOverride;
     }
   }
+
+  // Detect vivid physical story beats that don't yet have built-in choreography or custom choreos2d
+  const storyBeats = [];
+  const PHYSICAL_UNBUILT_RE = /\b(nhay qua|leo len|dap vo|vo nat|choang nhau|dam vao|va cham|bay len|roi xuong|cuoi xe|lai xe|bop co|nem manh|keo le|day nga|vat lon|mo cua|dong sam|no tung|boc chay|chay xe|cuoi ngua|cheo thuyen|boi ra|bay ngang|bien hinh|hoa phep|ban tia|set danh|dong dat|nuot chung|giam dap|xo nga|da vang|tung cu da|tat manh|giat phang)\b/;
+  for (const b of parsed.beats) {
+    if (storyBeats.length >= 6) break;
+    if (b.type !== "narrate" && b.type !== "dialogue") continue;
+    if (b.choreo) continue;
+    if (Studio3DExtensions.findChoreoForBeat(b, stripNorm(parsed.title || ""))) continue;
+    const low = stripNorm(b.text);
+    if (PHYSICAL_UNBUILT_RE.test(low) && b.inferredPose !== "slip_trash") {
+      storyBeats.push({
+        beatId: b.id,
+        sceneIndex: b.sceneIndex,
+        location: b.locationRaw,
+        cast: b.cast,
+        text: b.text.slice(0, 140),
+      });
+    }
+  }
+  parsed.missingVisuals.storyBeats = storyBeats;
+  parsed.missingVisuals.totalCount =
+    (parsed.missingVisuals.scenes?.length || 0) +
+    (parsed.missingVisuals.props?.length || 0) +
+    (parsed.missingVisuals.actions?.length || 0) +
+    storyBeats.length;
+}
+
+function assignCinematicCameras(parsed) {
+  const CINEMA_CYCLE = [
+    "diagonal_two_shot",
+    "ots_left",
+    "closeup_emotion",
+    "thirds_right",
+    "ots_right",
+    "low_angle_power",
+    "thirds_left",
+    "high_angle_drama",
+  ];
+  let lastScene = -1;
+  let lastCam = "";
+  let cyc = 0;
+
+  for (const b of parsed.beats) {
+    const isNewScene = b.sceneIndex !== lastScene;
+    lastScene = b.sceneIndex;
+    if (b.camOverride) {
+      b.cameraHint = b.camOverride;
+      lastCam = b.cameraHint;
+      continue;
+    }
+    if (b.choreo === "slip_trash") {
+      b.cameraHint = "action_track";
+      lastCam = b.cameraHint;
+      continue;
+    }
+    if (b.choreo || (b.prop && b.prop.key && b.prop.key !== "overhead_number_focus")) {
+      lastCam = b.cameraHint;
+      continue;
+    }
+    if (b.prop && b.prop.key === "overhead_number_focus") {
+      b.cameraHint = "closeup_emotion";
+      lastCam = b.cameraHint;
+      continue;
+    }
+
+    let pick = "";
+    const low = stripNorm(b.text);
+    const p = b.inferredPose || "";
+    const mt = b.motionTrack || "";
+
+    if (isNewScene && b.type !== "ending") {
+      pick = "establish_crane";
+    } else if (mt === "rush_in" || mt === "approach" || mt === "retreat" || mt === "slip_fall") {
+      pick = "action_track";
+    } else if (mt === "attack_lunge" || p === "grab_collar" || p === "punch" || p === "fight") {
+      pick = lastCam === "dutch_tension" ? "low_angle_power" : "dutch_tension";
+    } else if (mt === "collapse_down" || p === "kneel_pant" || p === "exhausted" || p === "cry" || p === "hold_head") {
+      pick = "high_angle_drama";
+    } else if (p === "jump_lunge" || p === "shout" || p === "celebrate" || p === "snap_fingers" || b.impact) {
+      pick = lastCam === "low_angle_power" ? "dutch_tension" : "low_angle_power";
+    } else if (b.type === "thought" || low.includes("guong") || p === "clutch_throat" || p === "cover_mouth") {
+      pick = "closeup_emotion";
+    } else if (b.type === "dialogue" && b.cast && b.cast.length >= 2) {
+      pick = (b.id % 2 === 0) ? "ots_left" : "ots_right";
+    } else {
+      pick = CINEMA_CYCLE[cyc % CINEMA_CYCLE.length];
+      cyc++;
+    }
+
+    if (pick === lastCam) {
+      for (const alt of CINEMA_CYCLE) {
+        if (alt !== lastCam) {
+          pick = alt;
+          break;
+        }
+      }
+    }
+    b.cameraHint = pick;
+    lastCam = pick;
+  }
 }
 
 function inferGenericBeat(b, parsed) {
@@ -1318,8 +1420,9 @@ function inferGenericBeat(b, parsed) {
   const cast = b.cast && b.cast.length ? b.cast : Object.keys(parsed.roles || {});
   const act0 = b.actions && b.actions[0];
 
-  // Active actor
+  // Clause-aware active actor & target resolution (supports Vietnamese pronouns & subject-verb order!)
   let actor = "";
+  const heroName = findPrimaryHeroInRoles(parsed) || cast[0] || "";
   if (b.choreo === "slip_trash") {
     const fallAct = (b.actions || []).find((a) => a.action === "fall" || a.action === "slip_trash");
     if (fallAct && fallAct.who) {
@@ -1336,21 +1439,67 @@ function inferGenericBeat(b, parsed) {
         actor = cast.find((n) => stripNorm(n) !== "bi") || cast[1];
       }
     }
-  } else if (b.type === "dialogue" || b.type === "thought") actor = b.speaker;
-  else if (act0 && act0.who) actor = act0.who;
-  else {
+  } else if (b.type === "dialogue" || b.type === "thought") {
+    actor = b.speaker;
+  } else if (act0 && act0.who) {
+    actor = act0.who;
+  } else {
+    // Prefer character name appearing earliest before an action verb
+    let bestIdx = 9999;
     for (const cName of cast) {
-      if (low.includes(stripNorm(cName))) { actor = cName; break; }
+      const cn = stripNorm(cName);
+      const idx = low.indexOf(cn);
+      if (idx >= 0 && idx < bestIdx) {
+        bestIdx = idx;
+        actor = cName;
+      }
+    }
+    if (!actor && /\b(toi|minh)\b/.test(low) && heroName) {
+      actor = heroName;
+    } else if (!actor && /\b(han|ga|no|thang)\b/.test(low)) {
+      actor = cast.find((n) => n !== heroName) || "";
     }
   }
   if (!actor && cast.length) actor = cast[0];
 
-  // Target actor (other cast member for facing / confrontation)
+  // Target actor (other cast member for facing / confrontation / motion trajectories!)
   let target = "";
   for (const cName of cast) {
     if (cName !== actor && low.includes(stripNorm(cName))) { target = cName; break; }
   }
   if (!target) target = cast.find((x) => x !== actor) || "";
+
+  // Natural everyday human motionTrack & targetReactionPose
+  let motionTrack = "";
+  let targetReactionPose = "";
+  if (b.choreo === "slip_trash") {
+    motionTrack = "slip_fall";
+    targetReactionPose = "surprised_back";
+  } else if (/\b(lao toi|chay toi|xong vao|nhao toi|duoi theo|phong toi)\b/.test(low)) {
+    motionTrack = "rush_in";
+    targetReactionPose = "surprised_back";
+  } else if (/\b(buoc toi|di toi|tien lai|ghe sat|di ve phia|buoc vao|tien toi)\b/.test(low)) {
+    motionTrack = "approach";
+    targetReactionPose = "listen_nod";
+  } else if (/\b(lui lai|buoc lui|ne sang|tranh sang|bo chay|quay lung|roi khoi|chay thoat)\b/.test(low)) {
+    motionTrack = "retreat";
+  } else if (/\b(vung tay dinh dam|tung cu dam|dam thang|day manh|xo nga|tat manh|dap manh|dinh dam)\b/.test(low)) {
+    motionTrack = "attack_lunge";
+    targetReactionPose = "flinch_back";
+  } else if (/\b(dua cho|trao cho|chia ra|nhat len|cam lay|mo hop|dua tay ra|trao tay)\b/.test(low)) {
+    motionTrack = "handover";
+    targetReactionPose = "receive_item";
+  } else if (/\b(om cham|om lay|do day|khoac vai)\b/.test(low)) {
+    motionTrack = "embrace";
+    targetReactionPose = "hug";
+  } else if (/\b(quy sup|quy xuong|khuyu goi|guc xuong)\b/.test(low)) {
+    motionTrack = "collapse_down";
+  } else if (/\b(truot chan|vap nga|nga nhao|nga lan|nga sap)\b/.test(low)) {
+    motionTrack = "slip_fall";
+    targetReactionPose = "surprised_back";
+  } else if (/\b(di qua di lai|lo lang di lai|buoc qua buoc lai)\b/.test(low)) {
+    motionTrack = "pace_think";
+  }
 
   // Inferred pose from explicit [Tên: ...] tag OR narration keywords OR dialogue
   let pose = b.choreo === "slip_trash" ? "slip_trash" : ((act0 && act0.action) || "");
@@ -1366,14 +1515,22 @@ function inferGenericBeat(b, parsed) {
     else if (low.includes("dien thoai") || low.includes("goi dien") || low.includes("nhan tin")) pose = "phone";
     else if (low.includes("quet") || low.includes("lau nha")) pose = "sweep";
     else if (low.includes("vo tay")) pose = "clap";
-    else if (low.includes("quy sup") || low.includes("quy xuong")) pose = "kneel_pant";
-    else if (low.includes("om co hong") || low.includes("om co") || low.includes("nghen u")) pose = "clutch_throat";
-    else if (low.includes("vung tay dinh dam") || low.includes("lao toi dinh dam")) pose = "punch";
-    else if (low.includes("om cham lay")) pose = "hug";
+    else if (low.includes("quy sup") || low.includes("quy xuong") || low.includes("khuyu goi") || low.includes("guc xuong")) pose = "kneel_pant";
+    else if (low.includes("om co hong") || low.includes("om co") || low.includes("nghen u") || low.includes("nghet tho")) pose = "clutch_throat";
+    else if (low.includes("bit mieng") || low.includes("che mieng") || low.includes("ha hoc")) pose = "cover_mouth";
+    else if (low.includes("om dau") || low.includes("vo dau") || low.includes("bat luc")) pose = "hold_head";
+    else if (low.includes("khoanh tay") || low.includes("lanh lung") || low.includes("cuoi khay")) pose = "cross_arms";
+    else if (low.includes("bung tay")) pose = "snap_fingers";
+    else if (low.includes("vay tay") || low.includes("xua tay") || low.includes("lac dau")) pose = "wave_hand";
+    else if (low.includes("suy nghi") || low.includes("chong cam") || low.includes("nhiu may") || b.type === "thought") pose = "think_chin";
+    else if (motionTrack === "handover") pose = "give_item";
+    else if (motionTrack === "attack_lunge" || low.includes("vung tay dinh dam") || low.includes("lao toi dinh dam")) pose = "punch";
+    else if (motionTrack === "retreat") pose = "dodge";
+    else if (motionTrack === "embrace" || low.includes("om cham lay")) pose = "hug";
     else if (low.includes("bi troi") || low.includes("bi bit mieng")) pose = "tied";
     else if (/\b(nga lan|nga nhao|nga sap|vap nga|truot nga)\b/.test(low)) pose = "fall";
-    else if (low.includes("chay")) pose = "run";
-    else if (low.includes("di bo") || low.includes("di dao") || low.includes("buoc vao") || low.includes("di toi")) pose = "walk";
+    else if (motionTrack === "rush_in" || low.includes("chay")) pose = "run";
+    else if (motionTrack === "approach" || motionTrack === "pace_think" || low.includes("di bo") || low.includes("di dao") || low.includes("buoc vao") || low.includes("di toi")) pose = "walk";
     else if (low.includes("ngoi")) pose = "sit";
     else if (low.includes("nga")) pose = "fall";
     else if (low.includes("khoc")) pose = "cry";
@@ -1402,7 +1559,15 @@ function inferGenericBeat(b, parsed) {
     else if (low.includes("danh nhau") || low.includes("dam")) pose = "fight";
     else if (low.includes("doc sach") || low.includes("xem bai")) pose = "read";
     else if (b.type === "dialogue") pose = "talk";
-    else pose = "idle";
+    else if (b.type === "narrate" && (b.emotion === "ngac_nhien" || b.emotion === "lo")) pose = "surprised_back";
+    else pose = "listen_nod";
+  }
+
+  // Fallback natural listener reaction if not explicitly set
+  if (!targetReactionPose && target) {
+    if (b.emotion === "gian" || pose === "shout" || pose === "point") targetReactionPose = "flinch_back";
+    else if (pose === "laugh" || pose === "celebrate") targetReactionPose = "listen_nod";
+    else if (b.type === "dialogue") targetReactionPose = "listen_nod";
   }
 
   // Auto-detect prop mentioned in CẬN: or narration
@@ -1453,6 +1618,8 @@ function inferGenericBeat(b, parsed) {
   b.activeActor = actor;
   b.targetActor = target;
   b.inferredPose = pose;
+  b.motionTrack = motionTrack;
+  b.targetReactionPose = targetReactionPose;
   b.autoProp = autoProp;
 }
 

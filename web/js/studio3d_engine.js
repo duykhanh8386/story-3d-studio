@@ -117,6 +117,7 @@ export class Studio3DEngine {
     this.dofEnabled = true;
     this.lang = "vi";
     this.translationData = null;
+    this.beatCamOverrides = {};
     this.propFactory = new ScultaPropFactory();
     this.vector2d = new Vector2DEngine();
     this.stickman25d = new Stickman25DEngine();
@@ -380,6 +381,24 @@ export class Studio3DEngine {
       return await this.loadScript(this.lastScriptText);
     }
     return ext;
+  }
+
+  setBeatCameraOverride(beatId, camMode) {
+    const key = String(beatId);
+    if (!camMode || camMode === "auto") {
+      delete this.beatCamOverrides[key];
+    } else {
+      this.beatCamOverrides[key] = String(camMode);
+    }
+    this.seek(this.curTime);
+  }
+
+  setAllCameraOverrides(mapObj) {
+    this.beatCamOverrides = mapObj && typeof mapObj === "object" ? { ...mapObj } : {};
+  }
+
+  getBeatCameraOverrides() {
+    return { ...this.beatCamOverrides };
   }
 
   _buildComposer() {
@@ -970,8 +989,70 @@ export class Studio3DEngine {
           emo = ev.emotion === "gian" ? "lo" : "binh_thuong";
         }
 
-        if (basePose === "walk" && isActor) x += lerp(-0.85, 0.85, u);
-        if (basePose === "run" && isActor) x += lerp(-1.7, 1.3, u);
+        // Natural human motionTrack locomotion & reaction staging (ANY pasted script!)
+        const mt = ev.motionTrack || "";
+        const rxPose = ev.targetReactionPose || "";
+        if (isTarget && !isActor && rxPose && pose === "idle") {
+          pose = rxPose;
+          if (rxPose === "flinch_back" || rxPose === "surprised_back") emo = "ngac_nhien";
+        }
+        if (mt === "approach" && isActor) {
+          const tIdx = cast.indexOf(target);
+          const targetBase = tIdx >= 0 ? (n === 1 ? 0 : lerp(-halfSpread, halfSpread, tIdx / Math.max(1, n - 1))) : 0.2;
+          const fromLeft = x <= targetBase;
+          const destX = fromLeft ? targetBase - 0.86 : targetBase + 0.86;
+          const startX = fromLeft ? Math.min(x - 0.85, -2.05) : Math.max(x + 0.85, 2.05);
+          const travelK = smoothstep(0, 0.76, u);
+          x = lerp(startX, destX, travelK);
+          pose = travelK < 0.94 ? "walk" : (ev.type === "dialogue" ? "talk" : "point");
+        } else if (mt === "rush_in" && isActor) {
+          const tIdx = cast.indexOf(target);
+          const targetBase = tIdx >= 0 ? (n === 1 ? 0 : lerp(-halfSpread, halfSpread, tIdx / Math.max(1, n - 1))) : 0.0;
+          const fromLeft = x <= targetBase;
+          x = lerp(fromLeft ? -2.35 : 2.35, fromLeft ? targetBase - 0.82 : targetBase + 0.82, easeOutCubic(Math.min(1, u * 1.15)));
+          pose = u < 0.78 ? "run" : "shout";
+        } else if (mt === "retreat" && isActor) {
+          const dir = x <= 0 ? -1 : 1;
+          x += lerp(0, dir * 0.95, smoothstep(0, 0.85, u));
+          pose = u < 0.7 ? "dodge" : "flinch_back";
+        } else if (mt === "attack_lunge" && (isActor || isTarget)) {
+          if (isActor) {
+            const dir = x <= 0 ? 1 : -1;
+            const k = Math.sin(clamp(u * 1.35) * Math.PI);
+            x += dir * 0.55 * k;
+            pose = "punch";
+            emo = "gian";
+          } else if (isTarget && u > 0.28) {
+            const dir = x <= 0 ? -1 : 1;
+            x += dir * 0.36 * easeOutCubic((u - 0.28) / 0.45);
+            pose = "flinch_back";
+            emo = "ngac_nhien";
+          }
+        } else if (mt === "handover" && n >= 2 && (isActor || isTarget)) {
+          const dir = x <= 0 ? 1 : -1;
+          const stepK = smoothstep(0, 0.45, u);
+          x = lerp(x, -dir * 0.48, stepK * 0.75);
+          pose = isActor ? "give_item" : "receive_item";
+        } else if (mt === "embrace" && n >= 2 && (isActor || isTarget)) {
+          const stepK = smoothstep(0, 0.65, u);
+          x = lerp(x, isActor ? -0.26 : 0.26, stepK);
+          pose = "hug";
+          emo = "cuoi";
+        } else if (mt === "slip_fall" && isActor) {
+          x += lerp(-0.55, 0.62, easeOutCubic(Math.min(1, u * 1.2)));
+          pose = "fall";
+          emo = "lo";
+        } else if (mt === "collapse_down" && isActor) {
+          pose = "kneel_pant";
+          emo = "lo";
+        } else if (mt === "pace_think" && isActor) {
+          x += Math.sin(u * Math.PI * 2) * 0.58;
+          pose = "walk";
+        } else {
+          if (basePose === "walk" && isActor) x += lerp(-0.85, 0.85, u);
+          if (basePose === "run" && isActor) x += lerp(-1.7, 1.3, u);
+        }
+
         // Position boat out on the dark ocean behind the lighthouse deck!
         const rType = (this.parsed?.roles?.[name]?.roleType || "").toLowerCase();
         if (loc === "hai_dang" && (rType.includes("thuyen") || rType.includes("boat") || name.toLowerCase().includes("thuyen"))) {
@@ -987,11 +1068,46 @@ export class Studio3DEngine {
           x = -1.65; z = -0.35;
         }
 
-        const rotY = isHeroAction && isActor ? 0.08 : n === 1 ? 0.08 : x < 0 ? 0.58 : -0.58;
-        const lookX = isHeroAction && isActor ? 0 : n === 1 ? 0 : x < 0 ? 0.35 : -0.35;
+        // Natural gaze: face active partner/speaker rather than staring stiffly forward!
+        const actorXGuess = n === 1 ? 0 : (cast.indexOf(actor) === 0 ? -0.58 : 0.58);
+        const faceTarget = isActor ? (target ? (x < 0 ? 0.82 : -0.82) : 0.12) : (x < actorXGuess ? 0.72 : -0.72);
+        const rotY = isHeroAction && isActor ? 0.08 : (mt === "pace_think" && isActor ? (Math.cos(u * Math.PI * 2) >= 0 ? 0.9 : -0.9) : (n === 1 ? 0.08 : faceTarget));
+        const lookX = isHeroAction && isActor ? 0 : n === 1 ? 0 : (rotY >= 0 ? 0.35 : -0.35);
         addChar(name, x, 0, z, rotY, { pose, emotion: emo, mouthOpen: talkLip.open, viseme: talkLip.viseme, frozen: isFrozen && !isActor, lookX });
         if (ev.type === "thought" && ev.speaker === name) thoughtAnchorName = name;
       });
+
+      // Run hot-loaded Antigravity multi-agent choreography (`choreos2d`) if matched or pinned to this beat!
+      const titleNorm = String(this.parsed?.title || "").toLowerCase();
+      const customChoreo = Studio3DExtensions.findChoreoForBeat(ev, titleNorm);
+      let choreoCamOverride = "";
+      if (customChoreo && typeof customChoreo.stage === "function") {
+        const stageApi = {
+          u, t, cast, actor, target, lerp, clamp, easeOutCubic,
+          setChar: (who, cx, cz, crotY = 0.5, cpose = "idle", cemo = "binh_thuong") => {
+            if (!who || !hasChar(who)) return;
+            const cLip = lipFor(who);
+            chars.set(who, {
+              x: Number(cx) || 0,
+              y: groundY,
+              z: Number(cz) || 0,
+              rotY: Number(crotY) || 0,
+              poseOpts: { t, u, pose: cpose, emotion: cemo, mouthOpen: cLip.open, viseme: cLip.viseme, frozen: false, lookX: crotY >= 0 ? 0.3 : -0.3 },
+            });
+          },
+          camHint: (m) => { if (m) choreoCamOverride = String(m); },
+          shake: (amp) => {
+            const a = clamp(Number(amp) || 0, 0, 0.25);
+            camPos.x += Math.sin(t * 48) * a;
+            camPos.y += Math.cos(t * 53) * a * 0.6;
+          },
+        };
+        try {
+          customChoreo.stage(stageApi);
+        } catch (err) {
+          console.warn("[Studio3DExtensions] choreo2d stage error:", customChoreo.key, err);
+        }
+      }
 
       const propKey = (ev.prop && ev.prop.key) || ev.autoProp || "";
       const stickmanInlineProps = new Set(["vali", "ban_ve_thap", "hop_banh_dong", "banh_sinh_nhat", "nen_tat", "que_diem", "den_hai_dang", "canh_dieu", "tien_do", "dien_thoai"]);
@@ -1014,11 +1130,13 @@ export class Studio3DEngine {
       }
 
       const aPos = chars.get(actor);
+      const tPos = chars.get(target);
       const isPortrait = this.height > this.width;
-      const distMult = isPortrait ? 1.22 : 1.0;
+      const distMult = isPortrait ? 1.24 : 1.0;
 
-      // Dedicated Editorial Camera Cut Overrides (JZeno/SRT + Close Cinema!)
-      const camMode = ev.camOverride || ev.cameraHint || "";
+      // 12-Angle Cinematic Camera Director (respects user scene-chip override > choreo > auto!)
+      const userCam = this.beatCamOverrides[String(ev.id)] || "";
+      const camMode = userCam || ev.camOverride || choreoCamOverride || (customChoreo && customChoreo.cameraHint) || ev.cameraHint || "";
       if (camMode === "top_down") {
         camPos.set(0.3, 10.6 + groundY, 0.4);
         camLook.set(0.3, groundY, -0.4);
@@ -1029,7 +1147,7 @@ export class Studio3DEngine {
         camLook.set(aPos.x + 0.12, 0.94 + groundY, aPos.z);
         camFov = 34;
         camTag = "closeup_hand";
-      } else if (camMode === "tiny_in_doorway" || (loc === "toa_thap" && camMode !== "closeup_speaker" && camMode !== "closeup_hand")) {
+      } else if (camMode === "tiny_in_doorway" || (loc === "toa_thap" && camMode !== "closeup_speaker" && camMode !== "closeup_emotion" && camMode !== "closeup_hand")) {
         if (aPos) { aPos.x = 0; aPos.z = -1.45; }
         camPos.set(0, 1.85 + groundY, 10.8 * (isPortrait ? 1.38 : 1.0));
         camLook.set(0, 2.75 + groundY, -2.6);
@@ -1039,43 +1157,100 @@ export class Studio3DEngine {
         camPos.set(-1.2, 2.8 + groundY, 7.2 * distMult);
         camLook.set(0.4, 0.6 + groundY, -0.4);
         camTag = "race_side";
-      } else if (isHeroAction && aPos) {
-        // Low-angle Dutch tilt Hero Shot with flying embers & debris
-        camPos.set(aPos.x - 0.28, 1.08 + groundY, aPos.z + 2.38 * (isPortrait ? 1.05 : 1.0));
-        camLook.set(aPos.x, 1.36 + groundY, aPos.z);
-        camRoll = -0.055;
+      } else if (camMode === "establish_crane") {
+        const craneK = easeOutCubic(u);
+        camPos.set(lerp(-1.15, 0.35, craneK), lerp(2.65, 1.38, craneK) + groundY, lerp(5.45, 4.10, craneK) * distMult);
+        camLook.set(0.0, lerp(1.05, 1.16, craneK) + groundY, zBase - 0.15);
+        camFov = 40;
+        camTag = "establish_crane";
+      } else if (camMode === "diagonal_two_shot") {
+        camPos.set(-1.25, 1.28 + groundY, (zBase + 3.55) * distMult);
+        camLook.set(0.18, 1.15 + groundY, zBase - 0.08);
+        camFov = 36;
+        camTag = "diagonal_two_shot";
+      } else if (camMode === "thirds_left" && aPos) {
+        camPos.set(aPos.x + 1.08, 1.26 + groundY, (aPos.z + 3.15) * distMult);
+        camLook.set(aPos.x + 0.42, 1.16 + groundY, aPos.z);
+        camFov = 35;
+        camTag = "thirds_left";
+      } else if (camMode === "thirds_right" && aPos) {
+        camPos.set(aPos.x - 1.08, 1.26 + groundY, (aPos.z + 3.15) * distMult);
+        camLook.set(aPos.x - 0.42, 1.16 + groundY, aPos.z);
+        camFov = 35;
+        camTag = "thirds_right";
+      } else if (camMode === "ots_left" || (camMode === "ots_confront" && aPos && aPos.x <= 0)) {
+        const focus = tPos || aPos;
+        const fx = focus ? focus.x : 0.3;
+        const fz = focus ? focus.z : zBase;
+        camPos.set(fx - 1.48, 1.38 + groundY, (fz + 2.75) * distMult);
+        camLook.set(fx + 0.08, 1.16 + groundY, fz);
+        camFov = 34;
+        camTag = "ots_left";
+      } else if (camMode === "ots_right" || camMode === "ots_confront") {
+        const focus = tPos || aPos;
+        const fx = focus ? focus.x : -0.3;
+        const fz = focus ? focus.z : zBase;
+        camPos.set(fx + 1.48, 1.38 + groundY, (fz + 2.75) * distMult);
+        camLook.set(fx - 0.08, 1.16 + groundY, fz);
+        camFov = 34;
+        camTag = "ots_right";
+      } else if (camMode === "low_angle_power") {
+        const tx = aPos ? aPos.x : 0;
+        const tz = aPos ? aPos.z : zBase;
+        camPos.set(tx - 0.42, 0.72 + groundY, (tz + 2.95) * distMult);
+        camLook.set(tx, 1.36 + groundY, tz);
+        camRoll = -0.025;
         camFov = 39;
-        camTag = "dutch";
-        particleProg = easeOutCubic(Math.min(1, u * 1.35));
-        debrisProg = easeOutCubic(Math.min(1, u * 1.4));
-        showSpeedLines = true;
+        camTag = "low_angle_power";
+      } else if (camMode === "high_angle_drama") {
+        const tx = aPos ? aPos.x : 0;
+        const tz = aPos ? aPos.z : zBase;
+        camPos.set(tx + 0.85, 2.95 + groundY, (tz + 3.45) * distMult);
+        camLook.set(tx, 0.78 + groundY, tz);
+        camFov = 41;
+        camTag = "high_angle_drama";
+      } else if (camMode === "dutch_tension" || (isHeroAction && aPos)) {
+        const tx = aPos && tPos ? (aPos.x * 0.6 + tPos.x * 0.4) : (aPos ? aPos.x : 0);
+        const tz = aPos ? aPos.z : zBase;
+        camPos.set(tx - 0.36, 1.10 + groundY, (tz + 3.45) * distMult);
+        camLook.set(tx, 1.16 + groundY, tz);
+        camRoll = -0.056;
+        camFov = 39;
+        camTag = "dutch_tension";
+        if (isHeroAction) {
+          particleProg = easeOutCubic(Math.min(1, u * 1.35));
+          debrisProg = easeOutCubic(Math.min(1, u * 1.4));
+          showSpeedLines = true;
+        }
+      } else if (camMode === "action_track") {
+        const tx = aPos ? aPos.x : 0;
+        camPos.set(lerp(-0.45, 0.45, u) + tx * 0.25, 1.32 + groundY, (zBase + 4.45) * distMult);
+        camLook.set(tx * 0.45, 1.02 + groundY, zBase);
+        camFov = 40;
+        camTag = "action_track";
+      } else if (camMode === "closeup_emotion" || camMode === "closeup_speaker") {
+        const tx = aPos ? aPos.x : 0;
+        const tz = aPos ? aPos.z : zBase;
+        camPos.set(tx + (tx < 0 ? 0.38 : -0.38), 1.30 + groundY, (tz + 2.48) * distMult);
+        camLook.set(tx, 1.22 + groundY, tz);
+        camFov = 33;
+        camTag = "closeup_emotion";
       } else if (loc === "thanh_pho_co" && n >= 2) {
         camPos.set(0.0, 1.36 + groundY, zBase + 3.15 * distMult);
         camLook.set(0.0, 1.18 + groundY, zBase - 0.25);
         camFov = 36;
         camTag = "city_two_shot";
-      } else if (ev.cameraHint === "closeup_speaker" && aPos) {
-        camPos.set(aPos.x + (aPos.x < 0 ? 0.42 : -0.42), 1.32 + groundY, aPos.z + 2.75 * (isPortrait ? 1.08 : 1.0));
-        camLook.set(aPos.x, 1.20 + groundY, aPos.z);
-        camFov = 35;
-        camTag = "closeup";
       } else if (isConfront) {
         camPos.set(0.0, 1.24 + groundY, zBase + 3.45 * distMult);
         camLook.set(0.0, 1.14 + groundY, zBase);
         camFov = 36;
         camTag = "confront";
-      } else if (ev.cameraHint === "ots_confront" && aPos) {
-        camPos.set(aPos.x + (aPos.x < 0 ? -0.78 : 0.78), 1.28 + groundY, aPos.z + 3.35 * distMult);
+      } else if (camMode === "wide" || camMode === "wide_establish") {
+        camPos.set(0, 1.38 + groundY, zBase + 4.65 * distMult);
         camLook.set(0, 1.14 + groundY, zBase);
-        camFov = 36;
-        camTag = "ots";
-      } else if (ev.cameraHint === "wide" || ev.cameraHint === "wide_establish") {
-        camPos.set(0, 1.32 + groundY, zBase + 4.15 * distMult);
-        camLook.set(0, 1.14 + groundY, zBase);
-        camFov = 38;
+        camFov = 40;
         camTag = "wide";
       } else {
-        // Default close cinematic two_shot / medium_close framing with clear hair headroom
         camPos.set(0, 1.22 + groundY, zBase + 3.45 * distMult);
         camLook.set(0, 1.12 + groundY, zBase);
         camFov = 36;

@@ -1906,6 +1906,34 @@ export function computePoseState(c, opts = {}) {
     st.armR = [-1.38 - sh, -0.35, -0.45]; st.elbowR = [-1.25, 0, 0];
     st.headRot = [-0.08, sh * 2, 0];
     st.handL = "grip"; st.handR = "grip";
+  } else if (pose === "give_item" || pose === "receive_item") {
+    const ext = easeOutBack(clamp01(u * 2.2));
+    st.torsoRot = [0.14 * ext, 0, 0];
+    st.armR = [-1.18 * ext, 0, -0.10]; st.elbowR = [-0.25, 0, 0];
+    if (pose === "receive_item") { st.armL = [-1.12 * ext, 0, 0.14]; st.elbowL = [-0.28, 0, 0]; }
+    st.handR = pose === "give_item" ? "grip" : "spread"; st.handL = "spread";
+  } else if (pose === "flinch_back" || pose === "dodge" || pose === "surprised_back") {
+    st.torsoRot = [-0.22, 0, 0];
+    st.armL = [-0.88, 0.25, 0.58]; st.elbowL = [-0.62, 0, 0];
+    st.armR = [-0.88, -0.25, -0.58]; st.elbowR = [-0.62, 0, 0];
+    st.handL = "spread"; st.handR = "spread";
+  } else if (pose === "hold_head" || pose === "cover_mouth") {
+    st.torsoRot = [pose === "hold_head" ? 0.22 : 0.06, 0, 0];
+    st.armL = [-2.05, 0.35, 0.42]; st.elbowL = [-0.95, 0, 0];
+    st.armR = [-2.05, -0.35, -0.42]; st.elbowR = [-0.95, 0, 0];
+    st.handL = "spread"; st.handR = "spread";
+  } else if (pose === "cross_arms") {
+    st.armL = [-0.88, 0.48, 0.12]; st.elbowL = [-1.15, 0, 0];
+    st.armR = [-0.92, -0.48, -0.12]; st.elbowR = [-1.15, 0, 0];
+    st.handL = "fist"; st.handR = "fist";
+  } else if (pose === "think_chin") {
+    st.headRot = [0.08, 0.05, 0.06];
+    st.armR = [-1.35, -0.2, -0.1]; st.elbowR = [-1.25, 0, 0];
+    st.handR = "grip";
+  } else if (pose === "wave_hand" || pose === "snap_fingers") {
+    const sw = frozen ? 0 : Math.sin(animT * 10) * 0.25;
+    st.armR = [-2.15, 0, -0.35 + sw]; st.elbowR = [-0.35, 0, 0];
+    st.handR = "spread";
   } else if (pose === "hug") {
     st.torsoRot = [0.16, 0, 0];
     st.armL = [-1.25, 0.42, 0.15]; st.elbowL = [-0.45, 0, 0];

@@ -1681,18 +1681,93 @@ export class Stickman25DEngine {
       handL = [-10, -108 + wriggle * 2]; handTypeL = "fist_clench";
       handR = [10, -108 - wriggle * 2]; handTypeR = "fist_clench";
       footL = [-12, 0]; footR = [12, 0];
+    } else if (effPose === "give_item") {
+      const ext = easeOutBack(clamp(u * 2.4));
+      torsoAng = 0.14 * ext;
+      footL = [-20, 0]; footR = [26, 0];
+      handL = [-28, -94]; handTypeL = "relaxed_side";
+      handR = [lerp(34, 78, ext), lerp(-104, -126, ext)]; handTypeR = "pinch_hold";
+      headMode = "threeQuarter";
+    } else if (effPose === "receive_item") {
+      const ext = easeOutBack(clamp((u - 0.12) * 2.2));
+      torsoAng = 0.10 * ext;
+      handL = [lerp(18, 56, ext), -116]; handTypeL = "cup_reach";
+      handR = [lerp(34, 72, ext), -120]; handTypeR = "cup_reach";
+      headMode = "threeQuarter";
+    } else if (effPose === "flinch_back") {
+      const recoil = Math.sin(clamp(u * 2.5) * Math.PI * 0.5);
+      bodyY = 6 * recoil;
+      torsoAng = -0.24 * recoil;
+      headAng = -0.10 * recoil;
+      footL = [-28, 0]; footR = [20, 0];
+      handL = [-18, -142]; handTypeL = "splay_open";
+      handR = [44, -146]; handTypeR = "splay_open";
+    } else if (effPose === "dodge") {
+      const lean = Math.sin(clamp(u * 1.4) * Math.PI);
+      bodyY = 12 * lean;
+      torsoAng = -0.32 * lean;
+      footL = [-34, 0]; footR = [26, 0];
+      handL = [-54, -142]; handTypeL = "splay_open";
+      handR = [36, -158]; handTypeR = "splay_open";
+    } else if (effPose === "surprised_back") {
+      const pop = easeOutBack(clamp(u * 3.0));
+      bodyY = -Math.sin(clamp(u * 3.0) * Math.PI) * 14;
+      torsoAng = -0.14 * pop;
+      headAng = -0.06;
+      handL = [-58, -152]; handTypeL = "splay_open";
+      handR = [58, -152]; handTypeR = "splay_open";
+    } else if (effPose === "hold_head") {
+      const sh = Math.sin(tStep * 8.0) * 3.0;
+      bodyY = 10;
+      torsoAng = 0.22; headAng = 0.16;
+      handL = [-44 + sh, -214]; handTypeL = "splay_open";
+      handR = [44 - sh, -214]; handTypeR = "splay_open";
+    } else if (effPose === "cover_mouth") {
+      const shiv = Math.sin(tStep * 14.0) * 2.0;
+      bodyY = 4; torsoAng = 0.05;
+      handL = [-14 + sh, -198]; handTypeL = "splay_open";
+      handR = [16 - sh, -198]; handTypeR = "splay_open";
+    } else if (effPose === "cross_arms") {
+      torsoAng = -0.04;
+      footL = [-22, 0]; footR = [22, 0];
+      handL = [26, -124]; handTypeL = "fist_clench";
+      handR = [-26, -128]; handTypeR = "fist_clench";
+    } else if (effPose === "snap_fingers") {
+      const snap = u >= 0.45;
+      const lift = snap ? 1 : clamp(u / 0.45);
+      const rec = snap ? Math.exp(-(u - 0.45) * 8) * Math.sin((u - 0.45) * 24) * 8 : 0;
+      torsoAng = -0.06 * lift;
+      handR = [56 + rec, -198 - lift * 16];
+      handTypeR = snap ? "splay_open" : "pinch_hold";
+      handL = [-42, -96]; handTypeL = "fist_clench";
+    } else if (effPose === "wave_hand") {
+      const sw = Math.sin(tStep * 11.0) * 22;
+      handR = [66 + sw, -196]; handTypeR = "splay_open";
+      handL = [-40, -76]; handTypeL = "relaxed_side";
+    } else if (effPose === "think_chin") {
+      torsoAng = 0.05; headAng = 0.08 + Math.sin(tStep * 1.8) * 0.03;
+      handR = [18, -178]; handTypeR = "pinch_hold";
+      handL = [-28, -116]; handTypeL = "relaxed_side";
+    } else if (effPose === "listen_nod") {
+      const nod = Math.max(0, Math.sin(tStep * 2.2)) * 0.07;
+      bodyY = Math.sin(tStep * 2.0) * 2.2;
+      torsoAng = 0.03 + Math.sin(tStep * 1.1) * 0.02;
+      headAng = nod;
+      handL = [-42, -62 + Math.sin(tStep * 1.6) * 3]; handTypeL = "relaxed_side";
+      handR = [44, -66 + Math.cos(tStep * 1.6) * 3]; handTypeR = "relaxed_side";
     } else if (effPose === "shrug") {
       handL = [-62, -138]; handTypeL = "splay_open";
       handR = [62, -138]; handTypeR = "splay_open";
     } else if (Studio3DExtensions.hasAction2D(effPose)) {
       const customPose = Studio3DExtensions.applyAction2D(effPose, {
-        bodyY, torsoAng, headAng, headMode,
+        bodyY, bodyRot, torsoAng, headAng, headMode,
         handL: [...handL], handR: [...handR],
         handTypeL, handTypeR,
         footL: [...footL], footR: [...footR],
       }, tStep, u);
       if (customPose) {
         if (typeof customPose.bodyY === "number") bodyY = customPose.bodyY;
+        if (typeof customPose.bodyRot === "number") bodyRot = customPose.bodyRot;
         if (typeof customPose.torsoAng === "number") torsoAng = customPose.torsoAng;
         if (typeof customPose.headAng === "number") headAng = customPose.headAng;
         if (customPose.headMode) headMode = customPose.headMode;
@@ -2607,9 +2682,27 @@ export class Stickman25DEngine {
       ctx.restore();
     }
 
-    // Run any custom Antigravity-generated 2D overlay mechanics!
+    // Run world-anchored custom choreography draw layer (uses projectFn so props stay fixed in 3D!)
+    const activeChoreo = Studio3DExtensions.findChoreoForBeat(ev, stripKey(opts.title || ""));
+    if (activeChoreo && typeof activeChoreo.worldDraw === "function") {
+      try {
+        ctx.save();
+        activeChoreo.worldDraw(ctx, {
+          ev, u, t, tStep, W, H, projectFn,
+          chars: drawItems,
+          hero: drawItems.find((d) => d.name === primaryHeroName) || drawItems[0] || null,
+          INK, roundRect, FONT_STACK,
+        });
+        ctx.restore();
+      } catch (err) {
+        ctx.restore();
+        console.warn("[Studio3DExtensions] choreo2d worldDraw error:", activeChoreo.key, err);
+      }
+    }
+
+    // Run any custom Antigravity-generated 2D overlay mechanics (now with world projectFn!)
     Studio3DExtensions.renderOverlays2D(ctx, {
-      ev, u, t, tStep, W, H,
+      ev, u, t, tStep, W, H, projectFn,
       chars: drawItems,
       hero: drawItems.find((d) => d.name === primaryHeroName) || drawItems[0] || null,
       storyNorm: stripKey(opts.title || ""),

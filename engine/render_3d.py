@@ -110,6 +110,7 @@ def main() -> None:
     show_subtitles = job.get("show_subtitles", True) is not False
     target_lang = str(job.get("target_lang") or "vi").strip().lower()[:2] or "vi"
     translation = job.get("translation") if isinstance(job.get("translation"), dict) else None
+    cam_overrides = job.get("cam_overrides") if isinstance(job.get("cam_overrides"), dict) else {}
     music_style = str(job.get("music") or "")
     music_vol = float(job.get("music_vol", 50))
     max_seconds = float(job.get("max_seconds") or 0)
@@ -194,15 +195,16 @@ def main() -> None:
             full_durations = ([0.25] * prefix_n) + durations + ([0.25] * suffix_n)
             full_lips = ([[]] * prefix_n) + lip_syncs + ([[]] * suffix_n)
             tl = page.evaluate(
-                """async ({script, durs, lips, styleMode, subStyle, showSub, lang, tr}) => {
+                """async ({script, durs, lips, styleMode, subStyle, showSub, lang, tr, camOv}) => {
                     await window.Studio3D.loadScript(script, durs, lips);
                     window.Studio3D.setStyleMode(styleMode);
                     window.Studio3D.setSubtitleStyle(subStyle);
                     window.Studio3D.setShowSubtitles(showSub);
                     window.Studio3D.setLanguage(lang, tr);
+                    if (camOv) window.Studio3D.setAllCameraOverrides(camOv);
                     return window.Studio3D.getTimelineSummary();
                 }""",
-                {"script": script, "durs": full_durations, "lips": full_lips, "styleMode": style_mode, "subStyle": subtitle_style, "showSub": show_subtitles, "lang": target_lang, "tr": translation},
+                {"script": script, "durs": full_durations, "lips": full_lips, "styleMode": style_mode, "subStyle": subtitle_style, "showSub": show_subtitles, "lang": target_lang, "tr": translation, "camOv": cam_overrides},
             )
 
             raw_tl_slice = tl["events"][s_idx:e_idx]
