@@ -80,7 +80,7 @@ def get_local_version(root: Path) -> dict:
         "short_sha": sha[:7] if sha else "unknown",
         "message": str(info.get("commitMessage") or "").strip(),
         "date": str(info.get("updatedAt") or info.get("builtAt") or "").strip(),
-        "version": str(info.get("version") or "2.8.1").strip(),
+        "version": str(info.get("version") or "3.0.0").strip(),
     }
 
 
@@ -101,7 +101,7 @@ def _read_bundle_version(root: Path) -> str:
                     return line.split('"')[1].strip()
         except Exception:
             pass
-    return "2.7.2"
+    return "3.0.0"
 
 
 def fetch_latest_commit(timeout: int = 12) -> dict:

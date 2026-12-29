@@ -13,6 +13,7 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { parseScript, buildTimeline } from "./parser.js";
 import { ScultaPropFactory } from "./sculta_props.js";
 import { createCharacter3D, computePoseState, applyPoseState, applyBlendedPose, poseCharacter } from "./characters3d.js";
+import { createToiCharacter3D, computeToiPoseState, applyToiPoseState, applyToiBlendedPose } from "./toi3d_character.js";
 import { buildEnvironment3D } from "./scenes3d.js";
 import { Vector2DEngine } from "./vector2d_engine.js";
 import { Stickman25DEngine } from "./stickman25d_engine.js";
@@ -111,7 +112,9 @@ export class Studio3DEngine {
     this.camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 100);
     this.width = 1280;
     this.height = 720;
-    this.styleMode = "roblox_cinema"; // "roblox_cinema" | "roblox_toon" | "roblox_pbr"
+    this.styleMode = "stickman_25d"; // "stickman_25d" / "toi_3d" | "roblox_cinema" | "roblox_toon" | "roblox_pbr" | "flat_2d_story"
+    this._builtToiMode = false;
+    this.primaryHeroName = "";
     this.subtitleStyle = "kinetic"; // "kinetic" | "classic"
     this.showSubtitles = true;
     this.dofEnabled = true;
@@ -149,6 +152,7 @@ export class Studio3DEngine {
     this.dirLight.shadow.camera.bottom = -8.5;
     this.dirLight.shadow.bias = -0.0005;
     this.dirLight.shadow.normalBias = 0.025;
+    this.dirLight.shadow.radius = 3.2;
     this.rimLight = new THREE.DirectionalLight(0x7cc4ff, 0.58);
     this.rimLight.position.set(-5.5, 5.2, -4.5);
     this.scene.add(this.hemiLight, this.dirLight, this.rimLight);
@@ -454,23 +458,90 @@ export class Studio3DEngine {
     }
   }
 
+  _isToiMode() {
+    return this.styleMode === "stickman_25d" || this.styleMode === "toi_3d";
+  }
+
+  _findPrimaryHeroName() {
+    const roles = (this.parsed && this.parsed.roles) || {};
+    const names = Object.keys(roles);
+    for (const n of names) {
+      const r = String(roles[n]?.roleType || "").toLowerCase();
+      if (r.includes("nhan vat chinh") || r.includes("main hero") || r.includes("toc vang gai") || r.includes("co bap")) return n;
+    }
+    for (const n of names) {
+      const kn = n.toLowerCase().trim();
+      if (["bi", "leo", "nam", "minh", "hero", "main"].includes(kn)) return n;
+    }
+    return names[0] || "";
+  }
+
+  _isNonHumanRole(name) {
+    const r = String(this.parsed?.roles?.[name]?.roleType || "").toLowerCase();
+    const kn = String(name || "").toLowerCase().trim();
+    return /cho|cun|dog|puppy|meo|cat|vit|duck|xe do|xe xanh|xe dua|red car|blue car|thuy quai|quai vat bien|kraken|thuyen|tau nho|boat/.test(`${kn} ${r}`);
+  }
+
+  _resolveSubShotCamera(ev, u, baseMode) {
+    // Module 3: 3.5s max static shot rule — auto-cut cleanly on longer beats without manual override!
+    if (this.beatCamOverrides[String(ev.id)] || ev.camOverride) return baseMode;
+    if (!ev.dur || ev.dur <= 3.6) return baseMode;
+    if (["slip_trash", "bomb_countdown", "bomb_glass", "bomb_explode", "bomb_rewind", "throw_eraser", "eraser_freeze", "eraser_pass", "flowerpot_rescue", "bullet_freeze", "dad_swat_bullet", "robber_ko", "training_montage"].includes(ev.choreo || "")) return baseMode;
+    if (["hanh_tinh", "hien_nha", "phong_gym", "duong_dua"].includes(ev.location || "")) return baseMode;
+
+    const seg = Math.floor((clamp(u, 0, 0.999) * ev.dur) / 3.4);
+    if (seg <= 0) return baseMode;
+    const hasTwo = (ev.cast && ev.cast.length >= 2);
+    const cycle = hasTwo
+      ? [baseMode, "ots_right", "closeup_emotion", "thirds_left", "ots_left"]
+      : [baseMode, "closeup_emotion", "thirds_left", "low_angle_power"];
+    const picked = cycle[seg % cycle.length];
+    return picked === baseMode ? (hasTwo ? "diagonal_two_shot" : "closeup_emotion") : picked;
+  }
+
+  _rebuildCharactersSync() {
+    if (!this.parsed) return;
+    const isToi = this._isToiMode();
+    this.characters.forEach((c) => this.scene.remove(c.root));
+    this.characters.clear();
+    this.primaryHeroName = this._findPrimaryHeroName();
+
+    const neededChars = new Set(Object.keys(this.parsed.roles || {}));
+    for (const s of this.parsed.scenes || []) (s.cast || []).forEach((n) => neededChars.add(n));
+    for (const cName of neededChars) {
+      const roleMeta = (this.parsed.roles && this.parsed.roles[cName]) || {};
+      const c = isToi
+        ? createToiCharacter3D(cName, roleMeta.roleType || "", cName === this.primaryHeroName)
+        : createCharacter3D(cName, roleMeta.roleType || "");
+      c.setVisualStyle ? c.setVisualStyle(this.styleMode) : (c.setToonMode && c.setToonMode(this.styleMode === "roblox_toon"));
+      c.root.visible = false;
+      this.scene.add(c.root);
+      this.characters.set(cName, c);
+    }
+    this._builtToiMode = isToi;
+  }
+
   setStyleMode(mode) {
-    if (mode === "stickman_25d" || mode === "flat_2d_story" || mode === "roblox_toon" || mode === "roblox_pbr") this.styleMode = mode;
+    if (mode === "stickman_25d" || mode === "toi_3d" || mode === "flat_2d_story" || mode === "roblox_toon" || mode === "roblox_pbr") this.styleMode = mode;
     else this.styleMode = "roblox_cinema";
     const toon = this.styleMode === "roblox_toon";
-    const isStickman = this.styleMode === "stickman_25d";
-    this.characters.forEach((c) => c.setVisualStyle ? c.setVisualStyle(this.styleMode) : (c.setToonMode && c.setToonMode(toon)));
+    const isToi = this._isToiMode();
+    if (this.parsed && isToi !== this._builtToiMode) {
+      this._rebuildCharactersSync();
+    } else {
+      this.characters.forEach((c) => c.setVisualStyle ? c.setVisualStyle(this.styleMode) : (c.setToonMode && c.setToonMode(toon)));
+    }
     if (this.envMeta && this.envMeta.extras) {
       this.envMeta.extras.forEach((e) => {
-        e.root.visible = !isStickman;
+        e.root.visible = !isToi;
         e.setVisualStyle ? e.setVisualStyle(this.styleMode) : (e.setToonMode && e.setToonMode(toon));
       });
     }
     if (this.bokehPass) {
-      this.bokehPass.enabled = this.dofEnabled && (this.styleMode === "roblox_cinema" || isStickman);
+      this.bokehPass.enabled = this.dofEnabled && (this.styleMode === "roblox_cinema" || isToi);
     }
     if (this.bloomPass) {
-      this.bloomPass.strength = isStickman ? 0.14 : this.styleMode === "roblox_cinema" ? 0.22 : this.styleMode === "roblox_pbr" ? 0.14 : 0.06;
+      this.bloomPass.strength = isToi ? 0.14 : this.styleMode === "roblox_cinema" ? 0.22 : this.styleMode === "roblox_pbr" ? 0.14 : 0.06;
     }
     if (this.timeline) this.seek(this.curTime);
   }
@@ -538,12 +609,15 @@ export class Studio3DEngine {
 
   async _ensureCharacter(name) {
     const roleMeta = (this.parsed && this.parsed.roles && this.parsed.roles[name]) || {};
-    if (this.characters.has(name)) {
+    const isToi = this._isToiMode();
+    if (this.characters.has(name) && this._builtToiMode === isToi) {
       const existing = this.characters.get(name);
       existing.setVisualStyle ? existing.setVisualStyle(this.styleMode) : (existing.setToonMode && existing.setToonMode(this.styleMode === "roblox_toon"));
       return existing;
     }
-    const c = createCharacter3D(name, roleMeta.roleType || "");
+    const c = isToi
+      ? createToiCharacter3D(name, roleMeta.roleType || "", name === this.primaryHeroName)
+      : createCharacter3D(name, roleMeta.roleType || "");
     c.setVisualStyle ? c.setVisualStyle(this.styleMode) : (c.setToonMode && c.setToonMode(this.styleMode === "roblox_toon"));
     c.root.visible = false;
     this.scene.add(c.root);
@@ -560,6 +634,8 @@ export class Studio3DEngine {
     // Reset cached characters when switching completely different cast/roles
     this.characters.forEach((c) => this.scene.remove(c.root));
     this.characters.clear();
+    this.primaryHeroName = this._findPrimaryHeroName();
+    this._builtToiMode = this._isToiMode();
 
     const neededChars = new Set(Object.keys(this.parsed.roles || {}));
     for (const s of this.parsed.scenes || []) (s.cast || []).forEach((n) => neededChars.add(n));
@@ -585,7 +661,7 @@ export class Studio3DEngine {
     this.envGroup = this.envMeta.root;
     if (this.envMeta.extras) {
       this.envMeta.extras.forEach((e) => {
-        e.root.visible = this.styleMode !== "stickman_25d";
+        e.root.visible = !this._isToiMode();
         e.setVisualStyle ? e.setVisualStyle(this.styleMode) : (e.setToonMode && e.setToonMode(this.styleMode === "roblox_toon"));
       });
     }
@@ -962,8 +1038,9 @@ export class Studio3DEngine {
         const halfSpread = n === 2 ? 0.62 : Math.min(1.65, (n - 1) * 0.58);
         let x = n === 1 ? 0 : lerp(-halfSpread, halfSpread, idx / Math.max(1, n - 1));
         let z = zBase + (idx % 2 === 0 ? 0.12 : -0.12);
-        let pose = "idle";
-        let emo = "binh_thuong";
+        const charAct = Array.isArray(ev.actions) ? ev.actions.find((a) => a.who === name) : null;
+        let pose = (charAct && charAct.action) || "idle";
+        let emo = (charAct && charAct.emotion) || "binh_thuong";
         let talkLip = { open: 0, viseme: "closed" };
 
         if (isHeroAction && isActor) {
@@ -1111,7 +1188,7 @@ export class Studio3DEngine {
 
       const propKey = (ev.prop && ev.prop.key) || ev.autoProp || "";
       const stickmanInlineProps = new Set(["vali", "ban_ve_thap", "hop_banh_dong", "banh_sinh_nhat", "nen_tat", "que_diem", "den_hai_dang", "canh_dieu", "tien_do", "dien_thoai"]);
-      if (propKey && this.props.has(propKey) && !(this.styleMode === "stickman_25d" && stickmanInlineProps.has(propKey))) {
+      if (propKey && this.props.has(propKey) && !(this._isToiMode() && stickmanInlineProps.has(propKey))) {
         if (ev.prop && ev.prop.key) {
           addProp(propKey, 0, 1.35, 0.85, 0.18, t * 0.6, 0, propKey === "kiem" ? 1.55 : 2.15);
           camPos.set(0.3, 1.55 + groundY, 2.9); camLook.set(0, 1.32 + groundY, 0.8);
@@ -1134,10 +1211,18 @@ export class Studio3DEngine {
       const isPortrait = this.height > this.width;
       const distMult = isPortrait ? 1.24 : 1.0;
 
-      // 12-Angle Cinematic Camera Director (respects user scene-chip override > choreo > auto!)
+      // 12-Angle Cinematic Camera Director + TOI 3.5s Max Static Shot Rule
       const userCam = this.beatCamOverrides[String(ev.id)] || "";
-      const camMode = userCam || ev.camOverride || choreoCamOverride || (customChoreo && customChoreo.cameraHint) || ev.cameraHint || "";
-      if (camMode === "top_down") {
+      const rawCamMode = userCam || ev.camOverride || choreoCamOverride || (customChoreo && customChoreo.cameraHint) || ev.cameraHint || "";
+      const camMode = this._isToiMode() ? this._resolveSubShotCamera(ev, u, rawCamMode) : rawCamMode;
+      const isToiIndoor = this._isToiMode() && ["phong_ngu", "phong_khach", "lop_hoc", "hanh_lang", "cang_tin", "van_phong", "quan_ca_phe", "trung_tam_thuong_mai"].includes(loc);
+      if (camMode === "flycam_pullback") {
+        const pk = easeOutCubic(u);
+        camPos.set(lerp(0.85, 2.85, pk), lerp(1.65, 4.65, pk) + groundY, lerp(3.8, 8.8, pk) * distMult);
+        camLook.set(0.0, lerp(1.12, 0.85, pk) + groundY, zBase - 0.5);
+        camFov = lerp(36, 48, pk);
+        camTag = "flycam_pullback";
+      } else if (camMode === "top_down") {
         camPos.set(0.3, 10.6 + groundY, 0.4);
         camLook.set(0.3, groundY, -0.4);
         camFov = 46;
@@ -1145,7 +1230,7 @@ export class Studio3DEngine {
       } else if (camMode === "closeup_hand" && aPos) {
         camPos.set(aPos.x + 0.32, 1.05 + groundY, aPos.z + 1.95 * (isPortrait ? 1.02 : 1.0));
         camLook.set(aPos.x + 0.12, 0.94 + groundY, aPos.z);
-        camFov = 34;
+        camFov = 32;
         camTag = "closeup_hand";
       } else if (camMode === "tiny_in_doorway" || (loc === "toa_thap" && camMode !== "closeup_speaker" && camMode !== "closeup_emotion" && camMode !== "closeup_hand")) {
         if (aPos) { aPos.x = 0; aPos.z = -1.45; }
@@ -1159,63 +1244,80 @@ export class Studio3DEngine {
         camTag = "race_side";
       } else if (camMode === "establish_crane") {
         const craneK = easeOutCubic(u);
-        camPos.set(lerp(-1.15, 0.35, craneK), lerp(2.65, 1.38, craneK) + groundY, lerp(5.45, 4.10, craneK) * distMult);
-        camLook.set(0.0, lerp(1.05, 1.16, craneK) + groundY, zBase - 0.15);
-        camFov = 40;
+        camPos.set(lerp(-2.25, -1.35, craneK), lerp(2.55, 1.48, craneK) + groundY, lerp(5.45, 4.35, craneK) * distMult);
+        camLook.set(0.18, lerp(1.02, 1.15, craneK) + groundY, zBase - 0.35);
+        camFov = 39;
         camTag = "establish_crane";
       } else if (camMode === "diagonal_two_shot") {
-        camPos.set(-1.25, 1.28 + groundY, (zBase + 3.55) * distMult);
-        camLook.set(0.18, 1.15 + groundY, zBase - 0.08);
-        camFov = 36;
+        camPos.set(-1.55, 1.32 + groundY, (zBase + 3.65) * distMult);
+        camLook.set(0.22, 1.15 + groundY, zBase - 0.15);
+        camFov = 35;
         camTag = "diagonal_two_shot";
       } else if (camMode === "thirds_left" && aPos) {
-        camPos.set(aPos.x + 1.08, 1.26 + groundY, (aPos.z + 3.15) * distMult);
-        camLook.set(aPos.x + 0.42, 1.16 + groundY, aPos.z);
-        camFov = 35;
+        camPos.set(aPos.x + 1.28, 1.28 + groundY, (aPos.z + 3.25) * distMult);
+        camLook.set(aPos.x + 0.38, 1.16 + groundY, aPos.z);
+        camFov = 34;
         camTag = "thirds_left";
       } else if (camMode === "thirds_right" && aPos) {
-        camPos.set(aPos.x - 1.08, 1.26 + groundY, (aPos.z + 3.15) * distMult);
-        camLook.set(aPos.x - 0.42, 1.16 + groundY, aPos.z);
-        camFov = 35;
+        camPos.set(aPos.x - 1.28, 1.28 + groundY, (aPos.z + 3.25) * distMult);
+        camLook.set(aPos.x - 0.38, 1.16 + groundY, aPos.z);
+        camFov = 34;
         camTag = "thirds_right";
       } else if (camMode === "ots_left" || (camMode === "ots_confront" && aPos && aPos.x <= 0)) {
-        const focus = tPos || aPos;
+        // True 3D Over-the-Shoulder (50mm ≈ 34° FOV): listener blurred foreground shoulder, speaker tack-sharp!
+        const focus = aPos || tPos;
+        const fg = (aPos && tPos && aPos !== tPos) ? tPos : null;
         const fx = focus ? focus.x : 0.3;
         const fz = focus ? focus.z : zBase;
-        camPos.set(fx - 1.48, 1.38 + groundY, (fz + 2.75) * distMult);
-        camLook.set(fx + 0.08, 1.16 + groundY, fz);
+        if (fg && focus) {
+          const side = fg.x <= focus.x ? -1 : 1;
+          camPos.set(fg.x + side * 0.72, 1.36 + groundY, (fg.z + 1.82) * distMult);
+          camLook.set(lerp(fg.x, focus.x, 0.80), 1.18 + groundY, focus.z);
+        } else {
+          const dir = camMode === "ots_left" ? -1 : 1;
+          camPos.set(fx + dir * 1.35, 1.36 + groundY, (fz + 2.95) * distMult);
+          camLook.set(fx - dir * 0.08, 1.18 + groundY, fz);
+        }
         camFov = 34;
         camTag = "ots_left";
       } else if (camMode === "ots_right" || camMode === "ots_confront") {
-        const focus = tPos || aPos;
+        const focus = aPos || tPos;
+        const fg = (aPos && tPos && aPos !== tPos) ? tPos : null;
         const fx = focus ? focus.x : -0.3;
         const fz = focus ? focus.z : zBase;
-        camPos.set(fx + 1.48, 1.38 + groundY, (fz + 2.75) * distMult);
-        camLook.set(fx - 0.08, 1.16 + groundY, fz);
+        if (fg && focus) {
+          const side = fg.x <= focus.x ? -1 : 1;
+          camPos.set(fg.x + side * 0.72, 1.36 + groundY, (fg.z + 1.82) * distMult);
+          camLook.set(lerp(fg.x, focus.x, 0.80), 1.18 + groundY, focus.z);
+        } else {
+          const dir = camMode === "ots_left" ? -1 : 1;
+          camPos.set(fx + dir * 1.35, 1.36 + groundY, (fz + 2.95) * distMult);
+          camLook.set(fx - dir * 0.08, 1.18 + groundY, fz);
+        }
         camFov = 34;
         camTag = "ots_right";
       } else if (camMode === "low_angle_power") {
         const tx = aPos ? aPos.x : 0;
         const tz = aPos ? aPos.z : zBase;
-        camPos.set(tx - 0.42, 0.72 + groundY, (tz + 2.95) * distMult);
+        camPos.set(tx - 0.65, 0.72 + groundY, (tz + 3.05) * distMult);
         camLook.set(tx, 1.36 + groundY, tz);
         camRoll = -0.025;
-        camFov = 39;
+        camFov = 38;
         camTag = "low_angle_power";
       } else if (camMode === "high_angle_drama") {
         const tx = aPos ? aPos.x : 0;
         const tz = aPos ? aPos.z : zBase;
-        camPos.set(tx + 0.85, 2.95 + groundY, (tz + 3.45) * distMult);
+        camPos.set(tx + 1.15, 2.95 + groundY, (tz + 3.55) * distMult);
         camLook.set(tx, 0.78 + groundY, tz);
         camFov = 41;
         camTag = "high_angle_drama";
       } else if (camMode === "dutch_tension" || (isHeroAction && aPos)) {
         const tx = aPos && tPos ? (aPos.x * 0.6 + tPos.x * 0.4) : (aPos ? aPos.x : 0);
         const tz = aPos ? aPos.z : zBase;
-        camPos.set(tx - 0.36, 1.10 + groundY, (tz + 3.45) * distMult);
+        camPos.set(tx - 0.56, 1.10 + groundY, (tz + 3.45) * distMult);
         camLook.set(tx, 1.16 + groundY, tz);
         camRoll = -0.056;
-        camFov = 39;
+        camFov = 38;
         camTag = "dutch_tension";
         if (isHeroAction) {
           particleProg = easeOutCubic(Math.min(1, u * 1.35));
@@ -1224,36 +1326,41 @@ export class Studio3DEngine {
         }
       } else if (camMode === "action_track") {
         const tx = aPos ? aPos.x : 0;
-        camPos.set(lerp(-0.45, 0.45, u) + tx * 0.25, 1.32 + groundY, (zBase + 4.45) * distMult);
-        camLook.set(tx * 0.45, 1.02 + groundY, zBase);
-        camFov = 40;
+        camPos.set(lerp(-0.85, 0.55, u) + tx * 0.25, 1.34 + groundY, (zBase + 4.45) * distMult);
+        camLook.set(tx * 0.45, 1.04 + groundY, zBase);
+        camFov = 39;
         camTag = "action_track";
       } else if (camMode === "closeup_emotion" || camMode === "closeup_speaker") {
+        // Telephoto closeup with dolly push-in, shallow DoF & clean headroom for hair + badges!
         const tx = aPos ? aPos.x : 0;
         const tz = aPos ? aPos.z : zBase;
-        camPos.set(tx + (tx < 0 ? 0.38 : -0.38), 1.30 + groundY, (tz + 2.48) * distMult);
-        camLook.set(tx, 1.22 + groundY, tz);
-        camFov = 33;
+        const side = tx < 0 ? 0.56 : -0.56;
+        camPos.set(tx + side, 1.34 + groundY, (tz + 3.25 - easeOutCubic(u) * 0.20) * distMult);
+        camLook.set(tx, 1.24 + groundY, tz);
+        camFov = 31;
         camTag = "closeup_emotion";
       } else if (loc === "thanh_pho_co" && n >= 2) {
-        camPos.set(0.0, 1.36 + groundY, zBase + 3.15 * distMult);
+        camPos.set(-0.85, 1.36 + groundY, zBase + 3.25 * distMult);
         camLook.set(0.0, 1.18 + groundY, zBase - 0.25);
         camFov = 36;
         camTag = "city_two_shot";
       } else if (isConfront) {
-        camPos.set(0.0, 1.24 + groundY, zBase + 3.45 * distMult);
+        camPos.set(-0.65, 1.24 + groundY, zBase + 3.45 * distMult);
         camLook.set(0.0, 1.14 + groundY, zBase);
-        camFov = 36;
+        camFov = 35;
         camTag = "confront";
       } else if (camMode === "wide" || camMode === "wide_establish") {
-        camPos.set(0, 1.38 + groundY, zBase + 4.65 * distMult);
-        camLook.set(0, 1.14 + groundY, zBase);
+        camPos.set(isToiIndoor ? -1.85 : 0, 1.48 + groundY, zBase + 4.65 * distMult);
+        camLook.set(isToiIndoor ? 0.25 : 0, 1.14 + groundY, zBase - (isToiIndoor ? 0.45 : 0));
         camFov = 40;
         camTag = "wide";
       } else {
-        camPos.set(0, 1.22 + groundY, zBase + 3.45 * distMult);
-        camLook.set(0, 1.12 + groundY, zBase);
-        camFov = 36;
+        // Strict TOI 3/4 default room framing (NEVER flat orthogonal front wall!)
+        const tx = aPos ? aPos.x : 0;
+        const sideSign = (ev.sceneIndex % 2 === 0) ? -1 : 1;
+        camPos.set(isToiIndoor ? (sideSign * 1.45 + tx * 0.25) : 0, isToiIndoor ? 1.38 + groundY : 1.22 + groundY, zBase + (isToiIndoor ? 3.85 : 3.45) * distMult);
+        camLook.set(isToiIndoor ? (sideSign * -0.18 + tx * 0.4) : 0, 1.16 + groundY, zBase - (isToiIndoor ? 0.42 : 0));
+        camFov = isToiIndoor ? 37 : 36;
         camTag = "medium_close";
       }
       // Extra headroom when glowing overhead numbers float above characters' hair!
@@ -1361,8 +1468,8 @@ export class Studio3DEngine {
     // Background crowd extras + stasis aura
     if (this.envMeta && this.envMeta.extras) {
       this.envMeta.extras.forEach((ex, i) => {
-        ex.root.visible = this.styleMode !== "stickman_25d";
-        if (this.styleMode === "stickman_25d") return;
+        ex.root.visible = !this._isToiMode();
+        if (this._isToiMode()) return;
         poseCharacter(ex, {
           pose: i === 2 && ev.location === "hanh_lang" ? "hands_on_hips" : ev.location === "lop_hoc" ? "sit" : "idle",
           emotion: i === 0 ? "ngac_nhien" : i === 2 ? "cuoi" : "lo",
@@ -1417,6 +1524,16 @@ export class Studio3DEngine {
         this.dirLight.intensity = 1.55;
         this.rimLight.color.setHex(0x7cc4ff);
         this.rimLight.intensity = 0.65;
+      } else if (this._isToiMode()) {
+        // TOI Warm Sun Key (#FFF2D6) + Cool Ambient Fill (#D8E6FF) + Warm Rim!
+        this.dirLight.color.setHex(0xfff2d6);
+        this.dirLight.intensity = 1.68;
+        this.dirLight.position.set(5.8, 7.6, 4.6);
+        this.hemiLight.color.setHex(0xd8e6ff);
+        this.hemiLight.groundColor.setHex(0xc8a47e);
+        this.hemiLight.intensity = 0.72;
+        this.rimLight.color.setHex(0xfff2d6);
+        this.rimLight.intensity = 0.65;
       } else {
         this.dirLight.color.setHex(0xfff1d6);
         this.dirLight.intensity = 1.62;
@@ -1462,15 +1579,23 @@ export class Studio3DEngine {
     const blend = canBlend ? smoothstep(0, 0.48, localT) : 1.0;
     const prevState = canBlend && blend < 0.999 ? this._computeBeatState(prevEv, 1.0, prevEv.t1) : null;
 
-    // Apply characters with automatic stepping walk-in + selective stasis aura!
+    // Apply characters with automatic stepping walk-in + selective stasis aura (supports both TOI 3D & Roblox 3D!)
     let heroHoloPos = null;
     curState.chars.forEach((data, name) => {
       const c = this.characters.get(name);
       if (!c) return;
+      if (this._isToiMode() && this._isNonHumanRole(name)) {
+        // Non-human creatures/vehicles keep crisp 2D sprite pass in stickman25d hudOnly overlay!
+        c.root.visible = false;
+        return;
+      }
       c.root.visible = true;
       const charFrozen = Boolean(data.poseOpts.frozen);
       const charHeroActive = isFrozen && !charFrozen;
       if (c.setStasisAura) c.setStasisAura({ frozen: charFrozen, heroActive: charHeroActive });
+
+      const ageSc = (ev.charAges && typeof ev.charAges[name] === "number") ? ev.charAges[name] : 1.0;
+      c.root.scale.setScalar(ageSc);
 
       const pData = prevState && prevState.chars.get(name);
       if (pData && blend < 0.999) {
@@ -1479,14 +1604,25 @@ export class Studio3DEngine {
         const moveDist = Math.hypot(dx, dz);
         c.root.position.set(lerp(pData.x, data.x, blend), lerp(pData.y, data.y, blend), lerp(pData.z, data.z, blend));
         c.root.rotation.set(0, lerpAngle(pData.rotY, data.rotY, blend), 0);
-        const sA = computePoseState(c, pData.poseOpts);
-        const sB = computePoseState(c, data.poseOpts);
-        applyBlendedPose(c, sA, sB, blend, { ...data.poseOpts, moveSpeed: moveDist / 0.48 });
+        if (c.isToi3D) {
+          const sA = computeToiPoseState(c, pData.poseOpts);
+          const sB = computeToiPoseState(c, data.poseOpts);
+          applyToiBlendedPose(c, sA, sB, blend, { ...data.poseOpts, moveSpeed: moveDist / 0.48 });
+        } else {
+          const sA = computePoseState(c, pData.poseOpts);
+          const sB = computePoseState(c, data.poseOpts);
+          applyBlendedPose(c, sA, sB, blend, { ...data.poseOpts, moveSpeed: moveDist / 0.48 });
+        }
       } else {
         c.root.position.set(data.x, data.y, data.z);
         c.root.rotation.set(0, data.rotY, 0);
-        const sB = computePoseState(c, data.poseOpts);
-        applyPoseState(c, sB, data.poseOpts);
+        if (c.isToi3D) {
+          const sB = computeToiPoseState(c, data.poseOpts);
+          applyToiPoseState(c, sB, data.poseOpts);
+        } else {
+          const sB = computePoseState(c, data.poseOpts);
+          applyPoseState(c, sB, data.poseOpts);
+        }
       }
     });
 
@@ -1514,7 +1650,7 @@ export class Studio3DEngine {
 
     if (this.slipTrashCan3D) {
       const stInfo = curState.slipTrash;
-      this.slipTrashCan3D.visible = Boolean(stInfo && stInfo.active && this.styleMode !== "stickman_25d");
+      this.slipTrashCan3D.visible = Boolean(stInfo && stInfo.active);
       if (this.slipTrashCan3D.visible && stInfo) {
         const bw = stInfo.binWorld;
         const gOff = (this.envMeta && this.envMeta.terraceY) || 0;
@@ -1549,13 +1685,13 @@ export class Studio3DEngine {
       });
     }
 
-    // Apply per-beat steady cinematic push-in BEFORE blending so cuts stay 100% C0-continuous
+    // Apply per-beat steady cinematic push-in + 0.02 subtle organic drift BEFORE blending
     const applyCamMotion = (pos, targetEv, targetU, targetT) => {
       const out = pos.clone();
       if (targetEv.timeMode !== "freeze" && targetEv.cameraHint !== "closeup_prop" && targetEv.location !== "hanh_tinh") {
-        out.x += Math.sin(targetT * 0.48) * 0.08 + (targetU - 0.5) * 0.08;
-        out.y += Math.sin(targetT * 0.95) * 0.02;
-        out.z -= easeOutCubic(targetU) * 0.22;
+        out.x += Math.sin(targetT * 0.48) * 0.055 + Math.sin(targetT * 1.15) * 0.02 + (targetU - 0.5) * 0.06;
+        out.y += Math.cos(targetT * 0.92) * 0.02;
+        out.z -= easeOutCubic(targetU) * 0.16;
       }
       if (targetEv.impact) {
         out.z *= 0.90;
@@ -1583,28 +1719,71 @@ export class Studio3DEngine {
     this.camera.lookAt(camLook);
     if (Math.abs(camRoll) > 0.0005) this.camera.rotateZ(camRoll);
 
-    // --- 2.5D HYBRID STICKMAN MODE: Sunlit 3D World + 2D Vector Stickman Characters ---
-    if (this.styleMode === "stickman_25d") {
-      this._hideAllDynamic();
+    // --- TOI 2.5D/3D STYLIZED TOON MODE: Real 3D Outlined Characters + Speaker-Tracked DoF + Projected 2D HUD ---
+    if (this._isToiMode()) {
       const hiddenTop = [];
       if (curState.camTag === "top_down" && this.envGroup) {
         this.envGroup.traverse((o) => {
           if (o.visible && o.userData && o.userData.noTopDown) { o.visible = false; hiddenTop.push(o); }
         });
       }
+      // Update world matrices once so speaker DoF distance & 3D head projections are razor accurate!
+      this.scene.updateMatrixWorld(true);
+      this.camera.updateMatrixWorld(true);
+
+      let focusDist = Math.max(1.2, camPos.distanceTo(camLook));
+      const focusName = (ev.type === "dialogue" && ev.speaker && this.characters.has(ev.speaker))
+        ? ev.speaker
+        : (ev.activeActor && this.characters.has(ev.activeActor) ? ev.activeActor : "");
+      if (focusName && this.characters.get(focusName).root.visible) {
+        const fp = new THREE.Vector3();
+        this.characters.get(focusName).headGroup.getWorldPosition(fp);
+        focusDist = Math.max(1.0, camPos.distanceTo(fp));
+      }
       if (this.bokehPass && this.bokehPass.uniforms && this.bokehPass.uniforms.focus) {
-        this.bokehPass.uniforms.focus.value = Math.max(1.2, camPos.distanceTo(camLook));
+        this.bokehPass.uniforms.focus.value = focusDist;
+        const isTightShot = curState.camTag === "closeup_emotion" || curState.camTag === "ots_left" || curState.camTag === "ots_right";
+        const isWideShot = curState.camTag === "establish_crane" || curState.camTag === "flycam_pullback" || curState.camTag === "wide" || curState.camTag === "tiny_in_doorway";
+        if (this.bokehPass.uniforms.aperture) {
+          this.bokehPass.uniforms.aperture.value = isTightShot ? 0.00026 : isWideShot ? 0.00005 : 0.00009;
+        }
         this.bokehPass.enabled = this.dofEnabled && ev.location !== "hanh_tinh";
       }
       if (this.composer) this.composer.render();
       else this.renderer.render(this.scene, this.camera);
       for (const o of hiddenTop) o.visible = true;
 
+      // Exact screen-space anchor right above each visible 3D character's hair for badges/numbers/thought bubbles
+      const headAnchorMap = {};
+      curState.chars.forEach((_d, nm) => {
+        const chObj = this.characters.get(nm);
+        if (!chObj || !chObj.root.visible || !chObj.headGroup) return;
+        const wp = new THREE.Vector3();
+        chObj.headGroup.getWorldPosition(wp);
+        wp.y += 0.56 * (chObj.root.scale.y || 1);
+        wp.project(this.camera);
+        if (wp.z > -1 && wp.z < 1) {
+          headAnchorMap[nm] = {
+            x: (wp.x * 0.5 + 0.5) * this.width,
+            y: (-wp.y * 0.5 + 0.5) * this.height,
+          };
+        }
+      });
+
       ctx.save();
       ctx.clearRect(0, 0, this.width, this.height);
-      ctx.filter = isRewind ? "sepia(22%) hue-rotate(210deg) saturate(135%)" : "contrast(104%) saturate(108%)";
+      ctx.filter = isRewind ? "sepia(22%) hue-rotate(210deg) saturate(135%)" : "contrast(104%) saturate(106%)";
       ctx.drawImage(this.glCanvas, 0, 0, this.width, this.height);
       ctx.filter = "none";
+
+      // Soft warm corner vignette framing the 3D scene
+      const vig = ctx.createRadialGradient(this.width / 2, this.height / 2, this.height * 0.36, this.width / 2, this.height / 2, this.width * 0.74);
+      vig.addColorStop(0, "rgba(0,0,0,0)");
+      vig.addColorStop(1, isFrozen ? "rgba(14,116,144,0.34)" : isRewind ? "rgba(38,14,72,0.38)" : "rgba(36,27,75,0.16)");
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, this.width, this.height);
+
+      if (curState.showSpeedLines && !isFrozen) this._drawSpeedLines(ctx, this.curTime);
 
       const lip = this._sampleLipSync(ev, u);
       const smRes = this.stickman25d.renderOverlay(ctx, {
@@ -1614,6 +1793,8 @@ export class Studio3DEngine {
         slipTrash: curState.slipTrash,
         title: this.parsed?.title || "",
         lang: this.lang,
+        hudOnly: true,
+        headAnchorMap,
       });
 
       const dispText = ev.displayText || ev.text;

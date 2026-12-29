@@ -495,94 +495,337 @@ function buildLopHoc(root, labels) {
   return { clock, extras };
 }
 
+// --- TOI Cozy 3/4 Stylized Room Helpers (v3.0.0 — matching irlvsHaVVl4 / Ảnh 2!) ---
+function makeWallpaperTexture(baseHex = "#eddcb6", sprigHex = "#d9c291", repeatX = 4, repeatY = 2) {
+  const c = document.createElement("canvas");
+  c.width = 256; c.height = 256;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillStyle = sprigHex;
+  ctx.strokeStyle = sprigHex;
+  ctx.lineWidth = 3;
+  for (let y = 32; y < 256; y += 64) {
+    for (let x = 32; x < 256; x += 64) {
+      const ox = (Math.floor(y / 64) % 2) * 32;
+      const sx = (x + ox) % 256;
+      ctx.beginPath(); ctx.moveTo(sx, y + 10); ctx.lineTo(sx, y - 10); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(sx - 6, y - 3, 6, 3, -0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(sx + 6, y - 6, 6, 3, 0.5, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function makeWainscotTexture(baseHex = "#76a28e", grooveHex = "#5c8573", repeatX = 6) {
+  const c = document.createElement("canvas");
+  c.width = 256; c.height = 256;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, 256, 256);
+  for (let x = 0; x < 256; x += 32) {
+    ctx.fillStyle = x % 64 === 0 ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.04)";
+    ctx.fillRect(x, 0, 32, 256);
+    ctx.fillStyle = grooveHex;
+    ctx.fillRect(x, 0, 3, 256);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, 1);
+  return tex;
+}
+
+function makePlayRugTexture() {
+  const c = document.createElement("canvas");
+  c.width = 512; c.height = 384;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#e8eedc";
+  ctx.fillRect(0, 0, 512, 384);
+  ctx.strokeStyle = "#8eb89b";
+  ctx.lineWidth = 18;
+  ctx.strokeRect(10, 10, 492, 364);
+  ctx.fillStyle = "#b8d6b2";
+  ctx.beginPath(); ctx.ellipse(120, 290, 95, 58, 0.2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#f2d896";
+  ctx.beginPath(); ctx.ellipse(395, 110, 88, 62, -0.15, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#c9dfea";
+  ctx.beginPath(); ctx.ellipse(270, 215, 110, 72, 0.08, 0, Math.PI * 2); ctx.fill();
+  // Cute painted miniature trees on play rug
+  for (const [tx, ty] of [[110, 120], [160, 260], [380, 250]]) {
+    ctx.fillStyle = "#8c6239"; ctx.fillRect(tx - 4, ty, 8, 18);
+    ctx.fillStyle = "#61986e"; ctx.beginPath(); ctx.arc(tx, ty - 6, 18, 0, Math.PI * 2); ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function addCornerContactAO(root, w = 12, d = 10, backZ = -3.8, leftX = -5.5, rightX = 5.5) {
+  const mkGrad = () => {
+    const c = document.createElement("canvas");
+    c.width = 64; c.height = 64;
+    const ctx = c.getContext("2d");
+    const g = ctx.createLinearGradient(0, 0, 0, 64);
+    g.addColorStop(0, "rgba(36, 27, 75, 0.30)");
+    g.addColorStop(1, "rgba(36, 27, 75, 0.0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  };
+  const tex = mkGrad();
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
+  const backStrip = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.65), mat);
+  backStrip.rotation.x = -Math.PI / 2;
+  backStrip.position.set(0, 0.006, backZ + 0.32);
+  backStrip.userData.noDepthFX = true;
+  root.add(backStrip);
+
+  const leftStrip = new THREE.Mesh(new THREE.PlaneGeometry(d, 0.65), mat);
+  leftStrip.rotation.x = -Math.PI / 2;
+  leftStrip.rotation.z = -Math.PI / 2;
+  leftStrip.position.set(leftX + 0.32, 0.006, 0.2);
+  leftStrip.userData.noDepthFX = true;
+  root.add(leftStrip);
+
+  const rightStrip = new THREE.Mesh(new THREE.PlaneGeometry(d, 0.65), mat);
+  rightStrip.rotation.x = -Math.PI / 2;
+  rightStrip.rotation.z = Math.PI / 2;
+  rightStrip.position.set(rightX - 0.32, 0.006, 0.2);
+  rightStrip.userData.noDepthFX = true;
+  root.add(rightStrip);
+}
+
+function addFloorSunPatch(root, x = 0.8, z = -0.2, w = 4.2, d = 3.2, rotY = -0.22) {
+  const c = document.createElement("canvas");
+  c.width = 256; c.height = 256;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "rgba(255, 244, 198, 0.34)";
+  ctx.fillRect(10, 10, 236, 236);
+  ctx.clearRect(122, 0, 12, 256);
+  ctx.clearRect(0, 122, 256, 12);
+  const tex = new THREE.CanvasTexture(c);
+  const patch = new THREE.Mesh(
+    new THREE.PlaneGeometry(w, d),
+    new THREE.MeshBasicMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  patch.rotation.x = -Math.PI / 2;
+  patch.rotation.z = rotY;
+  patch.position.set(x, 0.012, z);
+  patch.userData.noDepthFX = true;
+  root.add(patch);
+}
+
+function addFramedArt(root, x, y, z, w, h, kind = "family", rotY = 0) {
+  const c = document.createElement("canvas");
+  c.width = 256; c.height = 192;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#fff9ed"; ctx.fillRect(0, 0, 256, 192);
+  if (kind === "cat") {
+    ctx.fillStyle = "#f2b84b";
+    ctx.beginPath(); ctx.arc(128, 108, 44, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(92, 82); ctx.lineTo(100, 44); ctx.lineTo(122, 70); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(164, 82); ctx.lineTo(156, 44); ctx.lineTo(134, 70); ctx.fill();
+    ctx.fillStyle = "#241b4b";
+    ctx.beginPath(); ctx.arc(114, 102, 5, 0, Math.PI * 2); ctx.arc(142, 102, 5, 0, Math.PI * 2); ctx.fill();
+  } else {
+    // Stick-figure family drawing matching TOI cozy room wall art!
+    ctx.strokeStyle = "#241b4b"; ctx.lineWidth = 5;
+    for (const [fx, r, hy] of [[68, 16, 78], [116, 15, 84], [160, 12, 102], [198, 11, 110]]) {
+      ctx.beginPath(); ctx.arc(fx, hy, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(fx, hy + r); ctx.lineTo(fx, 152); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(fx - 12, hy + r + 14); ctx.lineTo(fx + 12, hy + r + 14); ctx.stroke();
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const grp = new THREE.Group();
+  grp.position.set(x, y, z);
+  grp.rotation.y = rotY;
+  grp.add(makeRoundedBox(w + 0.10, h + 0.10, 0.05, kind === "cat" ? 0xc06a8a : 0xd9a14a, 0, 0, 0, 0.55, 0.02));
+  const art = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex }));
+  art.position.z = 0.028;
+  grp.add(art);
+  root.add(grp);
+}
+
+function addOpenHallwayDoor(root, x = 0.25, z = -3.8) {
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0xf4ece0, roughness: 0.52 });
+  // Outer cream doorframe beams
+  const l = new THREE.Mesh(RBOX(0.18, 2.72, 0.30, 0.03), frameMat); l.position.set(x - 0.86, 1.36, z + 0.08); l.castShadow = true;
+  const r = new THREE.Mesh(RBOX(0.18, 2.72, 0.30, 0.03), frameMat); r.position.set(x + 0.86, 1.36, z + 0.08); r.castShadow = true;
+  const t = new THREE.Mesh(RBOX(1.94, 0.20, 0.32, 0.03), frameMat); t.position.set(x, 2.76, z + 0.08); t.castShadow = true;
+  root.add(l, r, t);
+
+  // Recessed lit back hallway/kitchenette room behind doorway (z = -3.8 .. -6.5) for real 3D depth!
+  const backFloor = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 3.0), new THREE.MeshStandardMaterial({ color: 0xc2986b, roughness: 0.58 }));
+  backFloor.rotation.x = -Math.PI / 2; backFloor.position.set(x, 0.002, z - 1.5); backFloor.receiveShadow = true;
+  root.add(backFloor);
+  root.add(makeBox(4.4, 3.8, 0.2, 0xe8d9be, x, 1.9, z - 2.95, 0.85));
+  root.add(makeBox(4.4, 1.15, 0.18, 0x82b3a4, x, 0.58, z - 2.86, 0.72));
+  // Subtle kitchenette shelf & chair inside back room
+  root.add(makeRoundedBox(1.5, 0.78, 0.52, 0x99d1c2, x - 0.65, 0.39, z - 2.45, 0.5, 0.03));
+  root.add(makeRoundedBox(0.95, 0.07, 0.40, 0xd8a878, x + 0.55, 0.74, z - 2.15, 0.48, 0.02));
+  const backLight = new THREE.PointLight(0xfff0cc, 1.25, 6.5);
+  backLight.position.set(x, 2.45, z - 1.4);
+  root.add(backLight);
+}
+
+function addCurtainedPatioWindow(root, sideX = 5.45, z = -1.2, isNight = false) {
+  const g = new THREE.Group();
+  g.position.set(sideX, 0, z);
+  g.rotation.y = sideX > 0 ? -Math.PI / 2 : Math.PI / 2;
+
+  // Outside bright garden sky & lush green stylized foliage!
+  const skyTex = isNight
+    ? makeSkyTexture("#0f172a", "#1e3a8a", "#3b82f6")
+    : makeSkyTexture("#59a8f8", "#bde0fe", "#fff6d8");
+  const winPane = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 2.65), new THREE.MeshBasicMaterial({ map: skyTex }));
+  winPane.position.set(0, 1.68, -0.14);
+  g.add(winPane);
+
+  if (!isNight) {
+    const foliageMat1 = new THREE.MeshStandardMaterial({ color: 0x4ca657, roughness: 0.78 });
+    const foliageMat2 = new THREE.MeshStandardMaterial({ color: 0x67bf69, roughness: 0.74 });
+    for (const [fx, fy, fr] of [[-0.85, 1.9, 0.68], [0.1, 2.25, 0.76], [0.88, 1.72, 0.62], [0.25, 1.15, 0.58]]) {
+      const bush = new THREE.Mesh(new THREE.SphereGeometry(fr, 14, 10), fx > 0 ? foliageMat2 : foliageMat1);
+      bush.position.set(fx, fy, -0.95);
+      g.add(bush);
+    }
+  }
+
+  // White beveled patio window frame
+  const fMat = 0xf8f3e8;
+  g.add(makeRoundedBox(3.38, 0.16, 0.24, fMat, 0, 3.04, 0.0, 0.45, 0.03));
+  g.add(makeRoundedBox(3.38, 0.14, 0.24, fMat, 0, 0.34, 0.0, 0.45, 0.03));
+  g.add(makeRoundedBox(0.16, 2.82, 0.24, fMat, -1.62, 1.68, 0.0, 0.45, 0.03));
+  g.add(makeRoundedBox(0.16, 2.82, 0.24, fMat, 1.62, 1.68, 0.0, 0.45, 0.03));
+
+  // Pleated 3D cream curtains + wooden rod
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 3.9, 12), new THREE.MeshStandardMaterial({ color: 0x8b5e34, roughness: 0.5 }));
+  rod.rotation.z = Math.PI / 2;
+  rod.position.set(0, 3.22, 0.18);
+  g.add(rod);
+  const curtMat = new THREE.MeshStandardMaterial({ color: 0xeee1c4, roughness: 0.85 });
+  for (let i = 0; i < 4; i++) {
+    const fold = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 3.05, 10), curtMat);
+    fold.position.set(-1.72 + i * 0.16, 1.68, 0.18 + (i % 2) * 0.03);
+    g.add(fold);
+  }
+  root.add(g);
+}
+
 function buildPhongNgu(root, timeOfDay = "sang") {
   const isNight = timeOfDay === "toi";
-  const wood = makeWoodTexture(isNight ? "#9e7552" : "#c9a074", isNight ? "#845f3f" : "#b08456", 3);
+  const wood = makeWoodTexture(isNight ? "#9e7552" : "#cf9e6e", isNight ? "#845f3f" : "#b38152", 4);
   const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(14, 12),
-    new THREE.MeshStandardMaterial({ map: wood.map, bumpMap: wood.bumpMap, bumpScale: 0.016, roughness: 0.52 })
+    new THREE.PlaneGeometry(13, 11),
+    new THREE.MeshStandardMaterial({ map: wood.map, bumpMap: wood.bumpMap, bumpScale: 0.018, roughness: 0.48 })
   );
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   root.add(floor);
-  root.add(makeBox(14, 5.0, 0.25, isNight ? 0x465882 : 0xd8e6f8, 0, 2.5, -3.8, 0.85));
-  root.add(makeBox(14, 0.18, 0.30, isNight ? 0x334155 : 0xf1f5f9, 0, 0.09, -3.72, 0.65)); // baseboard
-  root.add(makeBox(0.25, 5.0, 12, isNight ? 0x3f5077 : 0xcbdcf2, -6.5, 2.5, 0, 0.85));
-  root.add(makeBox(0.25, 5.0, 12, isNight ? 0x3f5077 : 0xcbdcf2, 6.5, 2.5, 0, 0.85));
 
-  // Window: sunny blue sky + morning sunbeam in daytime, moonlit night sky only at night!
-  const winTex = isNight
-    ? makeSkyTexture("#0f172a", "#1e3a8a", "#3b82f6")
-    : makeSkyTexture("#4da3ff", "#bae6fd", "#fef9c3");
-  const win = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 1.9), new THREE.MeshBasicMaterial({ map: winTex }));
-  win.position.set(-0.2, 2.6, -3.65);
-  root.add(win);
-  root.add(makeRoundedBox(2.78, 0.12, 0.18, 0xf8fafc, -0.2, 1.62, -3.60, 0.45, 0.03));
-  root.add(makeRoundedBox(2.72, 0.10, 0.14, 0xf8fafc, -0.2, 3.55, -3.60, 0.45, 0.03));
-  if (isNight) {
-    const moon = new THREE.Mesh(new THREE.CircleGeometry(0.36, 24), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
-    moon.position.set(0.35, 2.95, -3.62);
-    root.add(moon);
-  } else {
-    // Clean white window cross-mullions & warm morning sunlight beam
-    root.add(makeBox(0.07, 1.9, 0.06, 0xf8fafc, -0.2, 2.6, -3.61, 0.4));
-    root.add(makeBox(2.5, 0.07, 0.06, 0xf8fafc, -0.2, 2.6, -3.61, 0.4));
-    addSunShafts(root, [[0.15, 2.25, -1.55, -0.28]]);
+  // Two-tone cozy TOI bedroom walls (warm cream sprig wallpaper + sage wainscoting + crown molding!)
+  const wallTex = makeWallpaperTexture(isNight ? "#4f5f85" : "#efe2c2", isNight ? "#3f4e73" : "#d9c59a", 4, 2);
+  const wainsTex = makeWainscotTexture(isNight ? "#38516b" : "#7ca3b8", isNight ? "#2a3e54" : "#61869c", 6);
+  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.86 });
+  const wainsMat = new THREE.MeshStandardMaterial({ map: wainsTex, roughness: 0.72 });
+
+  const backWall = new THREE.Mesh(new THREE.BoxGeometry(13, 4.6, 0.24), wallMat);
+  backWall.position.set(0, 2.3, -3.8); backWall.receiveShadow = true; root.add(backWall);
+  const backWains = new THREE.Mesh(new THREE.BoxGeometry(13, 1.15, 0.27), wainsMat);
+  backWains.position.set(0, 0.58, -3.79); backWains.receiveShadow = true; root.add(backWains);
+  root.add(makeRoundedBox(13, 0.10, 0.34, 0xf6efe0, 0, 1.17, -3.78, 0.52, 0.02));
+  root.add(makeRoundedBox(13, 0.16, 0.34, 0xf6efe0, 0, 0.08, -3.78, 0.55, 0.02));
+
+  // Left & Right side walls for genuine 3/4 corner camera perspective!
+  const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.24, 4.6, 11), wallMat);
+  leftWall.position.set(-5.6, 2.3, 0.4); leftWall.receiveShadow = true; root.add(leftWall);
+  const leftWains = new THREE.Mesh(new THREE.BoxGeometry(0.27, 1.15, 11), wainsMat);
+  leftWains.position.set(-5.59, 0.58, 0.4); root.add(leftWains);
+
+  const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.24, 4.6, 11), wallMat);
+  rightWall.position.set(5.6, 2.3, 0.4); rightWall.receiveShadow = true; root.add(rightWall);
+  const rightWains = new THREE.Mesh(new THREE.BoxGeometry(0.27, 1.15, 11), wainsMat);
+  rightWains.position.set(5.59, 0.58, 0.4); root.add(rightWains);
+
+  // Soft pastel ceiling
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(13, 11), new THREE.MeshStandardMaterial({ color: isNight ? 0x3b486b : 0xf4ecdc, roughness: 0.9 }));
+  ceil.rotation.x = Math.PI / 2; ceil.position.set(0, 4.55, 0.4); root.add(ceil);
+
+  // Corner Ambient Occlusion strips
+  addCornerContactAO(root, 12, 10, -3.68, -5.48, 5.48);
+
+  // Right curtained window letting in warm morning sunlight onto oak floor!
+  addCurtainedPatioWindow(root, 5.46, -1.0, isNight);
+  if (!isNight) {
+    addSunShafts(root, [[2.65, 2.2, -1.0, 0.42], [1.4, 2.1, -0.4, 0.42]]);
+    addFloorSunPatch(root, 1.65, -0.45, 4.2, 3.0, -0.18);
   }
 
-  const p1 = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.45), new THREE.MeshBasicMaterial({ map: makePosterTexture("space") }));
-  p1.position.set(-3.1, 2.75, -3.64);
-  root.add(p1);
+  // Soft pastel bedside rug
+  const rug = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.2, 2.8),
+    new THREE.MeshStandardMaterial({ map: makePlayRugTexture(), roughness: 0.95 })
+  );
+  rug.rotation.x = -Math.PI / 2; rug.position.set(-0.2, 0.008, -0.4); rug.receiveShadow = true;
+  rug.userData.noDepthFX = true;
+  root.add(rug);
 
-  // Cozy beveled bed (left side)
-  root.add(makeRoundedBox(2.3, 0.48, 3.15, 0x64748b, -3.05, 0.24, -1.75, 0.72, 0.06));
-  root.add(makeRoundedBox(2.14, 0.26, 2.34, 0x3b82f6, -3.05, 0.58, -1.35, 0.75, 0.07));
-  root.add(makeRoundedBox(1.58, 0.20, 0.62, 0xf8fafc, -3.05, 0.65, -2.85, 0.8, 0.08));
+  // Wall framed art & cozy wall shelf (replacing plain flat poster!)
+  addFramedArt(root, -2.5, 2.55, -3.65, 1.15, 0.88, "family");
+  addFramedArt(root, -1.1, 2.65, -3.65, 0.72, 0.58, "cat");
+  root.add(makeRoundedBox(1.8, 0.08, 0.36, 0xc28f61, 1.9, 2.55, -3.55, 0.52, 0.02));
+  root.add(makePottedPlant(2.35, 2.59, -3.55, 0.42));
 
-  // Full-length standing bedroom mirror (angled cleanly toward center floor!)
+  // Cozy beveled bed (left corner)
+  root.add(makeRoundedBox(2.25, 0.46, 3.05, 0x8d6342, -3.45, 0.23, -1.85, 0.65, 0.06));
+  root.add(makeRoundedBox(2.12, 0.28, 2.38, 0x4b8fe8, -3.45, 0.56, -1.52, 0.75, 0.08));
+  root.add(makeRoundedBox(1.52, 0.22, 0.62, 0xf8fafc, -3.45, 0.66, -2.95, 0.82, 0.09));
+
+  // Full-length beveled oak standing bedroom mirror (angled cleanly toward hero!)
   const mirrorGroup = new THREE.Group();
-  mirrorGroup.position.set(1.42, 0, -2.05);
-  mirrorGroup.rotation.y = -0.34;
-  // Wooden easel back stand & bottom rail
-  mirrorGroup.add(makeRoundedBox(0.96, 2.08, 0.09, 0x8b5e34, 0, 1.12, 0, 0.55, 0.03));
+  mirrorGroup.position.set(1.38, 0, -2.35);
+  mirrorGroup.rotation.y = -0.38;
+  mirrorGroup.add(makeRoundedBox(0.96, 2.12, 0.10, 0x8b5e34, 0, 1.14, 0, 0.52, 0.04));
   const glassMat = new THREE.MeshStandardMaterial({
-    color: isNight ? 0x94a3b8 : 0xe0f2fe,
-    metalness: 0.45,
+    color: isNight ? 0x94a3b8 : 0xdcf2ff,
+    metalness: 0.48,
     roughness: 0.08,
     emissive: isNight ? 0x1e293b : 0xbae6fd,
-    emissiveIntensity: isNight ? 0.12 : 0.28,
+    emissiveIntensity: isNight ? 0.10 : 0.22,
   });
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.80, 1.88), glassMat);
-  glass.position.set(0, 1.12, 0.052);
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 1.90), glassMat);
+  glass.position.set(0, 1.14, 0.056);
   mirrorGroup.add(glass);
-  // Crisp diagonal specular sheen streaks on mirror glass
-  const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.52 });
+  const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 });
   const sh1 = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 1.65), shineMat);
-  sh1.position.set(-0.14, 1.24, 0.056); sh1.rotation.z = -0.38;
+  sh1.position.set(-0.14, 1.24, 0.06); sh1.rotation.z = -0.36;
   const sh2 = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 1.20), shineMat);
-  sh2.position.set(0.06, 1.10, 0.056); sh2.rotation.z = -0.38;
+  sh2.position.set(0.06, 1.10, 0.06); sh2.rotation.z = -0.36;
   mirrorGroup.add(sh1, sh2);
-  // Stand feet
-  mirrorGroup.add(makeRoundedBox(0.92, 0.08, 0.56, 0x6f4726, 0, 0.04, -0.06, 0.6, 0.02));
-  mirrorGroup.add(makeRoundedBox(0.08, 1.4, 0.08, 0x6f4726, -0.34, 0.68, -0.28, 0.6, 0.02));
-  mirrorGroup.add(makeRoundedBox(0.08, 1.4, 0.08, 0x6f4726, 0.34, 0.68, -0.28, 0.6, 0.02));
+  mirrorGroup.add(makeRoundedBox(0.92, 0.09, 0.54, 0x6f4726, 0, 0.045, -0.05, 0.6, 0.02));
   root.add(mirrorGroup);
 
-  // Study desk (shifted slightly right so bed, mirror, and center floor stay cleanly separated)
-  root.add(makeRoundedBox(2.05, 0.10, 0.96, 0xc28f61, 3.15, 0.78, -2.55, 0.55, 0.03));
-  root.add(makeRoundedBox(0.12, 0.78, 0.82, 0x785032, 2.24, 0.39, -2.55, 0.6, 0.02));
-  root.add(makeRoundedBox(0.12, 0.78, 0.82, 0x785032, 4.06, 0.39, -2.55, 0.6, 0.02));
+  // Study desk + terracotta indoor plant
+  root.add(makeRoundedBox(1.85, 0.10, 0.88, 0xc99664, 3.35, 0.78, -2.65, 0.52, 0.03));
+  root.add(makeRoundedBox(0.12, 0.78, 0.78, 0x785032, 2.52, 0.39, -2.65, 0.6, 0.02));
+  root.add(makeRoundedBox(0.12, 0.78, 0.78, 0x785032, 4.18, 0.39, -2.65, 0.6, 0.02));
   const lampShade = new THREE.Mesh(
-    new THREE.ConeGeometry(0.28, 0.36, 20),
-    new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfde047, emissiveIntensity: isNight ? 1.5 : 0.32, roughness: 0.3 })
+    new THREE.ConeGeometry(0.26, 0.34, 20),
+    new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfde047, emissiveIntensity: isNight ? 1.5 : 0.28, roughness: 0.3 })
   );
-  lampShade.position.set(3.55, 1.32, -2.6);
+  lampShade.position.set(3.65, 1.32, -2.65);
   root.add(lampShade);
-  const lampLight = new THREE.PointLight(0xfef08a, isNight ? 5.2 : 1.1, 10);
-  lampLight.position.set(3.05, 1.8, -1.8);
-  root.add(lampLight);
+  root.add(makePottedPlant(4.35, 0, -1.75, 1.15));
 
-  // Stool + blue water basin wrapped in basinGroup — hidden unless beat actually uses dunk_face / chậu nước!
+  // Optional water basin (hidden unless beat uses dunk_face / chậu nước)
   const basinGroup = new THREE.Group();
   basinGroup.add(makeRoundedBox(1.18, 0.52, 0.90, 0xb07c4f, 0.2, 0.26, 0.98, 0.6, 0.04));
   const basin = new THREE.Mesh(
@@ -600,7 +843,7 @@ function buildPhongNgu(root, timeOfDay = "sang") {
   basinGroup.visible = false;
   root.add(basinGroup);
 
-  const clock = makeClock(3.6, 3.1, -3.63);
+  const clock = makeClock(0.05, 3.05, -3.65);
   root.add(clock.group);
   return { clock, waterDisc, basinGroup, mirrorGroup, basinPos: new THREE.Vector3(0.2, 0.82, 0.98) };
 }
@@ -728,15 +971,80 @@ function buildDuongPho(root) {
 }
 
 function buildPhongKhach(root) {
-  const wood = makeWoodTexture("#d6b58f", "#bc966c", 3);
-  root.add(new THREE.Mesh(new THREE.PlaneGeometry(16, 12), new THREE.MeshStandardMaterial({ map: wood.map, bumpMap: wood.bumpMap, bumpScale: 0.014, roughness: 0.5 })).rotateX(-Math.PI / 2));
-  root.add(makeBox(16, 5.0, 0.25, 0xfef3c7, 0, 2.5, -4.4, 0.85));
-  root.add(makeRoundedBox(4.5, 0.05, 3.0, 0x3b82f6, 0, 0.025, -0.5, 0.95, 0.02));
-  root.add(makeRoundedBox(3.6, 0.65, 1.2, 0x0f766e, 0, 0.33, -2.5, 0.78, 0.09));
-  root.add(makeRoundedBox(3.6, 0.95, 0.36, 0x115e59, 0, 0.85, -3.0, 0.78, 0.08));
-  root.add(makeRoundedBox(1.85, 0.42, 0.92, 0x92400e, 0, 0.21, -0.8, 0.48, 0.05));
-  root.add(makePottedPlant(-3.6, 0, -2.9, 1.2));
-  const clock = makeClock(3.8, 3.1, -4.24);
+  // Cozy TOI Living Room / Playroom — direct 3D match to reference Ảnh 2 (irlvsHaVVl4)!
+  const wood = makeWoodTexture("#cf9a62", "#ad7946", 4);
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(14, 11),
+    new THREE.MeshStandardMaterial({ map: wood.map, bumpMap: wood.bumpMap, bumpScale: 0.018, roughness: 0.44 })
+  );
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; root.add(floor);
+
+  const wallTex = makeWallpaperTexture("#ecdab2", "#d6be8c", 5, 2);
+  const wainsTex = makeWainscotTexture("#6f9c88", "#57816f", 7);
+  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.86 });
+  const wainsMat = new THREE.MeshStandardMaterial({ map: wainsTex, roughness: 0.72 });
+
+  // Split back wall with OPEN doorway revealing lit hallway/kitchenette behind!
+  const backL = new THREE.Mesh(new THREE.BoxGeometry(5.6, 4.6, 0.24), wallMat);
+  backL.position.set(-3.45, 2.3, -3.8); backL.receiveShadow = true; root.add(backL);
+  const backR = new THREE.Mesh(new THREE.BoxGeometry(4.9, 4.6, 0.24), wallMat);
+  backR.position.set(3.55, 2.3, -3.8); backR.receiveShadow = true; root.add(backR);
+  const backTop = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.85, 0.24), wallMat);
+  backTop.position.set(0.25, 3.68, -3.8); backTop.receiveShadow = true; root.add(backTop);
+
+  // Sage-green lower wainscoting strips + chair rail & baseboard
+  const wl = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.15, 0.27), wainsMat); wl.position.set(-3.45, 0.58, -3.79); root.add(wl);
+  const wr = new THREE.Mesh(new THREE.BoxGeometry(4.9, 1.15, 0.27), wainsMat); wr.position.set(3.55, 0.58, -3.79); root.add(wr);
+  root.add(makeRoundedBox(5.6, 0.09, 0.34, 0xf6efe0, -3.45, 1.17, -3.78, 0.5, 0.02));
+  root.add(makeRoundedBox(4.9, 0.09, 0.34, 0xf6efe0, 3.55, 1.17, -3.78, 0.5, 0.02));
+  root.add(makeRoundedBox(5.6, 0.16, 0.34, 0xf6efe0, -3.45, 0.08, -3.78, 0.52, 0.02));
+  root.add(makeRoundedBox(4.9, 0.16, 0.34, 0xf6efe0, 3.55, 0.08, -3.78, 0.52, 0.02));
+
+  // Side walls for true 3/4 corner room depth
+  const leftW = new THREE.Mesh(new THREE.BoxGeometry(0.24, 4.6, 11), wallMat); leftW.position.set(-5.6, 2.3, 0.4); root.add(leftW);
+  const leftWains = new THREE.Mesh(new THREE.BoxGeometry(0.27, 1.15, 11), wainsMat); leftWains.position.set(-5.59, 0.58, 0.4); root.add(leftWains);
+  const rightW = new THREE.Mesh(new THREE.BoxGeometry(0.24, 4.6, 11), wallMat); rightW.position.set(5.6, 2.3, 0.4); root.add(rightW);
+  const rightWains = new THREE.Mesh(new THREE.BoxGeometry(0.27, 1.15, 11), wainsMat); rightWains.position.set(5.59, 0.58, 0.4); root.add(rightWains);
+
+  // Soft ceiling + crown molding + corner AO
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(13, 11), new THREE.MeshStandardMaterial({ color: 0xf4ecdc, roughness: 0.9 }));
+  ceil.rotation.x = Math.PI / 2; ceil.position.set(0, 4.55, 0.4); root.add(ceil);
+  addCornerContactAO(root, 12, 10, -3.68, -5.48, 5.48);
+
+  // Open hallway doorway leading into lit kitchenette room!
+  addOpenHallwayDoor(root, 0.25, -3.8);
+
+  // Tall curtained patio door/window on right wall casting diagonal warm sunlight!
+  addCurtainedPatioWindow(root, 5.46, -1.1, false);
+  addSunShafts(root, [[2.8, 2.2, -0.8, 0.42], [1.4, 2.0, -0.2, 0.42]]);
+  addFloorSunPatch(root, 1.15, 0.42, 4.8, 3.2, -0.20);
+
+  // Pastel patterned play-rug in foreground center
+  const rug = new THREE.Mesh(
+    new THREE.PlaneGeometry(5.6, 3.4),
+    new THREE.MeshStandardMaterial({ map: makePlayRugTexture(), roughness: 0.95 })
+  );
+  rug.rotation.x = -Math.PI / 2; rug.position.set(0.2, 0.008, 0.55); rug.receiveShadow = true;
+  rug.userData.noDepthFX = true;
+  root.add(rug);
+
+  // Left oak cubby shelf with woven toy baskets, storybook & floating shelf!
+  root.add(makeRoundedBox(3.4, 0.92, 0.72, 0xd1a26d, -3.25, 0.46, -3.32, 0.56, 0.04));
+  root.add(makeRoundedBox(0.95, 0.62, 0.62, 0x9b647d, -2.25, 0.42, -3.22, 0.85, 0.05)); // plum basket
+  root.add(makeRoundedBox(0.75, 0.54, 0.60, 0xdfb256, -4.15, 0.38, -3.22, 0.85, 0.05)); // woven basket
+  root.add(makeRoundedBox(2.2, 0.08, 0.36, 0xc99664, -3.5, 2.38, -3.52, 0.52, 0.02));
+  addFramedArt(root, 2.25, 2.28, -3.65, 0.98, 0.76, "family");
+  addFramedArt(root, 3.25, 2.38, -3.65, 0.58, 0.48, "cat");
+
+  // Lush terracotta indoor leaf plant + wooden toy blocks stack!
+  root.add(makePottedPlant(3.65, 0, -2.55, 1.42));
+  root.add(makePottedPlant(-3.0, 2.42, -3.52, 0.46));
+  const blkCols = [0x6e85c2, 0xe8a84a, 0x7cb57e, 0xd96e7d];
+  blkCols.forEach((col, bi) => {
+    root.add(makeRoundedBox(0.24, 0.24, 0.24, col, 1.38, 0.12 + bi * 0.24, 0.22, 0.48, 0.03));
+  });
+
+  const clock = makeClock(-1.75, 3.05, -3.65);
   root.add(clock.group);
   return { clock };
 }
@@ -1633,6 +1941,15 @@ export function buildEnvironment3D(locationKey, timeOfDay = "sang", lang = "vi")
       extra = res.extra || { clock: null };
       customSky = res.skyColor;
     }
+    // Defensive guard: unwrap `{ map, bumpMap }` if a custom scene passed texture bundles directly as `material.map`
+    root.traverse((obj) => {
+      if (obj.isMesh && obj.material && obj.material.map && !obj.material.map.isTexture && obj.material.map.map) {
+        const bundle = obj.material.map;
+        obj.material.map = bundle.map;
+        if (bundle.bumpMap && !obj.material.bumpMap) obj.material.bumpMap = bundle.bumpMap;
+        obj.material.needsUpdate = true;
+      }
+    });
   } else if (locationKey === "hien_nha") extra = buildHienNha(root);
   else if (locationKey === "phong_gym") extra = buildPhongGym(root);
   else if (locationKey === "toa_thap") extra = buildToaThap(root);

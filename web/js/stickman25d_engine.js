@@ -2364,7 +2364,7 @@ export class Stickman25DEngine {
     ctx.restore();
   }
 
-  _drawSlipTrashCan2D(ctx, slipTrash, victimProj, projectFn, tStep) {
+  _drawSlipTrashCan2D(ctx, slipTrash, victimProj, projectFn, tStep, fxOnly = false) {
     if (!slipTrash || !slipTrash.active) return;
     const binProj = projectFn(...slipTrash.binWorld);
     if (!binProj) return;
@@ -2380,6 +2380,7 @@ export class Stickman25DEngine {
     const binShift = p >= hitMoment ? (18 * Math.min(1, post * 3.5)) * sc : 0;
 
     ctx.save();
+    if (!fxOnly) {
     // Stationary trash can body (world-anchored so victim physically slams INTO it!)
     ctx.save();
     ctx.translate(binX + binShift, binY);
@@ -2460,6 +2461,7 @@ export class Stickman25DEngine {
     ctx.arc(0, -8 * sc, 9 * sc, Math.PI, 0);
     ctx.stroke();
     ctx.restore();
+    }
 
     if (p >= hitMoment) {
       // Flying crumpled paper balls
@@ -2542,7 +2544,7 @@ export class Stickman25DEngine {
   }
 
   renderOverlay(ctx, opts) {
-    const { ev, u, t, width: W, height: H, roles, charsMap, lip, camera, isFrozen, isRewind, camTag } = opts;
+    const { ev, u, t, width: W, height: H, roles, charsMap, lip, camera, isFrozen, isRewind, camTag, hudOnly = false, headAnchorMap = null } = opts;
     const tStep = isFrozen ? 0 : Math.floor(t * 15) / 15;
     const isTopDown = camTag === "top_down";
 
@@ -2567,8 +2569,10 @@ export class Stickman25DEngine {
     };
 
     ctx.save();
-    // Draw background 2D stickman extras & hallway backpack
-    this._drawBGExtras(ctx, ev.location, tStep, projectFn, W, H);
+    // Draw background 2D stickman extras & hallway backpack (skip in TOI 3D hudOnly mode!)
+    if (!hudOnly) {
+      this._drawBGExtras(ctx, ev.location, tStep, projectFn, W, H);
+    }
 
     // Build depth-sorted draw list (back-to-front by camera distance!)
     const drawItems = [];
@@ -2593,9 +2597,12 @@ export class Stickman25DEngine {
       const isHumanActive = isActor || (ev.location === "duong_pho" && st.species === "human" && ev.autoProp === "hop_banh_dong");
       const activeProp = isHumanActive ? ((ev.prop && ev.prop.key) || ev.autoProp || "") : "";
       drawItems.push({ name, st, proj, facing, pose, emotion, mouthOpen, activeProp, isActive: isHumanActive });
-      if (isHumanActive) activeScreen = proj;
+      const headPt = headAnchorMap && headAnchorMap[name];
+      if (isHumanActive) activeScreen = headPt || proj;
       if (ev.type === "thought" && ev.speaker === name) {
-        thoughtPos = { x: proj.x, y: proj.y - 315 * proj.scale * (st.ageScale || 1) };
+        thoughtPos = headPt
+          ? { x: headPt.x, y: headPt.y - 18 * clamp(proj.scale, 0.75, 1.3) }
+          : { x: proj.x, y: proj.y - 315 * proj.scale * (st.ageScale || 1) };
       }
     });
 
@@ -2630,7 +2637,7 @@ export class Stickman25DEngine {
         this._drawSeaMonster2D(ctx, it.proj.x, it.proj.y, it.proj.scale * 1.22, tStep);
       } else if (it.st.species === "boat") {
         this._drawBoat2D(ctx, it.proj.x, it.proj.y, it.proj.scale * 1.18, tStep);
-      } else {
+      } else if (!hudOnly) {
         this._drawStickmanHuman(
           ctx, it.st, it.proj.x, it.proj.y, it.proj.scale,
           it.facing, it.pose, it.emotion, it.mouthOpen, tStep, u, it.activeProp,
@@ -2638,17 +2645,21 @@ export class Stickman25DEngine {
           ev.location
         );
       }
-      // Draw overhead nickname tag & glowing overhead number UNFLIPPED after restoring character transform!
-      let overheadY = it.proj.y - (it.st.species === "puppy" ? 130 : it.st.species === "race_car" ? 95 : 352 * (it.st.ageScale || 1)) * it.proj.scale;
+      // Draw overhead nickname tag & glowing overhead number UNFLIPPED (anchored to real 3D head when hudOnly!)
+      const headPt = headAnchorMap && headAnchorMap[it.name];
+      const badgeX = headPt ? headPt.x : it.proj.x;
+      let overheadY = headPt
+        ? headPt.y
+        : it.proj.y - (it.st.species === "puppy" ? 130 : it.st.species === "race_car" ? 95 : 352 * (it.st.ageScale || 1)) * it.proj.scale;
       if (it.st.tag) {
-        this._drawOverheadTag(ctx, it.st.tag, it.proj.x, overheadY);
+        this._drawOverheadTag(ctx, it.st.tag, badgeX, overheadY);
         overheadY -= 44 * clamp(it.proj.scale, 0.75, 1.25);
       }
       const ohVal = ev.overheadNumbers && ev.overheadNumbers[it.name];
       if (ohVal !== undefined && ohVal !== "") {
         const ohPrev = ev.prevOverheadNumbers ? ev.prevOverheadNumbers[it.name] : ohVal;
         const ohTheme = (ev.overheadThemes && ev.overheadThemes[it.name]) || "";
-        const anchor = this._drawOverheadNumber(ctx, ohVal, ohPrev, u, t, it.proj.x, overheadY - 12 * it.proj.scale, it.proj.scale, {
+        const anchor = this._drawOverheadNumber(ctx, ohVal, ohPrev, u, t, badgeX, overheadY - 10 * clamp(it.proj.scale, 0.75, 1.3), it.proj.scale, {
           lang: opts.lang || "vi",
           theme: ohTheme,
           focus: Boolean(ev.prop && ev.prop.key === "overhead_number_focus"),
@@ -2658,8 +2669,9 @@ export class Stickman25DEngine {
     }
 
     // Stationary schoolyard trash can collision + BỘP starburst + flying lid & dizzy stars!
+    // In TOI 3D mode (`hudOnly`), the 3D trash can mesh is rendered in WebGL, so draw only the comic FX!
     if (opts.slipTrash && opts.slipTrash.active) {
-      this._drawSlipTrashCan2D(ctx, opts.slipTrash, slipVictimItem?.proj || null, projectFn, tStep);
+      this._drawSlipTrashCan2D(ctx, opts.slipTrash, slipVictimItem?.proj || null, projectFn, tStep, hudOnly);
     }
 
     // Draw sleek golden-cyan transfer arc when two characters swap overhead numbers!

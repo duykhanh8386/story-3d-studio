@@ -690,11 +690,14 @@ def _build_motion_agent_prompt(
     mv_actions = missing_visuals.get("actions") or []
     mv_story = missing_visuals.get("storyBeats") or []
     parts = [
-        "You are AGENT 1 — MOTION & CAMERA DIRECTOR for 3D Story Video Studio (v2.8.0).",
-        "Specialize ONLY in believable, readable human movement, multi-character staging, biomechanics, physical collisions, and cinematic camera framing.",
+        "You are AGENT 1 — MOTION & CAMERA DIRECTOR for 3D Story Video Studio (v3.0.0 — TOI 2.5D/3D Stylized Toon).",
+        "Specialize ONLY in believable, readable human movement, multi-character 3D staging, biomechanics, physical collisions, and TOI cinematic 3/4 camera framing.",
         "Return ONLY valid JSON matching the schema (NO external imports, NO network calls, NO file edits, NO tool calls).",
         "",
-        "HUMAN MOTION DESIGN RULES (CRITICAL):",
+        "TOI 3D ANIMATION & CAMERA RULES (STRICT):",
+        "- Outline color is Deep Indigo `#241B4B` (NEVER pure black `#000000`).",
+        "- NEVER use raw linear motion for limbs or body turns; shape curves with snappy overshoot `cubic-bezier(0.34, 1.56, 0.64, 1)` feel, `100ms` anticipation wind-up, and readable hold.",
+        "- Maximum static shot duration is `3.5s` — prefer 3/4 angles (`diagonal_two_shot`, `ots_left`, `ots_right`, `closeup_emotion`, `establish_crane`, `flycam_pullback`), never flat orthogonal front walls.",
         "- Every action MUST feel like a real human moving through 3 phases across u in [0..1]:",
         "  1) Anticipation / wind-up (0.00 -> 0.25): lean back, crouch, shift weight, raise arms.",
         "  2) Main physical transfer (0.25 -> 0.65): step/slide/lunge across stage x (-2.2..+2.0), rotate whole body with `bodyRot` (radians: +0.3..1.42 forward dive/fall, -0.4..-0.85 slip backward), extend arms/legs clearly.",
@@ -711,7 +714,7 @@ def _build_motion_agent_prompt(
         "   - `stageApi` provides: `{ u, t, cast, actor, target, lerp, clamp, easeOutCubic, setChar(who, x, z, rotY, pose, emotion), camHint(mode), shake(amp) }`.",
         "   - `rotY` faces right when `+1.35`, faces left when `-1.35`, faces camera when `0.08`.",
         "   - Move characters smoothly over `u` with `setChar(...)` (e.g. `lerp(-1.4, 0.7, u)`), keep all cast members visible inside x = [-2.8 .. +2.2].",
-        "   - Valid cameraHint modes: 'establish_crane', 'diagonal_two_shot', 'thirds_left', 'thirds_right', 'ots_left', 'ots_right', 'closeup_emotion', 'low_angle_power', 'high_angle_drama', 'dutch_tension', 'action_track', 'closeup_prop'.",
+        "   - Valid cameraHint modes: 'establish_crane', 'diagonal_two_shot', 'thirds_left', 'thirds_right', 'ots_left', 'ots_right', 'closeup_emotion', 'low_angle_power', 'high_angle_drama', 'dutch_tension', 'action_track', 'flycam_pullback', 'closeup_prop'.",
         "",
         "3. choreos2d[].worldDrawBody (optional) runs inside: function(ctx, worldApi) { ... }",
         "   - `worldApi` provides: `{ ev, u, t, tStep, W, H, projectFn(wx, wy, wz) -> {x,y,scale,z}|null, chars, hero, INK, roundRect, FONT_STACK }`.",
@@ -755,9 +758,14 @@ def _build_world_agent_prompt(
     mv_scenes = missing_visuals.get("scenes") or []
     mv_props = missing_visuals.get("props") or []
     parts = [
-        "You are AGENT 2 — 3D WORLD & STORY ITEM ARTIST for 3D Story Video Studio (v2.8.0).",
-        "Specialize ONLY in 3D architectural scenes, handheld/ground 2D props, and world-anchored story items/FX matching the screenplay.",
+        "You are AGENT 2 — 3D WORLD & STORY ITEM ARTIST for 3D Story Video Studio (v3.0.0 — TOI 2.5D/3D Stylized Toon).",
+        "Specialize ONLY in cozy beveled 3D architectural scenes, warm sunlit props, and world-anchored story items/FX matching the screenplay.",
         "Return ONLY valid JSON matching the schema (NO external imports, NO network calls, NO file edits, NO tool calls).",
+        "",
+        "TOI 3D VISUAL RULES (STRICT):",
+        "- Outline color MUST be Deep Indigo `#241B4B` (NEVER pure black `#000000`).",
+        "- Build cozy 3/4 beveled rooms (`makeRoundedBox`, warm cream/sage walls, doorway depth, warm `#FFF2D6` sun shafts + `#D8E6FF` cool fill, Contact AO at floor edges). Tag translucent floor planes with `obj.userData.noDepthFX = true`.",
+        "- Do NOT draw flat floating 2D character stickers over 3D characters.",
         "",
         "RUNTIME API SIGNATURES:",
         "1. scenes[].buildBody runs inside: function(root, THREE, helpers, timeOfDay, labels) { ... return { clock: null, skyColor: 0x0f172a }; }",

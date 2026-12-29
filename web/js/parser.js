@@ -152,7 +152,7 @@ export function normalizeActionInfo(raw) {
   if (s.includes("om co") || s.includes("om co hong") || s.includes("nghet tho")) return { key: "clutch_throat", matched: true, custom: false };
   if (s.includes("om cham") || s.includes("om lay")) return { key: "hug", matched: true, custom: false };
   if (s.includes("bi troi") || s.includes("bit mieng")) return { key: "tied", matched: true, custom: false };
-  if (s.includes("nga")) return { key: "fall", matched: true, custom: false };
+  if (/\bnga\b/.test(s)) return { key: "fall", matched: true, custom: false };
   if (s.includes("bop co") || s.includes("ban")) return { key: "shoot", matched: true, custom: false };
   if (s.includes("het len") || s.includes("het")) return { key: "shout", matched: true, custom: false };
   if (s.includes("thuc tinh") || s.includes("phong toi") || s.includes("vung kiem") || s.includes("lao len") || s.includes("jump_lunge")) return { key: "jump_lunge", matched: true, custom: false };
@@ -233,6 +233,7 @@ export function normalizeCamOverride(raw) {
   if (s.includes("toan canh") || s.includes("wide")) return "wide";
   if (s.includes("can mat") || s.includes("can canh") || s.includes("closeup")) return "closeup_speaker";
   if (s.includes("qua vai") || s.includes("ots")) return "ots_confront";
+  if (s.includes("flycam") || s.includes("keo cao") || s.includes("pullback")) return "flycam_pullback";
   return "";
 }
 
@@ -1532,7 +1533,7 @@ function inferGenericBeat(b, parsed) {
     else if (motionTrack === "rush_in" || low.includes("chay")) pose = "run";
     else if (motionTrack === "approach" || motionTrack === "pace_think" || low.includes("di bo") || low.includes("di dao") || low.includes("buoc vao") || low.includes("di toi")) pose = "walk";
     else if (low.includes("ngoi")) pose = "sit";
-    else if (low.includes("nga")) pose = "fall";
+    else if (/\bnga\b/.test(low)) pose = "fall";
     else if (low.includes("khoc")) pose = "cry";
     else if (low.includes("het len")) pose = "shout";
     else if (low.includes("thuc tinh") || low.includes("phong toi") || low.includes("vung kiem") || low.includes("lao len") || low.includes("but pha")) pose = "jump_lunge";
