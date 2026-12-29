@@ -107,6 +107,7 @@ BIN_DIR = DATA_DIR / "bin"
 RENDERS_DIR = DATA_DIR / "renders"
 TTS_CACHE_DIR = DATA_DIR / "tts_cache"
 TMP_DIR = DATA_DIR / "tmp"
+WORKSPACE_FILE = DATA_DIR / "workspace_draft.json"
 
 for _d in (DATA_DIR, BIN_DIR, RENDERS_DIR, TTS_CACHE_DIR, TMP_DIR):
     _d.mkdir(parents=True, exist_ok=True)
@@ -157,6 +158,7 @@ mimetypes.add_type("text/javascript", ".js")
 RENDER_POOL = ThreadPoolExecutor(max_workers=1)
 AG_POOL = ThreadPoolExecutor(max_workers=1)
 JOBS_LOCK = threading.Lock()
+WORKSPACE_LOCK = threading.Lock()
 JOBS: dict[str, dict] = {}
 ACTIVE_PROCS: dict[str, subprocess.Popen] = {}
 AG_JOBS: dict[str, dict] = {}
@@ -165,6 +167,132 @@ SERVER_PORT = 8790
 
 def utc_iso() -> str:
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def _extract_script_title(script: str) -> str:
+    for raw in str(script or "").splitlines():
+        ln = raw.strip()
+        if not ln:
+            continue
+        m = re.match(r"^TÊN\s*:\s*(.+)$", ln, re.IGNORECASE)
+        if m and m.group(1).strip():
+            return m.group(1).strip()[:80]
+    for raw in str(script or "").splitlines():
+        ln = raw.strip()
+        if ln:
+            return ln[:60]
+    return "Kịch bản nháp"
+
+
+def _load_workspace_store() -> dict:
+    with WORKSPACE_LOCK:
+        if WORKSPACE_FILE.is_file():
+            try:
+                data = json.loads(WORKSPACE_FILE.read_text(encoding="utf-8"))
+                if isinstance(data, dict):
+                    draft = data.get("draft") if isinstance(data.get("draft"), dict) else {}
+                    hist = data.get("history") if isinstance(data.get("history"), list) else []
+                    return {"draft": draft, "history": hist[:15]}
+            except Exception:
+                pass
+    return {"draft": {}, "history": []}
+
+
+def _sanitize_draft(raw: dict, prev: dict | None = None) -> dict:
+    base = dict(prev or {})
+    allowed_styles = ("stickman_25d", "toi_3d", "flat_2d_story", "roblox_cinema", "roblox_toon", "roblox_pbr")
+    if "script" in raw:
+        base["script"] = str(raw.get("script") or "")
+    else:
+        base["script"] = str(base.get("script") or "")
+    base["title"] = str(raw.get("title") or "").strip()[:80] or _extract_script_title(base["script"])
+    sm = str(raw.get("style_mode") or base.get("style_mode") or "stickman_25d")
+    base["style_mode"] = sm if sm in allowed_styles else "stickman_25d"
+    asp = str(raw.get("aspect") or base.get("aspect") or "16:9")
+    base["aspect"] = "9:16" if asp == "9:16" else "16:9"
+    res = str(raw.get("resolution") or base.get("resolution") or "720p")
+    base["resolution"] = "1080p" if res == "1080p" else "720p"
+    try:
+        fps_v = int(raw.get("fps") if "fps" in raw else base.get("fps", 30))
+    except (TypeError, ValueError):
+        fps_v = 30
+    base["fps"] = 30 if fps_v >= 30 else 24
+    sub_s = str(raw.get("subtitle_style") or base.get("subtitle_style") or "kinetic")
+    base["subtitle_style"] = "classic" if sub_s == "classic" else "kinetic"
+    base["show_subtitles"] = bool(raw["show_subtitles"]) if "show_subtitles" in raw else bool(base.get("show_subtitles", True))
+    tl = str(raw.get("target_lang") or base.get("target_lang") or "vi").strip().lower()[:2]
+    base["target_lang"] = tl if tl in ("vi", "en", "ko", "ja", "zh") else "vi"
+    base["voice_preset"] = str(raw.get("voice_preset") if "voice_preset" in raw else base.get("voice_preset", "capcut:vi:BV075_streaming"))
+    if isinstance(raw.get("cast_voices"), dict):
+        base["cast_voices"] = {str(k): str(v) for k, v in raw["cast_voices"].items() if str(v).strip()}
+    elif not isinstance(base.get("cast_voices"), dict):
+        base["cast_voices"] = {}
+    base["music"] = str(raw.get("music") if "music" in raw else base.get("music", ""))
+    try:
+        mv = float(raw.get("music_vol") if "music_vol" in raw else base.get("music_vol", 45))
+    except (TypeError, ValueError):
+        mv = 45.0
+    base["music_vol"] = max(0, min(100, int(round(mv))))
+    if isinstance(raw.get("cam_overrides"), dict):
+        base["cam_overrides"] = {str(k): str(v) for k, v in raw["cam_overrides"].items() if str(v).strip()}
+    elif not isinstance(base.get("cam_overrides"), dict):
+        base["cam_overrides"] = {}
+    try:
+        ct = float(raw.get("cur_time") if "cur_time" in raw else base.get("cur_time", 0.0))
+    except (TypeError, ValueError):
+        ct = 0.0
+    base["cur_time"] = max(0.0, round(ct, 2))
+    base["ag_auto"] = bool(raw["ag_auto"]) if "ag_auto" in raw else bool(base.get("ag_auto", True))
+    base["start_beat"] = str(raw.get("start_beat") if "start_beat" in raw else base.get("start_beat", "")).strip()
+    base["end_beat"] = str(raw.get("end_beat") if "end_beat" in raw else base.get("end_beat", "")).strip()
+    base["updated_at"] = utc_iso()
+    return base
+
+
+def _push_history_entry(history: list[dict], draft: dict) -> list[dict]:
+    script = str(draft.get("script") or "").strip()
+    if len(script) < 20:
+        return history[:15]
+    entry_id = hashlib.sha1(script.encode("utf-8")).hexdigest()[:10]
+    item = {
+        "id": entry_id,
+        "title": str(draft.get("title") or _extract_script_title(script))[:80],
+        "script": script,
+        "style_mode": str(draft.get("style_mode") or "stickman_25d"),
+        "aspect": str(draft.get("aspect") or "16:9"),
+        "updated_at": str(draft.get("updated_at") or utc_iso()),
+    }
+    filtered = [h for h in history if isinstance(h, dict) and h.get("id") != entry_id]
+    return [item, *filtered][:15]
+
+
+def _save_workspace_draft(raw: dict, push_history: bool = False) -> dict:
+    with WORKSPACE_LOCK:
+        store = {"draft": {}, "history": []}
+        if WORKSPACE_FILE.is_file():
+            try:
+                loaded = json.loads(WORKSPACE_FILE.read_text(encoding="utf-8"))
+                if isinstance(loaded, dict):
+                    store["draft"] = loaded.get("draft") if isinstance(loaded.get("draft"), dict) else {}
+                    store["history"] = loaded.get("history") if isinstance(loaded.get("history"), list) else []
+            except Exception:
+                pass
+        prev = store["draft"]
+        prev_script = str(prev.get("script") or "").strip()
+        prev_title = str(prev.get("title") or _extract_script_title(prev_script)) if prev_script else ""
+        next_draft = _sanitize_draft(raw, prev)
+        next_script = str(next_draft.get("script") or "").strip()
+        next_title = str(next_draft.get("title") or "")
+        history = list(store["history"])
+        if prev_script and len(prev_script) >= 20 and prev_script != next_script and prev_title != next_title:
+            history = _push_history_entry(history, prev)
+        if push_history and len(next_script) >= 20:
+            history = _push_history_entry(history, next_draft)
+        store = {"draft": next_draft, "history": history[:15]}
+        tmp_path = WORKSPACE_FILE.with_suffix(".tmp")
+        tmp_path.write_text(json.dumps(store, ensure_ascii=False, indent=2), encoding="utf-8")
+        tmp_path.replace(WORKSPACE_FILE)
+        return store
 
 
 def make_id() -> str:
@@ -532,6 +660,11 @@ class Studio3DHandler(BaseHTTPRequestHandler):
         if p == "/api/update/check":
             self._json(UPD.check_update(ROOT))
             return
+        if p == "/api/workspace/draft":
+            store = _load_workspace_store()
+            exists = bool(str(store["draft"].get("script") or "").strip())
+            self._json({"ok": True, "exists": exists, "draft": store["draft"], "history": store["history"]})
+            return
         if p == "/api/live-plan":
             ext_store = AGB.load_extensions_store(DATA_DIR)
             lp = DATA_DIR / "live_plan.json"
@@ -670,6 +803,17 @@ class Studio3DHandler(BaseHTTPRequestHandler):
             self._json(res, 200 if res.get("ok") else 500)
             return
 
+        if p == "/api/workspace/draft":
+            payload = d.get("draft") if isinstance(d.get("draft"), dict) else d
+            push_hist = bool(d.get("push_history"))
+            saved = _save_workspace_draft(payload, push_history=push_hist)
+            self._json({
+                "ok": True,
+                "updated_at": saved["draft"]["updated_at"],
+                "history": saved["history"],
+            })
+            return
+
         if p == "/api/live-plan":
             script = str(d.get("script") or "").strip()
             if len(script) < 20:
@@ -695,6 +839,15 @@ class Studio3DHandler(BaseHTTPRequestHandler):
                 "voice_preset": str(d.get("voice_preset") or "capcut:vi:BV075_streaming"),
             }
             lp.write_text(json.dumps(plan, ensure_ascii=False, indent=2), encoding="utf-8")
+            _save_workspace_draft({
+                "script": script,
+                "style_mode": style_mode,
+                "aspect": plan["aspect"],
+                "resolution": plan["resolution"],
+                "fps": plan["fps"],
+                "target_lang": plan["target_lang"],
+                "voice_preset": plan["voice_preset"],
+            }, push_history=True)
             job_id = ""
             if d.get("auto_render"):
                 job_id = make_id()

@@ -3,89 +3,360 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>3D Story Video Studio — Sculta Rust WASM + Three.js</title>
+<title>3D Story Video Studio — TOI 2.5D/3D &amp; Sculta WASM</title>
 <style>
   :root {
-    --bg: #0b0e17;
-    --panel: #131827;
-    --panel-2: #192033;
-    --border: #26314c;
-    --text: #eef2ff;
+    --bg: #070a12;
+    --bg-elev: #0c111d;
+    --panel: rgba(15, 22, 37, 0.92);
+    --panel-2: #151e31;
+    --panel-3: #1b263f;
+    --border: rgba(148, 163, 184, 0.16);
+    --border-strong: rgba(56, 189, 248, 0.42);
+    --text: #f1f5f9;
     --muted: #94a3b8;
+    --dim: #64748b;
     --accent: #38bdf8;
+    --accent-2: #2563eb;
     --amber: #f59e0b;
     --danger: #ef4444;
     --ok: #22c55e;
+    --radius: 14px;
+    --radius-sm: 9px;
+    --shadow-lg: 0 18px 40px -20px rgba(0, 0, 0, 0.85);
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--bg); color: var(--text); font-family: "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 14px; }
+  html, body {
+    margin: 0;
+    background:
+      radial-gradient(900px 420px at 8% -10%, rgba(37, 99, 235, 0.16), transparent 60%),
+      radial-gradient(760px 380px at 92% -10%, rgba(56, 189, 248, 0.12), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 13.5px;
+    line-height: 1.45;
+    min-height: 100vh;
+  }
+
+  /* Custom slim scrollbars */
+  ::-webkit-scrollbar { width: 7px; height: 7px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.24); border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.45); }
+
+  /* Sticky glass header */
   header {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 12px 20px; border-bottom: 1px solid var(--border); background: #0f1422;
-    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 18px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(9, 13, 24, 0.82);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    position: sticky; top: 0; z-index: 30;
+    height: 54px;
   }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; }
-  .pill { font-size: 11px; padding: 3px 9px; border-radius: 99px; background: rgba(56,189,248,.14); color: var(--accent); border: 1px solid rgba(56,189,248,.35); font-weight: 700; }
-  .pill.ok { background: rgba(34,197,94,.14); color: var(--ok); border-color: rgba(34,197,94,.35); }
-  .layout { display: grid; grid-template-columns: 440px 1fr; gap: 16px; padding: 16px; max-width: 1680px; margin: 0 auto; }
-  @media (max-width: 1080px) { .layout { grid-template-columns: 1fr; } }
-  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
-  .card h2 { margin: 0 0 10px; font-size: 15px; display: flex; align-items: center; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 15.5px; letter-spacing: -0.01em; min-width: 0; }
+  .brand-logo {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: linear-gradient(135deg, #0284c7, #2563eb 65%, #f59e0b);
+    display: inline-flex; align-items: center; justify-content: center; font-size: 15px;
+    box-shadow: 0 4px 12px rgba(2, 132, 199, 0.45);
+    flex-shrink: 0;
+  }
+  .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11px; padding: 3px 9px; border-radius: 99px;
+    background: rgba(56, 189, 248, 0.12); color: var(--accent);
+    border: 1px solid rgba(56, 189, 248, 0.30); font-weight: 700; white-space: nowrap;
+  }
+  .pill.ok { background: rgba(34, 197, 94, 0.12); color: #4ade80; border-color: rgba(34, 197, 94, 0.32); }
+  .pill.warn { background: rgba(245, 158, 11, 0.12); color: #fbbf24; border-color: rgba(245, 158, 11, 0.35); }
+  .pill.dim { background: rgba(148, 163, 184, 0.10); color: var(--muted); border-color: var(--border); }
+
+  /* Main 2-pane studio layout */
+  .studio-shell {
+    display: grid;
+    grid-template-columns: 460px minmax(0, 1fr);
+    gap: 14px;
+    padding: 14px 16px 20px;
+    max-width: 1760px;
+    margin: 0 auto;
+    align-items: start;
+  }
+  @media (max-width: 1140px) {
+    .studio-shell { grid-template-columns: 1fr; }
+    .inspector-dock { position: static !important; height: auto !important; max-height: none !important; }
+  }
+
+  /* Left Sticky Inspector Dock */
+  .inspector-dock {
+    position: sticky;
+    top: 68px;
+    height: calc(100vh - 84px);
+    display: flex;
+    flex-direction: column;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow-lg);
+  }
+  .insp-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    padding: 6px;
+    background: rgba(7, 10, 18, 0.65);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .insp-tab {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 7px 6px; border-radius: 9px; border: 1px solid transparent;
+    background: transparent; color: var(--muted); cursor: pointer; transition: 0.15s;
+    font: inherit; text-align: center; gap: 1px;
+  }
+  .insp-tab strong { font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
+  .insp-tab span { font-size: 10.5px; color: var(--dim); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .insp-tab:hover { background: rgba(255, 255, 255, 0.04); color: var(--text); border-color: transparent; }
+  .insp-tab.active {
+    background: linear-gradient(180deg, rgba(56, 189, 248, 0.18), rgba(37, 99, 235, 0.12));
+    color: var(--text);
+    border-color: rgba(56, 189, 248, 0.42);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  .insp-tab.active span { color: #7dd3fc; }
+
+  .insp-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .insp-pane { display: none; flex-direction: column; gap: 10px; min-height: 0; }
+  .insp-pane.active { display: flex; flex: 1; }
+
+  /* Pinned Render Footer inside Left Dock */
+  .render-dock {
+    flex-shrink: 0;
+    padding: 11px 13px 12px;
+    border-top: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(13, 19, 34, 0.94), rgba(9, 13, 24, 0.98));
+  }
+  .quick-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    margin-bottom: 8px; flex-wrap: wrap;
+  }
+  .quick-pills { display: inline-flex; align-items: center; gap: 3px; background: #070b14; padding: 2px; border-radius: 8px; border: 1px solid var(--border); }
+  .q-pill {
+    border: 0; background: transparent; color: var(--muted); font-size: 10.5px; font-weight: 700;
+    padding: 3px 7px; border-radius: 6px; cursor: pointer; transition: 0.12s;
+  }
+  .q-pill:hover { color: var(--text); }
+  .q-pill.active { background: var(--panel-3); color: #7dd3fc; box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.35); }
+
+  /* Form controls */
   textarea, select, input[type=text], input[type=number] {
-    width: 100%; background: #0b0f1b; color: var(--text); border: 1px solid var(--border);
-    border-radius: 9px; padding: 8px 10px; font: inherit; outline: none;
+    width: 100%; background: #080d18; color: var(--text);
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 7px 10px; font: inherit; outline: none; transition: border-color 0.15s, box-shadow 0.15s;
   }
-  textarea:focus, select:focus, input:focus { border-color: var(--accent); }
-  #scriptInput { min-height: 280px; font-family: "Consolas", "Segoe UI", monospace; font-size: 12.5px; line-height: 1.48; resize: vertical; }
+  textarea:focus, select:focus, input[type=text]:focus, input[type=number]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.18);
+  }
+  label { display: block; font-size: 11.5px; color: var(--muted); margin: 2px 0 4px; font-weight: 600; }
+
+  .script-toolbar { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .script-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .script-actions button { flex: 0 0 auto; }
+  .script-actions .btn-sync { margin-left: auto; }
+
+  .syntax-bar {
+    display: flex; gap: 5px; flex-wrap: wrap; align-items: center;
+    padding: 5px 6px; border-radius: 8px;
+    background: rgba(7, 11, 20, 0.7); border: 1px solid var(--border);
+  }
+  .syntax-bar .syn-lbl { font-size: 10.5px; color: var(--dim); font-weight: 700; margin-right: 2px; }
+  .syn-btn {
+    padding: 2px 7px; font-size: 11px; font-weight: 600; border-radius: 6px;
+    border: 1px solid rgba(148, 163, 184, 0.22); background: var(--panel-2); color: #cbd5e1;
+    cursor: pointer; transition: 0.12s;
+  }
+  .syn-btn:hover { border-color: var(--accent); color: #7dd3fc; background: rgba(56, 189, 248, 0.12); }
+
+  #scriptInput {
+    flex: 1;
+    min-height: 240px;
+    font-family: "Cascadia Code", "Consolas", "Segoe UI", monospace;
+    font-size: 12.2px;
+    line-height: 1.54;
+    resize: vertical;
+    padding: 10px 11px;
+    background: #060a13;
+  }
+  .script-footer {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 11.5px; color: var(--muted);
+  }
+  .save-badge { font-size: 11px; font-weight: 700; color: #4ade80; white-space: nowrap; }
+  .save-badge.saving { color: #fbbf24; }
+  .save-badge.err { color: #f87171; }
+
+  /* Buttons */
   button {
-    font: inherit; font-weight: 700; border: 1px solid var(--border); background: var(--panel-2);
-    color: var(--text); border-radius: 9px; padding: 8px 12px; cursor: pointer; transition: .15s;
+    font: inherit; font-weight: 600; border: 1px solid var(--border);
+    background: var(--panel-2); color: var(--text); border-radius: var(--radius-sm);
+    padding: 7px 11px; cursor: pointer; transition: all 0.15s ease;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
   }
-  button:hover { border-color: var(--accent); }
-  button:disabled { opacity: .5; cursor: not-allowed; }
-  button.primary { background: linear-gradient(135deg, #0284c7, #2563eb); border: 0; color: #fff; padding: 11px 16px; font-size: 14.5px; width: 100%; }
-  button.amber { background: linear-gradient(135deg, #f59e0b, #ea580c); border: 0; color: #fff; }
-  button.sm { padding: 5px 9px; font-size: 12px; }
-  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-  label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 4px; font-weight: 600; }
+  button:hover:not(:disabled) { border-color: var(--accent); background: var(--panel-3); }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button:disabled { opacity: 0.48; cursor: not-allowed; }
+  button.primary {
+    background: linear-gradient(135deg, #0284c7, #2563eb); border: 0; color: #fff;
+    padding: 10px 16px; font-size: 14px; font-weight: 800; width: 100%;
+    box-shadow: 0 8px 20px -8px rgba(37, 99, 235, 0.72);
+  }
+  button.primary:hover:not(:disabled) { filter: brightness(1.09); box-shadow: 0 10px 24px -8px rgba(56, 189, 248, 0.75); }
+  button.amber { background: linear-gradient(135deg, #f59e0b, #ea580c); border: 0; color: #fff; font-weight: 700; }
+  button.amber:hover:not(:disabled) { filter: brightness(1.08); }
+  button.accent-soft { background: rgba(56, 189, 248, 0.15); border-color: rgba(56, 189, 248, 0.42); color: #7dd3fc; }
+  button.accent-soft:hover:not(:disabled) { background: rgba(56, 189, 248, 0.24); }
+  button.sm { padding: 5px 9px; font-size: 11.8px; border-radius: 7px; }
+  button.xs { padding: 3px 7px; font-size: 11px; border-radius: 6px; }
+  button.danger-soft { border-color: rgba(248, 113, 113, 0.42); color: #fca5a5; background: rgba(127, 29, 29, 0.16); }
+  button.danger-soft:hover:not(:disabled) { border-color: #ef4444; background: rgba(239, 68, 68, 0.24); }
+
+  /* Right Stage Column */
+  .stage-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 13px 14px;
+    box-shadow: var(--shadow-lg);
+  }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 10px; flex-wrap: wrap;
+  }
+  .card-title { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .live-title { color: #e2e8f0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 420px; }
+
   .stage-wrap {
-    background: #05070d; border: 1px solid var(--border); border-radius: 14px; overflow: hidden;
-    display: flex; align-items: center; justify-content: center; aspect-ratio: 16 / 9; position: relative;
+    background: radial-gradient(circle at 50% 45%, #111827, #04060b);
+    border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    aspect-ratio: 16 / 9; position: relative;
   }
-  .stage-wrap.portrait { aspect-ratio: 9 / 16; max-height: 560px; margin: 0 auto; }
+  .stage-wrap.portrait { aspect-ratio: 9 / 16; max-height: 540px; margin: 0 auto; }
   #stage { width: 100%; height: 100%; display: block; object-fit: contain; }
-  .scrubber { width: 100%; accent-color: var(--accent); margin: 10px 0 6px; }
-  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+
+  .timecode {
+    font-family: "Cascadia Code", "Consolas", monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 12px; font-weight: 700; color: #e0f2fe;
+    background: rgba(7, 11, 20, 0.85); border: 1px solid var(--border);
+    padding: 3px 8px; border-radius: 7px;
+  }
+  .scrubber { width: 100%; accent-color: var(--accent); margin: 10px 0 6px; cursor: pointer; }
+  .transport-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .row { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  .section-box {
+    background: rgba(7, 11, 20, 0.55); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px;
+  }
+
+  /* Antigravity Panel */
+  #agPanel {
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    border-radius: 10px; padding: 9px 10px;
+    background: linear-gradient(180deg, rgba(16, 26, 46, 0.72), rgba(10, 16, 30, 0.85));
+  }
+
+  /* Scene Chips & Director */
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; }
   .chip {
-    font-size: 11.5px; padding: 4px 9px; border-radius: 99px; background: var(--panel-2);
-    border: 1px solid var(--border); color: var(--text); cursor: pointer;
+    font-size: 11.5px; padding: 4px 10px; border-radius: 99px;
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    cursor: pointer; transition: 0.14s; user-select: none;
   }
-  .chip:hover { border-color: var(--amber); color: var(--amber); }
-  .chip.active { background: rgba(56,189,248,.18); border-color: var(--accent); color: #7dd3fc; font-weight: 700; }
+  .chip:hover { border-color: var(--amber); color: #fde68a; background: rgba(245, 158, 11, 0.10); }
+  .chip.active { background: rgba(56, 189, 248, 0.18); border-color: var(--accent); color: #7dd3fc; font-weight: 700; }
+
   .scene-director {
-    margin-top: 10px; padding: 10px; border-radius: 10px;
-    border: 1px solid rgba(56,189,248,.35); background: #0e1424;
+    margin-top: 10px; padding: 10px 11px; border-radius: 10px;
+    border: 1px solid rgba(56, 189, 248, 0.34);
+    background: rgba(11, 17, 30, 0.92);
   }
-  .cast-row { display: grid; grid-template-columns: 95px 1fr; gap: 8px; align-items: center; margin-top: 6px; }
-  .prog-bar { height: 10px; background: #0a0e1a; border-radius: 99px; overflow: hidden; border: 1px solid var(--border); margin: 8px 0; }
-  .prog-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #22c55e); transition: width .25s; }
-  .log-box { background: #080b12; border: 1px solid var(--border); border-radius: 8px; padding: 8px; font-family: Consolas, monospace; font-size: 11.5px; color: #cbd5e1; max-height: 110px; overflow-y: auto; white-space: pre-wrap; }
-  .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
-  .tabs button.active { background: var(--accent); color: #05121d; border-color: var(--accent); }
+  .cast-row { display: grid; grid-template-columns: 96px 1fr; gap: 8px; align-items: center; margin-top: 6px; }
+  .cast-row b { font-size: 12px; color: #e2e8f0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Progress & logs */
+  .prog-bar { height: 9px; background: #060a13; border-radius: 99px; overflow: hidden; border: 1px solid var(--border); margin: 7px 0; }
+  .prog-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #22c55e); transition: width 0.25s; }
+  .log-box {
+    background: #05080f; border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 8px; font-family: Consolas, monospace; font-size: 11px;
+    color: #cbd5e1; max-height: 110px; overflow-y: auto; white-space: pre-wrap; margin-top: 6px;
+  }
+
+  /* Output Tabs */
+  .tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  .tabs button { background: transparent; border-color: transparent; color: var(--muted); padding: 6px 11px; font-size: 12.5px; }
+  .tabs button:hover { color: var(--text); background: rgba(255, 255, 255, 0.04); border-color: transparent; }
+  .tabs button.active {
+    background: rgba(56, 189, 248, 0.16); color: #7dd3fc;
+    border-color: rgba(56, 189, 248, 0.38); font-weight: 700;
+  }
+  .tab-count {
+    font-size: 10.5px; padding: 1px 6px; border-radius: 99px;
+    background: rgba(148, 163, 184, 0.18); color: #e2e8f0; font-weight: 700;
+  }
+  .tabs button.active .tab-count { background: rgba(56, 189, 248, 0.28); color: #e0f2fe; }
   .tab-pane { display: none; }
   .tab-pane.active { display: block; }
-  .job-item { display: grid; grid-template-columns: 160px 1fr; gap: 12px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; background: var(--panel-2); }
-  .job-item img { width: 160px; aspect-ratio: 16/9; object-fit: cover; border-radius: 7px; background: #000; }
-  .job-item video { width: 100%; max-height: 300px; border-radius: 8px; margin-top: 8px; background: #000; }
+
+  .job-item {
+    display: grid; grid-template-columns: 168px 1fr; gap: 12px;
+    padding: 10px; border: 1px solid var(--border); border-radius: 10px;
+    margin-bottom: 10px; background: var(--panel-2);
+  }
+  .job-item img { width: 168px; aspect-ratio: 16/9; object-fit: cover; border-radius: 7px; background: #000; border: 1px solid var(--border); }
+  .job-item video { width: 100%; max-height: 320px; border-radius: 8px; margin-top: 8px; background: #000; }
+
   .muted { color: var(--muted); font-size: 12px; }
   .prop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
-  .prop-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 9px; padding: 9px; font-size: 12px; }
-  code { background: #0b1120; padding: 2px 5px; border-radius: 4px; color: #7dd3fc; font-size: 11.5px; }
+  .prop-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 9px; padding: 9px 10px; font-size: 12px; }
+  code { background: #080d18; padding: 1px 5px; border-radius: 4px; color: #7dd3fc; font-size: 11px; }
   .social-box { margin-bottom: 10px; }
-  .social-box textarea { font-size: 12.5px; min-height: 76px; }
+  .social-box textarea { font-size: 12.2px; min-height: 76px; }
   .hidden { display: none !important; }
+
+  /* Non-blocking Toast Notifications */
+  #toastContainer {
+    position: fixed; right: 18px; bottom: 18px; z-index: 9999;
+    display: flex; flex-direction: column; gap: 8px; pointer-events: none; max-width: 380px;
+  }
+  .toast {
+    pointer-events: auto;
+    padding: 9px 13px; border-radius: 10px;
+    background: rgba(15, 23, 42, 0.96); color: var(--text);
+    border: 1px solid rgba(56, 189, 248, 0.42);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+    font-size: 12.5px; font-weight: 600;
+    animation: toastIn 0.2s ease-out;
+  }
+  .toast.ok { border-color: rgba(34, 197, 94, 0.55); color: #bbf7d0; }
+  .toast.warn { border-color: rgba(245, 158, 11, 0.55); color: #fde68a; }
+  .toast.err { border-color: rgba(239, 68, 68, 0.60); color: #fecaca; }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 </style>
 <script type="importmap">
 {
@@ -99,188 +370,286 @@
 <body>
 <header>
   <div class="brand">
-    <span>🎬 3D Story Video Studio</span>
-    <span class="pill" id="verBadge" title="Phiên bản & commit hiện tại">v3.0.0</span>
-    <span class="pill" id="scultaBadge">Sculta Rust WASM…</span>
+    <span class="brand-logo">🎬</span>
+    <span>3D Story Video Studio</span>
+    <span class="pill" id="verBadge" title="Phiên bản &amp; commit hiện tại">v3.1.0</span>
+    <span class="pill dim" id="scultaBadge">Sculta WASM…</span>
     <span class="pill ok" id="ffBadge">FFmpeg OK</span>
   </div>
-  <div class="row">
-    <span class="muted" id="statsText">Đang khởi tạo engine 3D…</span>
+  <div class="header-right">
+    <span class="muted" id="statsText" style="max-width:290px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Đang khởi tạo engine 3D…</span>
     <button class="sm" id="btnUpdate" onclick="checkAndApplyUpdate()">🔄 Cập nhật tool</button>
-    <button class="sm" onclick="openRendersFolder()">📂 Mở thư mục video</button>
+    <button class="sm" onclick="openRendersFolder()">📂 Thư mục video</button>
   </div>
 </header>
 
-<div class="layout">
-  <!-- LEFT COLUMN: SCRIPT + VOICE + RENDER -->
-  <div>
-    <div class="card">
-      <h2>
-        <span>1. Kịch bản 3D</span>
-        <span class="row">
-          <button class="sm" onclick="loadSample()">Mẫu 1</button>
-          <button class="sm" onclick="loadHallwaySample()">Mẫu 2: Hành lang</button>
-          <button class="sm" onclick="loadReelSample()">Mẫu 3: Thần Khí (Reel)</button>
-          <button class="sm" onclick="load2DFableSample()">Mẫu 4: 2D Bẫy Khỉ</button>
-          <button class="sm" onclick="loadStickmanStepSample()">Mẫu 5: Stickman $1/Bước</button>
-          <button class="sm" onclick="loadToiCinemaSample()">Mẫu 6: TOI &amp; Kể Hình Ảnh</button>
-          <button class="sm" onclick="copyAiPrompt()">Chép prompt AI</button>
-          <button class="sm" onclick="applyPreview()">⟳ Cập nhật 3D</button>
-        </span>
-      </h2>
-      <textarea id="scriptInput" spellcheck="false" placeholder="Dán kịch bản 3D vào đây…"></textarea>
-      <div class="muted" id="parseSummary" style="margin-top:6px;">Đang nạp kịch bản mẫu…</div>
-      <div id="agPanel" style="margin-top:10px;padding:10px;border:1px solid var(--border);border-radius:10px;background:#0e1424;">
-        <div class="row" style="justify-content:space-between;margin-bottom:6px;">
-          <span class="pill" id="agStatusBadge" style="font-size:11px;">🔌 Antigravity Local: đang kiểm tra…</span>
-          <span class="row" style="gap:6px;">
-            <button class="sm" id="btnInstallMcp" onclick="installAntigravityMcp()">🔗 Gắn MCP</button>
-            <button class="sm hidden" id="btnAgyLogin" onclick="openAgyLogin()">🔑 Đăng nhập agy</button>
-          </span>
-        </div>
-        <div id="agMissingBox" class="hidden" style="margin:6px 0;padding:6px 8px;border-radius:7px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);font-size:11.5px;color:#fde68a;"></div>
-        <input type="text" id="agNoteInput" placeholder="Ghi chú chi tiết muốn Antigravity vẽ thêm (tuỳ chọn: VD vòng ma thuật, sóng âm khi nói…)" style="margin:6px 0;font-size:12px;">
-        <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;">
-          <label style="display:flex;align-items:center;gap:6px;margin:0;color:var(--text);font-size:11.5px;cursor:pointer;">
-            <input type="checkbox" id="chkAgAuto" checked onchange="localStorage.setItem('studio3d_ag_auto', this.checked ? '1' : '0')" style="accent-color:var(--accent);">
-            <span>⚡ Tự gọi Antigravity tạo cảnh &amp; chi tiết mới chưa có</span>
-          </label>
-          <button class="sm amber" id="btnAgExpand" onclick="triggerAntigravityExpand(true)">✨ Antigravity Tự Dựng Cảnh &amp; Chi Tiết Mới</button>
-        </div>
-        <div id="agProgWrap" class="hidden" style="margin-top:8px;">
-          <div class="row" style="justify-content:space-between;">
-            <span id="agProgMsg" style="font-size:11.5px;color:#7dd3fc;">Đang gửi cho Antigravity…</span>
-            <span id="agProgPct" class="pill" style="font-size:10.5px;">0%</span>
-          </div>
-          <div class="prog-bar" style="margin:4px 0 0;height:7px;"><div class="prog-fill" id="agProgFill"></div></div>
-        </div>
-      </div>
-    </div>
+<div class="studio-shell">
+  <!-- LEFT STICKY INSPECTOR DOCK -->
+  <aside class="inspector-dock">
+    <nav class="insp-tabs" role="tablist">
+      <button type="button" class="insp-tab active" data-insp="script" onclick="switchInspectorTab('script')">
+        <strong>📝 1. Kịch bản</strong>
+        <span>Tự lưu &amp; AI</span>
+      </button>
+      <button type="button" class="insp-tab" data-insp="audio" onclick="switchInspectorTab('audio')">
+        <strong>🎙 2. Giọng &amp; Nhạc</strong>
+        <span id="inspAudioSub">VI · CapCut</span>
+      </button>
+      <button type="button" class="insp-tab" data-insp="export" onclick="switchInspectorTab('export')">
+        <strong>⚙ 3. Xuất Video</strong>
+        <span id="inspExportSub">16:9 · 720p · 30fps</span>
+      </button>
+    </nav>
 
-    <div class="card">
-      <h2>2. Giọng đọc &amp; Ngôn ngữ video</h2>
-      <label for="langSel">Ngôn ngữ video &amp; chữ trên màn hình (tự dịch sub + bảng biển 3D)</label>
-      <div class="row">
-        <select id="langSel" onchange="onLangChange(this.value)" style="flex:1">
-          <option value="vi">🇻🇳 Tiếng Việt (Gốc)</option>
-          <option value="en">🇺🇸 English (Tiếng Anh)</option>
-          <option value="ko">🇰🇷 한국어 (Tiếng Hàn)</option>
-          <option value="ja">🇯🇵 日本語 (Tiếng Nhật)</option>
-          <option value="zh">🇨🇳 中文 (Tiếng Trung)</option>
-        </select>
-        <span class="muted" id="langStatus"></span>
-      </div>
-      <label for="voicePreset">Bộ giọng đọc chính</label>
-      <div class="row">
-        <select id="voicePreset" style="flex:1" onchange="onVoicePresetChange(this.value)"></select>
-        <button class="sm" id="btnTestVoice" onclick="testSelectedVoice()">▶ Nghe thử</button>
-      </div>
-      <audio id="voicePreviewAudio" controls class="hidden" style="width:100%;margin-top:6px;height:34px;"></audio>
-
-      <label style="margin-top:10px;">Phân giọng từng nhân vật (tự tách cao độ nếu dùng CapCut VI)</label>
-      <div id="castList"></div>
-
-      <div class="grid2" style="margin-top:8px;">
-        <div>
-          <label for="musicSelect">Nhạc nền</label>
-          <select id="musicSelect">
-            <option value="">Theo kịch bản</option>
-            <option value="kich_tinh">Kịch tính (tự tắt khi đóng băng!)</option>
-            <option value="tram">Trầm lắng</option>
-            <option value="nhe">Nhẹ nhàng</option>
-            <option value="tuoi">Tươi sáng</option>
-            <option value="tat">Không nhạc</option>
+    <div class="insp-body">
+      <!-- TAB 1: SCRIPT & AI -->
+      <section class="insp-pane active" id="insp-script">
+        <div class="script-toolbar">
+          <select id="samplePickerSel" onchange="onPickSampleTemplate(this.value)" title="Nạp kịch bản mẫu (tự lưu nháp hiện tại vào Lịch sử)">
+            <option value="">📚 Nạp kịch bản mẫu…</option>
+            <option value="sample1">Mẫu 1: Ngưng đọng thời gian</option>
+            <option value="hallway">Mẫu 2: Hành lang bắt nạt</option>
+            <option value="reel">Mẫu 3: Thần Khí (Reel 3D)</option>
+            <option value="fable2d">Mẫu 4: 2D Bẫy Khỉ</option>
+            <option value="step1">Mẫu 5: Stickman $1/Bước</option>
+            <option value="toi">Mẫu 6: TOI &amp; Kể Hình Ảnh</option>
+          </select>
+          <select id="recentScriptsSel" onchange="onPickRecentScript(this.value)" title="Khôi phục kịch bản đã dùng gần đây">
+            <option value="">🕘 Gần đây (0)</option>
           </select>
         </div>
-        <div>
-          <label for="musicVol">Âm lượng nhạc nền: <span id="volLbl">45</span>%</label>
-          <input type="range" id="musicVol" min="0" max="100" value="45" style="width:100%;margin-top:8px;accent-color:var(--accent);" oninput="volLbl.textContent=this.value">
-        </div>
-      </div>
-    </div>
 
-    <div class="card">
-      <h2>3. Xuất video MP4 (GPU WebGL2 + FFmpeg)</h2>
-      <div class="grid2" style="margin-bottom:8px;">
-        <div>
-          <label for="styleSel">Phong cách nhân vật 3D</label>
+        <div class="script-actions">
+          <input type="file" id="txtFileInput" accept=".txt,.md" class="hidden" onchange="onOpenTxtFile(this)">
+          <button class="sm" onclick="$('txtFileInput').click()" title="Mở file kịch bản .txt">📂 Mở .txt</button>
+          <button class="sm" onclick="downloadScriptTxt()" title="Lưu kịch bản ra file .txt">💾 Lưu .txt</button>
+          <button class="sm" onclick="copyAiPrompt()" title="Chép prompt hướng dẫn AI viết kịch bản">📋 Prompt AI</button>
+          <button class="sm accent-soft btn-sync" onclick="applyPreview()" title="Cập nhật xem trước 3D (Ctrl + Enter)">⟳ Cập nhật 3D</button>
+        </div>
+
+        <div class="syntax-bar">
+          <span class="syn-lbl">Chèn:</span>
+          <button type="button" class="syn-btn" onclick="insertSyntaxTag('\nCẢNH: phòng khách, sáng | Bi, Mẹ\n')">+ CẢNH</button>
+          <button type="button" class="syn-btn" onclick="insertSyntaxTag('\nVAI: Tên = bạn nam\n')">+ VAI</button>
+          <button type="button" class="syn-btn" onclick="insertSyntaxTag('[Bi: cười] ')">+ [Hành động]</button>
+          <button type="button" class="syn-btn" onclick="insertSyntaxTag('\nSỐ TRÊN ĐẦU: Bi = 100\n')">+ SỐ ĐẦU</button>
+          <button type="button" class="syn-btn" onclick="insertSyntaxTag('\nGÓC: qua vai\n')">+ GÓC</button>
+          <button type="button" class="syn-btn" onclick="insertSyntaxTag('\nTĨNH (2.4s): Giữ nhịp lặng\n')">+ TĨNH</button>
+          <button type="button" class="syn-btn" onclick="wrapSelection('*')">*Nhấn*</button>
+        </div>
+
+        <textarea id="scriptInput" spellcheck="false" placeholder="Dán kịch bản 3D vào đây… (tự động lưu sau mỗi lần gõ, không bị mất khi cập nhật tool)"></textarea>
+
+        <div class="script-footer">
+          <span id="parseSummary">Đang nạp kịch bản…</span>
+          <span class="save-badge" id="draftSaveBadge" title="Tự lưu đồng thời ở trình duyệt &amp; local_data/workspace_draft.json">✓ Tự lưu nháp</span>
+        </div>
+
+        <div id="agPanel">
+          <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+            <span class="pill" id="agStatusBadge">🔌 Antigravity: đang kiểm tra…</span>
+            <span class="row" style="gap:5px;">
+              <button class="xs" id="btnInstallMcp" onclick="installAntigravityMcp()">🔗 Gắn MCP</button>
+              <button class="xs hidden" id="btnAgyLogin" onclick="openAgyLogin()">🔑 Đăng nhập agy</button>
+            </span>
+          </div>
+          <div id="agMissingBox" class="hidden" style="margin:6px 0;padding:6px 8px;border-radius:7px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);font-size:11.5px;color:#fde68a;"></div>
+          <input type="text" id="agNoteInput" placeholder="Ghi chú chi tiết muốn AI vẽ thêm (tuỳ chọn)…" style="margin:5px 0 7px;font-size:11.8px;">
+          <div class="row" style="justify-content:space-between;gap:6px;">
+            <label style="display:flex;align-items:center;gap:6px;margin:0;color:var(--text);font-size:11.3px;cursor:pointer;">
+              <input type="checkbox" id="chkAgAuto" checked onchange="onAgAutoToggle(this.checked)" style="accent-color:var(--accent);">
+              <span>⚡ Tự dựng cảnh/chi tiết mới</span>
+            </label>
+            <button class="sm amber" id="btnAgExpand" onclick="triggerAntigravityExpand(true)">✨ AI Tự Dựng</button>
+          </div>
+          <div id="agProgWrap" class="hidden" style="margin-top:8px;">
+            <div class="row" style="justify-content:space-between;">
+              <span id="agProgMsg" style="font-size:11.3px;color:#7dd3fc;">Đang gửi cho Antigravity…</span>
+              <span id="agProgPct" class="pill" style="font-size:10.5px;">0%</span>
+            </div>
+            <div class="prog-bar" style="margin:4px 0 0;height:7px;"><div class="prog-fill" id="agProgFill"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: AUDIO & VOICES -->
+      <section class="insp-pane" id="insp-audio">
+        <div class="section-box">
+          <label for="langSel" style="margin-top:0;">Ngôn ngữ video &amp; chữ trên màn hình (tự dịch sub + biển 3D)</label>
+          <div class="row">
+            <select id="langSel" onchange="onLangChange(this.value)" style="flex:1">
+              <option value="vi">🇻🇳 Tiếng Việt (Gốc)</option>
+              <option value="en">🇺🇸 English (Tiếng Anh)</option>
+              <option value="ko">🇰🇷 한국어 (Tiếng Hàn)</option>
+              <option value="ja">🇯🇵 日本語 (Tiếng Nhật)</option>
+              <option value="zh">🇨🇳 中文 (Tiếng Trung)</option>
+            </select>
+            <span class="muted" id="langStatus"></span>
+          </div>
+
+          <label for="voicePreset" style="margin-top:10px;">Bộ giọng đọc chính</label>
+          <div class="row" style="flex-wrap:nowrap;">
+            <select id="voicePreset" style="flex:1" onchange="onVoicePresetChange(this.value)"></select>
+            <button class="sm" id="btnTestVoice" onclick="testSelectedVoice()" style="white-space:nowrap;">▶ Nghe thử</button>
+          </div>
+          <audio id="voicePreviewAudio" controls class="hidden" style="width:100%;margin-top:8px;height:34px;"></audio>
+        </div>
+
+        <div class="section-box">
+          <label style="margin-top:0;">Phân giọng từng nhân vật (tự tách cao độ nếu dùng CapCut VI)</label>
+          <div id="castList"><span class="muted">Đang tải danh sách nhân vật…</span></div>
+        </div>
+
+        <div class="section-box">
+          <div class="grid2">
+            <div>
+              <label for="musicSelect" style="margin-top:0;">Nhạc nền</label>
+              <select id="musicSelect" onchange="onSettingChange()">
+                <option value="">Theo kịch bản</option>
+                <option value="kich_tinh">Kịch tính (tự tắt khi đóng băng!)</option>
+                <option value="tram">Trầm lắng</option>
+                <option value="nhe">Nhẹ nhàng</option>
+                <option value="tuoi">Tươi sáng</option>
+                <option value="tat">Không nhạc</option>
+              </select>
+            </div>
+            <div>
+              <label for="musicVol" style="margin-top:0;">Âm lượng nhạc: <b id="volLbl" style="color:var(--text);">45</b>%</label>
+              <input type="range" id="musicVol" min="0" max="100" value="45" style="width:100%;margin-top:10px;accent-color:var(--accent);" oninput="volLbl.textContent=this.value;scheduleWorkspaceSave()">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: EXPORT & STYLE -->
+      <section class="insp-pane" id="insp-export">
+        <div class="section-box">
+          <label for="styleSel" style="margin-top:0;">Phong cách nhân vật &amp; đồ họa 3D</label>
           <select id="styleSel" onchange="onStyleChange()">
-            <option value="stickman_25d" selected>🎭 TOI 2.5D/3D Stylized Toon (Chuẩn Kênh TOI — Khối 3D + Viền Indigo #241B4B + Nắng Xiên &amp; DoF)</option>
+            <option value="stickman_25d" selected>🎭 TOI 2.5D/3D Stylized Toon (Viền #241B4B + DoF)</option>
             <option value="roblox_cinema">Roblox Điện Ảnh GFX (Viền nét &amp; Cel-Shade 3D)</option>
             <option value="flat_2d_story">🎨 2D Flat Vector Art (Explainer / Motion Graphics)</option>
             <option value="roblox_toon">Roblox Hoạt Hình (Viền Đậm)</option>
             <option value="roblox_pbr">Roblox Studio Chuẩn (Sáng nét)</option>
           </select>
-        </div>
-        <div>
-          <label for="aspectSel">Tỉ lệ</label>
-          <select id="aspectSel" onchange="onFormatChange()">
-            <option value="16:9">16:9 Ngang</option>
-            <option value="9:16">9:16 Dọc</option>
-          </select>
-        </div>
-      </div>
-      <div class="grid2" style="margin-bottom:8px;">
-        <div>
-          <label for="subStyleSel">Kiểu phụ đề (Sub)</label>
-          <select id="subStyleSel" onchange="onSubStyleChange(this.value)">
-            <option value="kinetic" selected>Viral Reels (Chữ nổi Pop-in)</option>
-            <option value="classic">Khung tối điện ảnh</option>
-          </select>
-        </div>
-        <div>
-          <label for="fpsSel">FPS</label>
-          <select id="fpsSel">
-            <option value="30" selected>30 fps (Mượt)</option>
-            <option value="24">24 fps</option>
-          </select>
-        </div>
-      </div>
-      <div class="grid2">
-        <div>
-          <label for="resSel">Độ nét</label>
-          <select id="resSel">
-            <option value="720p">720p (Nhanh)</option>
-            <option value="1080p">1080p Full HD</option>
-          </select>
-        </div>
-        <div style="display:flex;align-items:flex-end;padding-bottom:6px;">
-          <label style="display:flex;align-items:center;gap:8px;margin:0;color:var(--text);cursor:pointer;">
-            <input type="checkbox" id="chkSub" checked onchange="onSubToggle(this.checked)" style="width:18px;height:18px;accent-color:var(--accent);">
-            <span>Bật phụ đề (Sub)</span>
+
+          <div class="grid2" style="margin-top:8px;">
+            <div>
+              <label for="aspectSel">Tỉ lệ khung hình</label>
+              <select id="aspectSel" onchange="onFormatChange()">
+                <option value="16:9">16:9 Ngang (YouTube)</option>
+                <option value="9:16">9:16 Dọc (Shorts/Reels)</option>
+              </select>
+            </div>
+            <div>
+              <label for="resSel">Độ phân giải</label>
+              <select id="resSel" onchange="onSettingChange()">
+                <option value="720p">720p HD (Nhanh)</option>
+                <option value="1080p">1080p Full HD (Nét)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid2" style="margin-top:8px;">
+            <div>
+              <label for="fpsSel">Tốc độ khung hình (FPS)</label>
+              <select id="fpsSel" onchange="onSettingChange()">
+                <option value="30" selected>30 fps (Mượt chuẩn)</option>
+                <option value="24">24 fps (Điện ảnh)</option>
+              </select>
+            </div>
+            <div>
+              <label for="subStyleSel">Kiểu phụ đề (Sub)</label>
+              <select id="subStyleSel" onchange="onSubStyleChange(this.value)">
+                <option value="kinetic" selected>Viral Reels (Pop-in)</option>
+                <option value="classic">Khung tối điện ảnh</option>
+              </select>
+            </div>
+          </div>
+
+          <label style="display:flex;align-items:center;gap:8px;margin-top:11px;color:var(--text);cursor:pointer;">
+            <input type="checkbox" id="chkSub" checked onchange="onSubToggle(this.checked)" style="width:17px;height:17px;accent-color:var(--accent);">
+            <span>Hiển thị phụ đề (Sub) khi xuất video MP4</span>
           </label>
         </div>
+
+        <div class="section-box">
+          <label style="margin-top:0;">✂ Xuất đoạn cắt ngắn (tùy chọn — để trống = cả kịch bản)</label>
+          <div class="grid2" style="margin-top:4px;">
+            <div>
+              <label for="startBeatInput">Từ nhịp #</label>
+              <input type="number" id="startBeatInput" min="1" placeholder="1" oninput="scheduleWorkspaceSave()">
+            </div>
+            <div>
+              <label for="endBeatInput">Đến nhịp #</label>
+              <input type="number" id="endBeatInput" min="1" placeholder="Cuối" oninput="scheduleWorkspaceSave()">
+            </div>
+          </div>
+          <div class="muted" style="margin-top:6px;">Dùng để xuất nhanh bản cắt thử mà vẫn giữ nguyên trạng thái <code>ĐẾM:</code>, <code>SỐ TRÊN ĐẦU:</code>, <code>TUỔI:</code>.</div>
+        </div>
+      </section>
+    </div>
+
+    <!-- PINNED ALWAYS-VISIBLE RENDER DOCK -->
+    <div class="render-dock">
+      <div class="quick-bar">
+        <span class="muted" id="quickSummaryText" style="font-size:11.2px;font-weight:600;color:#cbd5e1;">TOI 3D · 16:9 · 720p · 30fps</span>
+        <div class="row" style="gap:5px;">
+          <div class="quick-pills" title="Đổi nhanh tỉ lệ">
+            <button type="button" class="q-pill active" id="qAspect169" onclick="quickSetAspect('16:9')">16:9</button>
+            <button type="button" class="q-pill" id="qAspect916" onclick="quickSetAspect('9:16')">9:16</button>
+          </div>
+          <div class="quick-pills" title="Đổi nhanh độ nét">
+            <button type="button" class="q-pill active" id="qRes720" onclick="quickSetRes('720p')">720p</button>
+            <button type="button" class="q-pill" id="qRes1080" onclick="quickSetRes('1080p')">1080p</button>
+          </div>
+          <button type="button" class="xs" onclick="switchInspectorTab('export')" title="Mở cấu hình xuất chi tiết">⚙</button>
+        </div>
       </div>
-      <div style="margin-top:12px;">
-        <button class="primary" id="btnRender" onclick="startRender()">🎬 Render Video MP4 Hoàn Chỉnh</button>
-      </div>
-      <div id="renderStatusWrap" class="hidden" style="margin-top:10px;">
-        <div class="row" style="justify-content:space-between;">
-          <b id="renderMsg" style="font-size:12.5px;">Đang chuẩn bị…</b>
+
+      <button class="primary" id="btnRender" onclick="startRender()">🎬 Render Video MP4 Hoàn Chỉnh</button>
+
+      <div id="renderStatusWrap" class="hidden" style="margin-top:9px;">
+        <div class="row" style="justify-content:space-between;flex-wrap:nowrap;">
+          <b id="renderMsg" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Đang chuẩn bị…</b>
           <span id="renderPct" class="pill">0%</span>
         </div>
         <div class="prog-bar"><div class="prog-fill" id="renderFill"></div></div>
-        <div class="row" id="renderCtrlRow" style="margin-top:8px;gap:8px;">
-          <button class="sm amber" id="btnPauseRender" onclick="togglePauseRender()">⏸ Tạm dừng render</button>
-          <button class="sm" id="btnCancelRender" onclick="cancelActiveRender()" style="border-color:rgba(248,113,113,.45);color:#fca5a5;">⏹ Hủy render</button>
+        <div class="row" id="renderCtrlRow" style="margin-top:6px;justify-content:space-between;gap:6px;">
+          <div class="row" style="gap:6px;">
+            <button class="sm amber" id="btnPauseRender" onclick="togglePauseRender()">⏸ Tạm dừng</button>
+            <button class="sm danger-soft" id="btnCancelRender" onclick="cancelActiveRender()">⏹ Hủy</button>
+          </div>
+          <button class="xs" id="btnToggleRenderLog" onclick="toggleRenderLog()">📜 Nhật ký</button>
         </div>
-        <div class="log-box" id="renderLog"></div>
+        <div class="log-box hidden" id="renderLog"></div>
       </div>
     </div>
-  </div>
+  </aside>
 
-  <!-- RIGHT COLUMN: LIVE 3D VIEWPORT + TABS -->
-  <div>
+  <!-- RIGHT CINEMA STAGE & OUTPUTS -->
+  <main class="stage-col">
     <div class="card">
-      <h2>
-        <span>Xem trước 3D trực tiếp (Sculta WASM + Three.js WebGL2)</span>
-        <span class="muted" id="curBeatBadge">00:00 / 00:00</span>
-      </h2>
+      <div class="card-head">
+        <div class="card-title">
+          <span>🎥 Sân khấu 3D</span>
+          <span class="pill dim" id="liveStoryTitle">Đang nạp…</span>
+        </div>
+        <div class="row" style="gap:6px;">
+          <span class="pill dim" title="Space: Phát/Dừng · ←/→: Tua 2s · Ctrl+Enter: Cập nhật 3D · Ctrl+S: Lưu nháp">⌨ Space · Ctrl+Enter</span>
+          <button class="sm" onclick="downloadStageSnapshot()" title="Chụp khung hình 3D hiện tại (.jpg)">📸 Chụp</button>
+          <button class="sm" onclick="toggleStageFullscreen()" title="Xem toàn màn hình">⛶ Phóng to</button>
+          <span class="timecode" id="curBeatBadge">00:00 / 00:00</span>
+        </div>
+      </div>
+
       <div class="stage-wrap" id="stageWrap">
         <canvas id="stage" width="1280" height="720"></canvas>
       </div>
+
       <input type="range" class="scrubber" id="scrubber" min="0" max="1000" value="0">
-      <div class="row" style="justify-content:space-between;">
+
+      <div class="transport-bar">
         <div class="row">
           <button class="amber" id="btnPlay" onclick="togglePlay()">▶ Xem trước 3D</button>
           <button class="sm" onclick="jumpBy(-5)">⏪ -5s</button>
@@ -289,15 +658,17 @@
         </div>
         <span class="muted" id="curBeatInfo">Sẵn sàng</span>
       </div>
+
       <div class="chips" id="sceneChips"></div>
+
       <div id="sceneDirectorPanel" class="scene-director hidden">
         <div class="row" style="justify-content:space-between;margin-bottom:6px;gap:6px;">
           <b id="sceneDirTitle" style="font-size:12.5px;color:#7dd3fc;">🎯 Đạo diễn &amp; Sửa cảnh bằng Agent</b>
           <span class="row" style="gap:5px;">
             <button class="sm" onclick="stepSceneBeat(-1)" title="Nhịp trước">◀</button>
-            <button class="sm" onclick="playSelectedBeat()" title="Phát thử nhịp đang chọn">▶ Phát nhịp này</button>
+            <button class="sm" onclick="playSelectedBeat()" title="Phát thử nhịp đang chọn">▶ Phát nhịp</button>
             <button class="sm" onclick="stepSceneBeat(1)" title="Nhịp sau">▶</button>
-            <button class="sm" onclick="resetSceneBeatEdit()" title="Xóa góc quay &amp; hoạt cảnh AI riêng của nhịp này">↺ Khôi phục gốc</button>
+            <button class="sm" onclick="resetSceneBeatEdit()" title="Xóa góc quay &amp; hoạt cảnh AI riêng của nhịp này">↺ Khôi phục</button>
           </span>
         </div>
         <div class="grid2" style="margin-bottom:6px;">
@@ -326,8 +697,8 @@
           </div>
         </div>
         <div class="row" style="gap:6px;flex-wrap:nowrap;">
-          <input type="text" id="scenePromptInput" placeholder="Nhập yêu cầu để đội 2 Agent sửa lại chuyển động / đạo cụ / góc quay cho riêng cảnh này…" style="font-size:12px;flex:1;">
-          <button class="sm amber" id="btnSceneAgentEdit" onclick="triggerSceneAgentEdit()" style="white-space:nowrap;">✨ Giao Agent Sửa Cảnh Này</button>
+          <input type="text" id="scenePromptInput" placeholder="Nhập yêu cầu để đội 2 Agent sửa riêng cảnh này…" style="font-size:12px;flex:1;">
+          <button class="sm amber" id="btnSceneAgentEdit" onclick="triggerSceneAgentEdit()" style="white-space:nowrap;">✨ Giao Agent Sửa</button>
         </div>
         <div id="sceneAgentStatus" class="muted" style="margin-top:5px;font-size:11.5px;"></div>
       </div>
@@ -335,9 +706,9 @@
 
     <div class="card">
       <div class="tabs">
-        <button class="active" data-tab="jobs" onclick="switchTab('jobs')">🎬 Video đã render</button>
+        <button class="active" data-tab="jobs" onclick="switchTab('jobs')">🎬 Video đã render <span class="tab-count" id="jobsCountBadge">0</span></button>
         <button data-tab="social" onclick="switchTab('social')">📱 Bài đăng &amp; Ảnh bìa</button>
-        <button data-tab="props" onclick="switchTab('props')">🧊 Đạo cụ &amp; Mở rộng AI</button>
+        <button data-tab="props" onclick="switchTab('props')">🧊 Đạo cụ &amp; Mở rộng AI <span class="tab-count" id="propsCountBadge">0</span></button>
       </div>
 
       <div class="tab-pane active" id="tab-jobs">
@@ -349,20 +720,33 @@
       </div>
 
       <div class="tab-pane" id="tab-props">
-        <p class="muted" style="margin-top:0;">Tất cả đạo cụ dưới đây được biên dịch trực tiếp từ ngôn ngữ <code>Sculta-Pipe</code> sang <code>.glb</code> bằng nhân Rust <code>sculta.wasm</code> ngay trong trình duyệt. Bạn có thể tự thêm đạo cụ mới bằng khối <code>MÔ HÌNH tên_vật:</code> trong kịch bản.</p>
+        <p class="muted" style="margin-top:0;">Tất cả đạo cụ dưới đây được biên dịch trực tiếp từ ngôn ngữ <code>Sculta-Pipe</code> sang <code>.glb</code> bằng nhân Rust <code>sculta.wasm</code> ngay trong trình duyệt. Bạn có thể thêm đạo cụ mới bằng khối <code>MÔ HÌNH tên_vật:</code> trong kịch bản.</p>
         <div class="prop-grid" id="propGrid"></div>
         <h3 style="margin:14px 0 8px;font-size:13.5px;color:#7dd3fc;">✨ Cảnh, đạo cụ &amp; chi tiết do Antigravity Local tạo thêm</h3>
         <div id="customExtGrid" class="prop-grid"><span class="muted">Chưa có mở rộng AI nào.</span></div>
       </div>
     </div>
-  </div>
+  </main>
 </div>
+
+<div id="toastContainer"></div>
 
 <script type="module">
 import { Studio3DEngine } from "/js/studio3d_engine.js";
 
 const engine = new Studio3DEngine();
 window.Studio3D = engine;
+
+const DRAFT_LS_KEY = "studio3d_workspace_v3";
+const STYLE_SHORT_LABELS = {
+  stickman_25d: "TOI 3D",
+  toi_3d: "TOI 3D",
+  roblox_cinema: "Roblox GFX",
+  flat_2d_story: "2D Vector",
+  roblox_toon: "Roblox Toon",
+  roblox_pbr: "Roblox PBR",
+};
+const LANG_SHORT_LABELS = { vi: "VI", en: "EN", ko: "KO", ja: "JA", zh: "ZH" };
 
 let summary = null;
 let playing = false;
@@ -382,6 +766,13 @@ let curLang = "vi";
 let curTranslation = null;
 let showSubtitles = true;
 let subtitleStyle = "kinetic";
+let workspaceHistory = [];
+let draftSaveTimer = null;
+let lastExtRev = 0;
+let lastPlanRev = 0;
+let agPollTimer = null;
+let agExpandedSigs = new Set();
+let isRestoring = false;
 
 const $ = (id) => document.getElementById(id);
 const fmtTime = (s) => {
@@ -391,6 +782,382 @@ const fmtTime = (s) => {
 };
 const esc = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
+function showToast(msg, kind = "info", durationMs = 3000) {
+  const box = $("toastContainer");
+  if (!box) return;
+  const el = document.createElement("div");
+  el.className = `toast ${kind}`;
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => {
+    el.style.transition = "opacity 0.25s, transform 0.25s";
+    el.style.opacity = "0";
+    el.style.transform = "translateY(6px)";
+    setTimeout(() => el.remove(), 260);
+  }, durationMs);
+}
+
+function extractLocalTitle(script) {
+  const lines = String(script || "").split(/\r?\n/);
+  for (const raw of lines) {
+    const ln = raw.trim();
+    const m = ln.match(/^TÊN\s*:\s*(.+)$/i);
+    if (m && m[1].trim()) return m[1].trim().slice(0, 80);
+  }
+  for (const raw of lines) {
+    const ln = raw.trim();
+    if (ln) return ln.slice(0, 60);
+  }
+  return "Kịch bản nháp";
+}
+
+function updateInspectorSummaries() {
+  const style = $("styleSel")?.value || "stickman_25d";
+  const aspect = $("aspectSel")?.value || "16:9";
+  const res = $("resSel")?.value || "720p";
+  const fps = $("fpsSel")?.value || "30";
+  const lang = ($("langSel")?.value || "vi").toUpperCase();
+  const vSel = $("voicePreset");
+  const vTxt = vSel && vSel.selectedOptions && vSel.selectedOptions[0]
+    ? vSel.selectedOptions[0].textContent
+        .replace(/^[\p{Extended_Pictographic}\s]+/u, "")
+        .replace(/^(VN|US|KR|JP|CN)\s+/i, "")
+        .split("—")[0].trim().slice(0, 14)
+    : "Auto";
+  if ($("inspAudioSub")) $("inspAudioSub").textContent = `${lang} · ${vTxt || "Auto"}`;
+  if ($("inspExportSub")) $("inspExportSub").textContent = `${aspect} · ${res} · ${fps}fps`;
+  if ($("quickSummaryText")) $("quickSummaryText").textContent = `${STYLE_SHORT_LABELS[style] || style} · ${aspect} · ${res} · ${fps}fps`;
+  if ($("qAspect169")) $("qAspect169").classList.toggle("active", aspect === "16:9");
+  if ($("qAspect916")) $("qAspect916").classList.toggle("active", aspect === "9:16");
+  if ($("qRes720")) $("qRes720").classList.toggle("active", res === "720p");
+  if ($("qRes1080")) $("qRes1080").classList.toggle("active", res === "1080p");
+}
+
+function setSaveBadge(state, label) {
+  const el = $("draftSaveBadge");
+  if (!el) return;
+  el.className = "save-badge" + (state === "saving" ? " saving" : state === "err" ? " err" : "");
+  el.textContent = label;
+}
+
+function collectDraftPayload() {
+  return {
+    script: $("scriptInput")?.value || "",
+    title: extractLocalTitle($("scriptInput")?.value || ""),
+    style_mode: $("styleSel")?.value || "stickman_25d",
+    aspect: $("aspectSel")?.value || "16:9",
+    resolution: $("resSel")?.value || "720p",
+    fps: Number($("fpsSel")?.value || 30),
+    subtitle_style: subtitleStyle,
+    show_subtitles: showSubtitles,
+    target_lang: $("langSel")?.value || curLang || "vi",
+    voice_preset: $("voicePreset")?.value || "capcut:vi:BV075_streaming",
+    cast_voices: { ...castVoices },
+    music: $("musicSelect")?.value || "",
+    music_vol: Number($("musicVol")?.value ?? 45),
+    cam_overrides: engine.getBeatCameraOverrides ? engine.getBeatCameraOverrides() : {},
+    cur_time: Number((curTime || 0).toFixed(2)),
+    ag_auto: Boolean($("chkAgAuto") ? $("chkAgAuto").checked : true),
+    start_beat: ($("startBeatInput")?.value || "").trim(),
+    end_beat: ($("endBeatInput")?.value || "").trim(),
+    updated_at: new Date().toISOString(),
+  };
+}
+
+function saveLocalDraft(payload = null) {
+  const data = payload || collectDraftPayload();
+  try {
+    localStorage.setItem(DRAFT_LS_KEY, JSON.stringify(data));
+  } catch (_) {}
+  return data;
+}
+
+function readLocalDraft() {
+  try {
+    const raw = localStorage.getItem(DRAFT_LS_KEY);
+    if (!raw) return null;
+    const obj = JSON.parse(raw);
+    return (obj && typeof obj === "object") ? obj : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function renderRecentScriptsMenu() {
+  const sel = $("recentScriptsSel");
+  if (!sel) return;
+  const arr = Array.isArray(workspaceHistory) ? workspaceHistory : [];
+  sel.innerHTML = `<option value="">🕘 Gần đây (${arr.length})</option>` +
+    arr.map((h) => {
+      const dt = h.updated_at ? new Date(h.updated_at).toLocaleDateString("vi-VN") : "";
+      const label = `${h.title || "Nháp"}${dt ? " · " + dt : ""}`;
+      return `<option value="${esc(h.id)}">${esc(label)}</option>`;
+    }).join("");
+}
+
+async function saveDraftNow(pushHistory = false, silent = true) {
+  if (isRestoring) return;
+  const draft = saveLocalDraft();
+  if (!draft.script.trim()) return;
+  setSaveBadge("saving", "⏳ Đang lưu…");
+  try {
+    const r = await fetch("/api/workspace/draft", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ draft, push_history: pushHistory }),
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const res = await r.json();
+    if (Array.isArray(res.history)) {
+      workspaceHistory = res.history;
+      renderRecentScriptsMenu();
+    }
+    const hhmm = new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+    setSaveBadge("ok", `✓ Đã lưu ${hhmm}`);
+    if (!silent) showToast("✓ Đã lưu kịch bản & cấu hình vào máy!", "ok");
+  } catch (_) {
+    setSaveBadge("err", "⚠ Lưu cục bộ");
+  }
+}
+
+function scheduleWorkspaceSave(pushHistory = false) {
+  if (isRestoring) return;
+  updateInspectorSummaries();
+  saveLocalDraft();
+  setSaveBadge("saving", "● Chưa lưu…");
+  if (draftSaveTimer) clearTimeout(draftSaveTimer);
+  draftSaveTimer = setTimeout(() => {
+    draftSaveTimer = null;
+    saveDraftNow(pushHistory, true);
+  }, 650);
+}
+window.scheduleWorkspaceSave = scheduleWorkspaceSave;
+
+function flushDraftBeacon() {
+  if (isRestoring) return;
+  const draft = saveLocalDraft();
+  if (!draft.script.trim()) return;
+  try {
+    if (navigator.sendBeacon) {
+      const blob = new Blob([JSON.stringify({ draft, push_history: false })], { type: "application/json" });
+      navigator.sendBeacon("/api/workspace/draft", blob);
+    }
+  } catch (_) {}
+}
+
+window.addEventListener("beforeunload", flushDraftBeacon);
+window.addEventListener("pagehide", flushDraftBeacon);
+
+function applyDraftControlsToDOM(draft) {
+  if (!draft) return;
+  if (typeof draft.script === "string") $("scriptInput").value = draft.script;
+  if (draft.style_mode && [...$("styleSel").options].some((o) => o.value === draft.style_mode)) {
+    $("styleSel").value = draft.style_mode;
+  }
+  if (draft.aspect === "9:16" || draft.aspect === "16:9") {
+    $("aspectSel").value = draft.aspect;
+    const wrap = $("stageWrap");
+    if (draft.aspect === "9:16") {
+      wrap.classList.add("portrait");
+      engine.setFormat(720, 1280);
+    } else {
+      wrap.classList.remove("portrait");
+      engine.setFormat(1280, 720);
+    }
+  }
+  if (draft.resolution === "1080p" || draft.resolution === "720p") $("resSel").value = draft.resolution;
+  if (draft.fps) $("fpsSel").value = Number(draft.fps) >= 30 ? "30" : "24";
+  subtitleStyle = draft.subtitle_style === "classic" ? "classic" : "kinetic";
+  $("subStyleSel").value = subtitleStyle;
+  engine.setSubtitleStyle(subtitleStyle);
+  showSubtitles = draft.show_subtitles !== false;
+  $("chkSub").checked = showSubtitles;
+  $("btnSubQuick").textContent = showSubtitles ? "💬 Sub: BẬT" : "🚫 Sub: TẮT";
+  engine.setShowSubtitles(showSubtitles);
+  if (draft.target_lang && [...$("langSel").options].some((o) => o.value === draft.target_lang)) {
+    curLang = draft.target_lang;
+    $("langSel").value = curLang;
+  }
+  if (draft.voice_preset && [...$("voicePreset").options].some((o) => o.value === draft.voice_preset)) {
+    $("voicePreset").value = draft.voice_preset;
+  }
+  if (draft.cast_voices && typeof draft.cast_voices === "object") {
+    castVoices = { ...draft.cast_voices };
+  }
+  if (typeof draft.music === "string" && [...$("musicSelect").options].some((o) => o.value === draft.music)) {
+    $("musicSelect").value = draft.music;
+  }
+  if (draft.music_vol !== undefined) {
+    const mv = Math.max(0, Math.min(100, Number(draft.music_vol) || 0));
+    $("musicVol").value = String(mv);
+    $("volLbl").textContent = String(mv);
+  }
+  if (draft.cam_overrides && typeof draft.cam_overrides === "object") {
+    engine.setAllCameraOverrides(draft.cam_overrides);
+  }
+  if ($("chkAgAuto")) {
+    $("chkAgAuto").checked = draft.ag_auto !== false;
+    localStorage.setItem("studio3d_ag_auto", $("chkAgAuto").checked ? "1" : "0");
+  }
+  if ($("startBeatInput")) $("startBeatInput").value = draft.start_beat || "";
+  if ($("endBeatInput")) $("endBeatInput").value = draft.end_beat || "";
+  engine.setStyleMode($("styleSel").value);
+  updateInspectorSummaries();
+}
+
+/* Inspector & Quick Controls */
+window.switchInspectorTab = (name) => {
+  document.querySelectorAll(".insp-tab").forEach((b) => b.classList.toggle("active", b.dataset.insp === name));
+  document.querySelectorAll(".insp-pane").forEach((p) => p.classList.toggle("active", p.id === `insp-${name}`));
+};
+
+window.onAgAutoToggle = (checked) => {
+  localStorage.setItem("studio3d_ag_auto", checked ? "1" : "0");
+  scheduleWorkspaceSave();
+};
+
+window.onSettingChange = () => {
+  scheduleWorkspaceSave();
+};
+
+window.quickSetAspect = (asp) => {
+  $("aspectSel").value = asp;
+  window.onFormatChange();
+};
+
+window.quickSetRes = (res) => {
+  $("resSel").value = res;
+  scheduleWorkspaceSave();
+};
+
+window.toggleRenderLog = () => {
+  const el = $("renderLog");
+  if (el) el.classList.toggle("hidden");
+};
+
+window.insertSyntaxTag = (snippet) => {
+  const ta = $("scriptInput");
+  if (!ta) return;
+  ta.focus();
+  const s = ta.selectionStart ?? ta.value.length;
+  const e = ta.selectionEnd ?? ta.value.length;
+  ta.value = ta.value.slice(0, s) + snippet + ta.value.slice(e);
+  ta.selectionStart = ta.selectionEnd = s + snippet.length;
+  scheduleWorkspaceSave();
+};
+
+window.wrapSelection = (ch) => {
+  const ta = $("scriptInput");
+  if (!ta) return;
+  ta.focus();
+  const s = ta.selectionStart ?? ta.value.length;
+  const e = ta.selectionEnd ?? ta.value.length;
+  const inner = ta.value.slice(s, e) || "từ khóa";
+  const wrapped = `${ch}${inner}${ch}`;
+  ta.value = ta.value.slice(0, s) + wrapped + ta.value.slice(e);
+  ta.selectionStart = s + ch.length;
+  ta.selectionEnd = s + ch.length + inner.length;
+  scheduleWorkspaceSave();
+};
+
+window.onOpenTxtFile = (input) => {
+  const f = input?.files && input.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    const txt = String(reader.result || "");
+    if (!txt.trim()) return showToast("File trống.", "warn");
+    await archiveCurrentBeforeReplace();
+    $("scriptInput").value = txt;
+    await applyPreview();
+    await saveDraftNow(true, true);
+    showToast(`✓ Đã mở kịch bản: ${f.name}`, "ok");
+  };
+  reader.readAsText(f, "utf-8");
+  input.value = "";
+};
+
+window.downloadScriptTxt = () => {
+  const txt = $("scriptInput").value || "";
+  if (!txt.trim()) return showToast("Kịch bản đang trống.", "warn");
+  const title = extractLocalTitle(txt).replace(/[\\/:*?"<>|]+/g, "_").slice(0, 50) || "kich_ban_3d";
+  const blob = new Blob([txt], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${title}.txt`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  showToast(`💾 Đã tải xuống ${title}.txt`, "ok");
+};
+
+window.downloadStageSnapshot = () => {
+  try {
+    const dataUrl = engine.grabFrameBase64(0.95);
+    const a = document.createElement("a");
+    a.href = dataUrl;
+    a.download = `studio3d_frame_${Math.round(curTime)}s.jpg`;
+    a.click();
+    showToast("📸 Đã chụp khung hình 3D hiện tại!", "ok");
+  } catch (e) {
+    showToast("Không chụp được khung hình: " + e.message, "err");
+  }
+};
+
+window.toggleStageFullscreen = async () => {
+  const wrap = $("stageWrap");
+  if (!wrap) return;
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await wrap.requestFullscreen();
+  } catch (e) {
+    showToast("Trình duyệt không hỗ trợ phóng to: " + e.message, "warn");
+  }
+};
+
+async function archiveCurrentBeforeReplace() {
+  const cur = ($("scriptInput").value || "").trim();
+  if (cur.length >= 20) {
+    await saveDraftNow(true, true);
+  }
+}
+
+window.onPickSampleTemplate = async (key) => {
+  const sel = $("samplePickerSel");
+  if (!key) return;
+  await archiveCurrentBeforeReplace();
+  if (key === "sample1") await window.loadSample();
+  else if (key === "hallway") await window.loadHallwaySample();
+  else if (key === "reel") await window.loadReelSample();
+  else if (key === "fable2d") await window.load2DFableSample();
+  else if (key === "step1") await window.loadStickmanStepSample();
+  else if (key === "toi") await window.loadToiCinemaSample();
+  if (sel) sel.value = "";
+  await saveDraftNow(true, true);
+  showToast("📚 Đã nạp mẫu (bản cũ được lưu trong 🕘 Gần đây)", "info");
+};
+
+window.onPickRecentScript = async (entryId) => {
+  const sel = $("recentScriptsSel");
+  if (!entryId) return;
+  const item = workspaceHistory.find((h) => h.id === entryId);
+  if (!item) return;
+  await archiveCurrentBeforeReplace();
+  $("scriptInput").value = item.script || "";
+  if (item.style_mode && [...$("styleSel").options].some((o) => o.value === item.style_mode)) {
+    $("styleSel").value = item.style_mode;
+    engine.setStyleMode(item.style_mode);
+  }
+  if (item.aspect === "9:16" || item.aspect === "16:9") {
+    $("aspectSel").value = item.aspect;
+    window.onFormatChange();
+  }
+  await applyPreview(true);
+  await saveDraftNow(false, true);
+  if (sel) sel.value = "";
+  showToast(`🕘 Đã khôi phục: ${item.title || "kịch bản"}`, "ok");
+};
+
+/* Playback & Time UI */
 function updateTimeUI() {
   if (!summary) return;
   const total = summary.totalDuration || 1;
@@ -458,13 +1225,47 @@ $("scrubber").addEventListener("input", (e) => {
   updateTimeUI();
 });
 
+$("scriptInput").addEventListener("input", () => {
+  scheduleWorkspaceSave(false);
+});
+
+/* Keyboard Shortcuts */
+document.addEventListener("keydown", (e) => {
+  const tag = (e.target && e.target.tagName) || "";
+  const isEditing = tag === "TEXTAREA" || tag === "INPUT" || tag === "SELECT" || (e.target && e.target.isContentEditable);
+  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+    e.preventDefault();
+    window.applyPreview();
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+    e.preventDefault();
+    saveDraftNow(true, false);
+    return;
+  }
+  if (isEditing) return;
+  if (e.code === "Space") {
+    e.preventDefault();
+    window.togglePlay();
+  } else if (e.key === "ArrowLeft") {
+    e.preventDefault();
+    window.jumpBy(e.shiftKey ? -5 : -2);
+  } else if (e.key === "ArrowRight") {
+    e.preventDefault();
+    window.jumpBy(e.shiftKey ? 5 : 2);
+  }
+});
+
+/* Style / Subtitle / Language */
 window.onStyleChange = () => {
   engine.setStyleMode($("styleSel").value);
+  scheduleWorkspaceSave();
 };
 
 window.onSubStyleChange = (val) => {
   subtitleStyle = val === "classic" ? "classic" : "kinetic";
   engine.setSubtitleStyle(subtitleStyle);
+  scheduleWorkspaceSave();
 };
 
 window.onSubToggle = (on) => {
@@ -472,6 +1273,7 @@ window.onSubToggle = (on) => {
   $("chkSub").checked = showSubtitles;
   $("btnSubQuick").textContent = showSubtitles ? "💬 Sub: BẬT" : "🚫 Sub: TẮT";
   engine.setShowSubtitles(showSubtitles);
+  scheduleWorkspaceSave();
 };
 
 window.toggleSubQuick = () => {
@@ -493,6 +1295,8 @@ window.onVoicePresetChange = (val) => {
   if (["en", "ko", "ja", "zh", "vi"].includes(maybeLang) && maybeLang !== curLang) {
     $("langSel").value = maybeLang;
     window.onLangChange(maybeLang, false);
+  } else {
+    scheduleWorkspaceSave();
   }
 };
 
@@ -504,6 +1308,7 @@ window.onLangChange = async (lang, syncVoice = true) => {
       sel.value = LANG_DEFAULT_VOICE[curLang];
     }
   }
+  scheduleWorkspaceSave();
   if (curLang === "vi") {
     curTranslation = null;
     $("langStatus").textContent = "";
@@ -534,6 +1339,7 @@ window.onLangChange = async (lang, syncVoice = true) => {
   }
 };
 
+/* Sample Templates */
 window.loadHallwaySample = async () => {
   $("scriptInput").value = `TÊN: Ngày đầu tiên đối mặt kẻ bắt nạt ở hành lang
 NHẠC: kịch tính
@@ -693,6 +1499,7 @@ window.onFormatChange = () => {
     wrap.classList.remove("portrait");
     engine.setFormat(1280, 720);
   }
+  scheduleWorkspaceSave();
 };
 
 window.switchTab = (name) => {
@@ -719,12 +1526,15 @@ function renderCastUI() {
   const uniq = [...new Set(speakers)];
   $("castList").innerHTML = uniq.map((name) => {
     const val = castVoices[name] || "";
-    return `<div class="cast-row"><b>${esc(name)}</b><select data-char="${esc(name)}"><option value="">Tự động theo bộ giọng</option>${renderVoiceOptions(val).replace('selected', '')}</select></div>`;
+    return `<div class="cast-row"><b>${esc(name)}</b><select data-char="${esc(name)}"><option value="">Tự động theo bộ giọng</option>${renderVoiceOptions(val).replace("selected", "")}</select></div>`;
   }).join("");
   document.querySelectorAll("#castList select").forEach((sel) => {
     const ch = sel.dataset.char;
     if (castVoices[ch]) sel.value = castVoices[ch];
-    sel.onchange = () => { castVoices[ch] = sel.value; };
+    sel.onchange = () => {
+      castVoices[ch] = sel.value;
+      scheduleWorkspaceSave();
+    };
   });
 }
 
@@ -841,8 +1651,9 @@ window.onSceneCamChange = (camMode) => {
   engine.setBeatCameraOverride(selectedBeatId, camMode);
   $("sceneAgentStatus").textContent = camMode === "auto"
     ? `✓ Đã trả góc quay nhịp #${selectedBeatId} về Tự động Điện ảnh.`
-    : `✓ Đã đổi góc quay nhịp #${selectedBeatId} → ${camMode} (áp dụng cả xem trước & xuất MP4)!`;
+    : `✓ Đã đổi góc quay nhịp #${selectedBeatId} → ${camMode} (tự lưu & áp dụng khi xuất MP4)!`;
   updateTimeUI();
+  scheduleWorkspaceSave();
 };
 
 window.playSelectedBeat = () => {
@@ -861,6 +1672,7 @@ window.resetSceneBeatEdit = async () => {
   if (selectedBeatId < 0) return;
   engine.setBeatCameraOverride(selectedBeatId, "auto");
   $("sceneCamSel").value = "auto";
+  scheduleWorkspaceSave();
   try {
     await fetch("/api/antigravity/reset-beat", {
       method: "POST",
@@ -871,6 +1683,7 @@ window.resetSceneBeatEdit = async () => {
     await applyPreview(true);
     window.selectSceneChip(selectedSceneIdx, (engine.timeline.events || []).findIndex((e) => e.id === selectedBeatId));
     $("sceneAgentStatus").textContent = `↺ Đã khôi phục nhịp #${selectedBeatId} về mặc định.`;
+    showToast(`↺ Đã khôi phục nhịp #${selectedBeatId}`, "info");
   } catch (e) {
     $("sceneAgentStatus").textContent = "Lỗi khôi phục: " + e.message;
   }
@@ -878,7 +1691,7 @@ window.resetSceneBeatEdit = async () => {
 
 window.triggerSceneAgentEdit = async () => {
   const note = ($("scenePromptInput")?.value || "").trim();
-  if (!note) return alert("Hãy nhập yêu cầu sửa cảnh (VD: Cho Hùng trượt xa hơn, thêm cặp sách văng ra, đổi góc thấp).");
+  if (!note) return showToast("Hãy nhập yêu cầu sửa cảnh trước.", "warn");
   const evs = (engine.timeline && engine.timeline.events) || [];
   const ev = evs.find((e) => e.id === selectedBeatId);
   if (!ev) return;
@@ -915,7 +1728,7 @@ function renderSocialUI() {
     <div class="social-box">
       <div class="row" style="justify-content:space-between;margin-bottom:4px;">
         <b>${esc(title)}</b>
-        <button class="sm" onclick="copyText('soc_${i}')">📋 Chép</button>
+        <button class="xs" onclick="copyText('soc_${i}')">📋 Chép</button>
       </div>
       <textarea id="soc_${i}" readonly>${esc(val)}</textarea>
     </div>
@@ -927,19 +1740,22 @@ function renderPropsUI() {
   const statsMap = Object.fromEntries((summary.propStats || []).map((x) => [x.key, x]));
   const recipes = summary.recipeList || [];
   const wasmCount = (summary.propStats || []).filter((x) => x.loadedVia === "sculta-wasm").length;
-  $("scultaBadge").textContent = `Sculta Rust WASM: ${wasmCount}/${recipes.length} .glb`;
+  $("scultaBadge").textContent = `Sculta WASM: ${wasmCount}/${recipes.length}`;
   $("scultaBadge").classList.toggle("ok", wasmCount > 0);
   $("propGrid").innerHTML = recipes.map((r) => {
     const st = statsMap[r.key] || {};
     return `<div class="prop-card">
       <div class="row" style="justify-content:space-between;">
         <b>${esc(r.label)}</b>
-        <span class="pill ${st.loadedVia === "sculta-wasm" ? "ok" : ""}">${esc(st.loadedVia || "chờ")}</span>
+        <span class="pill ${st.loadedVia === "sculta-wasm" ? "ok" : "dim"}">${esc(st.loadedVia || "chờ")}</span>
       </div>
       <div class="muted" style="margin-top:4px;">Mã: <code>${esc(r.key)}</code> · ${st.triCount || 0} tam giác · ${st.buildMs || 0} ms</div>
     </div>`;
   }).join("");
-  renderCustomExtensionsUI(summary.customExtensions || {});
+  const ext = summary.customExtensions || {};
+  renderCustomExtensionsUI(ext);
+  const extTotal = (ext.scenes?.length || 0) + (ext.props2d?.length || 0) + (ext.actions2d?.length || 0) + (ext.choreos2d?.length || 0) + (ext.overlays2d?.length || 0);
+  if ($("propsCountBadge")) $("propsCountBadge").textContent = String(recipes.length + extTotal);
 }
 
 function renderCustomExtensionsUI(ext) {
@@ -954,7 +1770,7 @@ function renderCustomExtensionsUI(ext) {
           <span class="pill">${esc(badge)}</span>
         </div>
         <div class="muted" style="margin:4px 0;">Mã: <code>${esc(item.key)}</code></div>
-        <button class="sm" onclick="deleteCustomExtension('${esc(kind)}','${esc(item.key)}')">🗑 Xóa</button>
+        <button class="xs danger-soft" onclick="deleteCustomExtension('${esc(kind)}','${esc(item.key)}')">🗑 Xóa</button>
       </div>`);
     }
   };
@@ -974,18 +1790,15 @@ window.deleteCustomExtension = async (kind, key) => {
       body: JSON.stringify({ kind, key }),
     });
     const d = await r.json();
-    if (!r.ok || !d.ok) return alert(d.error || "Không xóa được.");
+    if (!r.ok || !d.ok) return showToast(d.error || "Không xóa được.", "err");
     lastExtRev = d.revision || lastExtRev;
     await engine.reloadExtensions();
-    await applyPreview();
+    await applyPreview(true);
+    showToast(`🗑 Đã xóa mở rộng ${key}`, "info");
   } catch (e) {
-    alert("Lỗi xóa mở rộng: " + e.message);
+    showToast("Lỗi xóa mở rộng: " + e.message, "err");
   }
 };
-
-let agPollTimer = null;
-let agExpandedSigs = new Set();
-let lastExtRev = 0;
 
 function missingSig(mv) {
   if (!mv) return "";
@@ -1021,19 +1834,17 @@ async function refreshAntigravityStatus() {
     const badge = $("agStatusBadge");
     if (d.agy_installed) {
       badge.className = "pill ok";
-      badge.textContent = `🟢 Antigravity Local: ${d.mcp_connected ? "agy + MCP Đã nối" : "agy Sẵn sàng"}`;
+      badge.textContent = `🟢 Antigravity: ${d.mcp_connected ? "agy + MCP" : "agy Sẵn sàng"}`;
       badge.title = d.agy_path || "";
     } else if (d.has_gemini_key) {
-      badge.className = "pill";
+      badge.className = "pill warn";
       badge.textContent = "🟡 Gemini API dự phòng";
     } else {
-      badge.className = "pill";
+      badge.className = "pill dim";
       badge.textContent = "⚪ Chưa thấy agy CLI";
     }
     const mcpBtn = $("btnInstallMcp");
-    if (mcpBtn) {
-      mcpBtn.textContent = d.mcp_connected ? "✓ MCP Đã gắn" : "🔗 Gắn MCP";
-    }
+    if (mcpBtn) mcpBtn.textContent = d.mcp_connected ? "✓ MCP" : "🔗 Gắn MCP";
     if (d.extensions) {
       lastExtRev = d.extensions.revision || lastExtRev;
       renderCustomExtensionsUI(d.extensions);
@@ -1050,11 +1861,11 @@ window.installAntigravityMcp = async () => {
   try {
     const r = await fetch("/api/antigravity/install-bridge", { method: "POST" });
     const d = await r.json();
-    if (!r.ok || !d.ok) return alert(d.error || "Không gắn được MCP bridge.");
+    if (!r.ok || !d.ok) return showToast(d.error || "Không gắn được MCP bridge.", "err");
     await refreshAntigravityStatus();
-    alert("Đã gắn MCP story-3d-studio & cập nhật skill story-stickman-director vào Antigravity Local!");
+    showToast("✓ Đã gắn MCP story-3d-studio & cập nhật skill!", "ok", 4000);
   } catch (e) {
-    alert("Lỗi gắn MCP: " + e.message);
+    showToast("Lỗi gắn MCP: " + e.message, "err");
   } finally {
     btn.disabled = false;
   }
@@ -1063,6 +1874,7 @@ window.installAntigravityMcp = async () => {
 window.openAgyLogin = async () => {
   try {
     await fetch("/api/antigravity/open-login", { method: "POST" });
+    showToast("Đang mở cửa sổ đăng nhập Antigravity CLI…", "info");
   } catch (_) {}
 };
 
@@ -1072,10 +1884,10 @@ window.triggerAntigravityExpand = async (manual = true, targetScene = null, over
   const mv = (summary && summary.missingVisuals) || { scenes: [], props: [], actions: [], storyBeats: [], totalCount: 0 };
   if (!manual && !mv.totalCount) return;
   if (manual && script.length < 10 && !userNote && !targetScene) {
-    return alert("Hãy dán kịch bản hoặc ghi chú chi tiết cần vẽ thêm.");
+    return showToast("Hãy dán kịch bản hoặc ghi chú chi tiết cần vẽ thêm.", "warn");
   }
   if (agPollTimer) {
-    if (manual) alert("Đội Agent Antigravity đang dựng chi tiết cho cảnh hiện tại, vui lòng chờ giây lát.");
+    if (manual) showToast("Đội Agent Antigravity đang dựng chi tiết, vui lòng chờ giây lát.", "warn");
     return;
   }
 
@@ -1120,7 +1932,7 @@ window.triggerAntigravityExpand = async (manual = true, targetScene = null, over
             lastExtRev = res.revision || lastExtRev;
             await engine.reloadExtensions();
             await applyPreview(true);
-            $("statsText").textContent = `✓ Antigravity (${res.agents_used || 1} Agent): ${res.summary_vi || "xong"}`;
+            showToast(`✓ AI (${res.agents_used || 1} Agent): ${res.summary_vi || "xong"}`, "ok", 4200);
             if (targetScene) {
               const bIdx = ((engine.timeline && engine.timeline.events) || []).findIndex((e) => e.id === targetScene.beatId);
               if (bIdx >= 0) {
@@ -1146,6 +1958,7 @@ window.triggerAntigravityExpand = async (manual = true, targetScene = null, over
 
 window.copyText = async (elId) => {
   await navigator.clipboard.writeText($(elId).value);
+  showToast("📋 Đã chép vào clipboard!", "ok");
 };
 
 window.copyAiPrompt = async () => {
@@ -1153,63 +1966,75 @@ window.copyAiPrompt = async () => {
 TÊN: ...
 NHẠC: kịch tính
 GIỌNG KỂ: Quốc Tuấn
-VAI: Bi = bạn nam
+VAI: Bi = nhan vat chinh, toc vang gai, co bap, ao ba lo xanh
+VAI: Mẹ = me
 VAI: Linh = bạn nữ
 
 PHẦN: Tên chương
-CẢNH: lớp học | phòng ngủ | căng tin | sân trường | trung tâm thương mại, sáng | trưa | chiều | tối | Bi, Linh
+CẢNH: phòng khách | phòng ngủ | lớp học | hành lang | sân trường | trung tâm thương mại, sáng | trưa | chiều | tối | Bi, Linh
+SỐ TRÊN ĐẦU: Bi = 100
+GÓC: qua vai | toàn cảnh | cận cảnh | flycam
 [Bi: ngồi | đi bộ | chạy tới | ném đồ | ngã | cười]
 KỂ: Lời dẫn ngắn gọn, *từ khóa nổi bật*.
 CẬN: cục tẩy | dây giày | mặt nạ | cây chổi | đồng hồ bom | tia lửa | chậu hoa | súng | viên đạn | khay cơm | bài thi
 NGHĨ (Bi): Suy nghĩ ngắn gọn
 Bi (cười / giận / ngạc nhiên / lo / khóc / chốt): Lời thoại
+TĨNH (2.4s): Giữ nhịp lặng cảm xúc
 MỐC:
 * Tuần 1 = ...
 KẾT: Vế 1 | Vế 2 | Câu hỏi tương tác?`;
   await navigator.clipboard.writeText(p);
-  alert("Đã chép prompt mẫu viết kịch bản 3D!");
+  showToast("📋 Đã chép prompt mẫu viết kịch bản 3D!", "ok");
 };
 
-window.applyPreview = async (skipAutoExpand = false) => {
+window.applyPreview = async (skipAutoExpand = false, restoreTime = null) => {
   const txt = $("scriptInput").value;
   if (!txt.trim()) return;
-  // Auto-sync if server updated to a newer commit while this tab stayed open!
   try {
     const ir = await fetch("/api/info", { cache: "no-store" });
     if (ir.ok) {
       const infoNow = await ir.json();
       const shaNow = (infoNow.version_info && infoNow.version_info.short_sha) || "";
       if (bootShortSha && shaNow && shaNow !== bootShortSha) {
-        sessionStorage.setItem("studio3d_draft_script", txt);
+        await saveDraftNow(true, true);
         window.location.reload();
         return;
       }
     }
   } catch (_) {}
-  $("statsText").textContent = "Đang nạp mở rộng AI & biên dịch đạo cụ 3D…";
+  $("statsText").textContent = "Đang nạp mở rộng AI & biên dịch 3D…";
   await engine.reloadExtensions();
   summary = await engine.loadScript(txt);
-  curTime = 0;
+  const targetT = (typeof restoreTime === "number" && restoreTime > 0 && restoreTime < (summary.totalDuration || 1))
+    ? restoreTime
+    : 0;
+  curTime = targetT;
+  engine.seek(curTime);
   if (curLang !== "vi") {
     await window.onLangChange(curLang, false);
   } else {
     curTranslation = null;
     engine.setLanguage("vi", null);
   }
-  $("parseSummary").textContent = `Đã đọc: ${summary.chapters.length} chương · ${summary.scenes.length} cảnh · ${summary.spokenCount} câu thoại/kể · ước tính ~${fmtTime(summary.totalDuration)}`;
-  $("statsText").textContent = `Sẵn sàng (${summary.propStats.filter((x) => x.loadedVia === "sculta-wasm").length} đạo cụ 3D Rust)`;
+  if ($("liveStoryTitle")) $("liveStoryTitle").textContent = summary.title || extractLocalTitle(txt);
+  $("parseSummary").textContent = `${summary.chapters.length} chương · ${summary.scenes.length} cảnh · ${summary.spokenCount} câu · ~${fmtTime(summary.totalDuration)}`;
+  $("statsText").textContent = `Sẵn sàng (${summary.propStats.filter((x) => x.loadedVia === "sculta-wasm").length} đạo cụ Rust)`;
   renderCastUI();
   renderSceneChips();
   renderSocialUI();
   renderPropsUI();
   updateMissingBox(summary.missingVisuals);
   updateTimeUI();
+  updateInspectorSummaries();
 
-  if (!skipAutoExpand && summary.missingVisuals && summary.missingVisuals.totalCount > 0) {
-    const autoOn = $("chkAgAuto") && $("chkAgAuto").checked;
-    const sig = missingSig(summary.missingVisuals);
-    if (autoOn && sig && !agExpandedSigs.has(sig) && !agPollTimer) {
-      window.triggerAntigravityExpand(false);
+  if (!skipAutoExpand) {
+    scheduleWorkspaceSave(false);
+    if (summary.missingVisuals && summary.missingVisuals.totalCount > 0) {
+      const autoOn = $("chkAgAuto") && $("chkAgAuto").checked;
+      const sig = missingSig(summary.missingVisuals);
+      if (autoOn && sig && !agExpandedSigs.has(sig) && !agPollTimer) {
+        window.triggerAntigravityExpand(false);
+      }
     }
   }
 };
@@ -1241,7 +2066,7 @@ window.testSelectedVoice = async () => {
     audio.classList.remove("hidden");
     await audio.play();
   } catch (e) {
-    alert("Lỗi nghe thử giọng: " + e.message);
+    showToast("Lỗi nghe thử giọng: " + e.message, "err");
   } finally {
     btn.disabled = false;
     btn.textContent = "▶ Nghe thử";
@@ -1250,17 +2075,20 @@ window.testSelectedVoice = async () => {
 
 window.startRender = async () => {
   const script = $("scriptInput").value.trim();
-  if (script.length < 20) return alert("Kịch bản quá ngắn.");
+  if (script.length < 20) return showToast("Kịch bản quá ngắn.", "warn");
+  await saveDraftNow(true, true);
   $("btnRender").disabled = true;
   $("renderStatusWrap").classList.remove("hidden");
   $("renderCtrlRow").classList.remove("hidden");
   $("btnPauseRender").disabled = false;
   $("btnPauseRender").classList.add("amber");
-  $("btnPauseRender").textContent = "⏸ Tạm dừng render";
+  $("btnPauseRender").textContent = "⏸ Tạm dừng";
   $("renderFill").style.background = "";
   $("renderMsg").textContent = "Đang gửi tác vụ render…";
   $("renderPct").textContent = "0%";
   $("renderFill").style.width = "0%";
+  const sb = parseInt(($("startBeatInput")?.value || "").trim(), 10) || 0;
+  const eb = parseInt(($("endBeatInput")?.value || "").trim(), 10) || 0;
   try {
     const r = await fetch("/api/render", {
       method: "POST",
@@ -1280,6 +2108,8 @@ window.startRender = async () => {
         cast_voices: castVoices,
         music: $("musicSelect").value,
         music_vol: Number($("musicVol").value),
+        start_beat: sb > 0 ? sb : 0,
+        end_beat: eb > 0 ? eb : 0,
       }),
     });
     const d = await r.json();
@@ -1288,10 +2118,12 @@ window.startRender = async () => {
     activeRenderState = "queued";
     watchJob(d.id);
     await refreshJobs();
+    showToast("🎬 Đã bắt đầu render video MP4!", "ok");
   } catch (e) {
     $("renderMsg").textContent = "Lỗi: " + e.message;
     $("renderCtrlRow").classList.add("hidden");
     $("btnRender").disabled = false;
+    showToast("Lỗi render: " + e.message, "err");
   }
 };
 
@@ -1308,7 +2140,7 @@ function syncRenderControlUI(j) {
     btnPause.style.background = "rgba(34,197,94,.22)";
     btnPause.style.borderColor = "rgba(74,222,128,.55)";
     btnPause.style.color = "#86efac";
-    btnPause.textContent = "▶ Tiếp tục render";
+    btnPause.textContent = "▶ Tiếp tục";
     fill.style.background = "linear-gradient(90deg, #f59e0b, #fbbf24)";
   } else if (st === "running" || st === "queued") {
     row.classList.remove("hidden");
@@ -1317,7 +2149,7 @@ function syncRenderControlUI(j) {
     btnPause.style.background = "";
     btnPause.style.borderColor = "";
     btnPause.style.color = "";
-    btnPause.textContent = "⏸ Tạm dừng render";
+    btnPause.textContent = "⏸ Tạm dừng";
     fill.style.background = "";
   } else {
     row.classList.add("hidden");
@@ -1339,7 +2171,7 @@ window.pauseJobById = async (id, curState) => {
     }
     await refreshJobs();
   } catch (e) {
-    alert("Lỗi tạm dừng/tiếp tục render: " + e.message);
+    showToast("Lỗi tạm dừng/tiếp tục: " + e.message, "err");
   }
 };
 
@@ -1355,7 +2187,7 @@ window.cancelJobById = async (id) => {
     }
     await refreshJobs();
   } catch (e) {
-    alert("Lỗi hủy render: " + e.message);
+    showToast("Lỗi hủy render: " + e.message, "err");
   }
 };
 
@@ -1379,12 +2211,13 @@ function watchJob(id) {
       $("renderPct").textContent = `${j.progress || 0}%`;
       $("renderFill").style.width = `${j.progress || 0}%`;
       $("renderMsg").textContent = j.state === "error" ? j.error : j.message || j.state;
-      $("renderLog").textContent = (j.logs || []).slice(-12).join("\n");
+      $("renderLog").textContent = (j.logs || []).slice(-16).join("\n");
       syncRenderControlUI(j);
       if (j.state === "done" || j.state === "error" || j.state === "cancelled") {
         clearInterval(pollTimer);
         pollTimer = null;
         $("btnRender").disabled = false;
+        if (j.state === "done") showToast("✓ Render video MP4 hoàn tất!", "ok", 4500);
         await refreshJobs();
       }
     } catch (_) {}
@@ -1395,6 +2228,7 @@ window.refreshJobs = async () => {
   const r = await fetch("/api/jobs");
   const d = await r.json();
   const jobs = d.jobs || [];
+  if ($("jobsCountBadge")) $("jobsCountBadge").textContent = String(jobs.length);
   if (!jobs.length) {
     $("jobsList").innerHTML = `<span class="muted">Chưa có video nào được render.</span>`;
     return;
@@ -1406,11 +2240,11 @@ window.refreshJobs = async () => {
         <img src="/api/jobs/${esc(j.id)}/thumb" alt="">
         <div>
           <b>${esc(info.title || j.id)}</b>
-          <div class="muted">${info.width || 0}x${info.height || 0} · ${info.fps || 24}fps · ${info.duration || 0}s · ${info.size_mb || 0} MB (render ${info.elapsed_sec || 0}s)</div>
-          <div class="row" style="margin-top:6px;">
-            <button class="sm" onclick="toggleInlineVideo('${esc(j.id)}')">▶ Xem ngay</button>
-            <a href="/api/jobs/${esc(j.id)}/download"><button class="sm">⬇ Tải MP4</button></a>
-            <button class="sm" onclick="deleteJob('${esc(j.id)}')">🗑 Xóa</button>
+          <div class="muted" style="margin-top:2px;">${info.width || 0}×${info.height || 0} · ${info.fps || 24}fps · ${info.duration || 0}s · ${info.size_mb || 0} MB (quay ${info.elapsed_sec || 0}s)</div>
+          <div class="row" style="margin-top:7px;">
+            <button class="sm accent-soft" onclick="toggleInlineVideo('${esc(j.id)}')">▶ Xem ngay</button>
+            <a href="/api/jobs/${esc(j.id)}/download" style="text-decoration:none;"><button class="sm">⬇ Tải MP4</button></a>
+            <button class="sm danger-soft" onclick="deleteJob('${esc(j.id)}')">🗑 Xóa</button>
           </div>
           <video id="vid_${esc(j.id)}" class="hidden" controls preload="metadata" src="/api/jobs/${esc(j.id)}/video"></video>
         </div>
@@ -1422,10 +2256,10 @@ window.refreshJobs = async () => {
     const btns = isActive
       ? `<div class="row" style="margin-top:6px;">
           <button class="sm ${isPaused ? "" : "amber"}" onclick="pauseJobById('${esc(j.id)}', '${esc(j.state)}')">${isPaused ? "▶ Tiếp tục" : "⏸ Tạm dừng"}</button>
-          <button class="sm" style="border-color:rgba(248,113,113,.45);color:#fca5a5;" onclick="cancelJobById('${esc(j.id)}')">⏹ Hủy</button>
+          <button class="sm danger-soft" onclick="cancelJobById('${esc(j.id)}')">⏹ Hủy</button>
         </div>`
       : `<div class="row" style="margin-top:6px;">
-          <button class="sm" onclick="deleteJob('${esc(j.id)}')">🗑 Xóa</button>
+          <button class="sm danger-soft" onclick="deleteJob('${esc(j.id)}')">🗑 Xóa</button>
         </div>`;
     return `<div class="job-item"><div class="muted" style="font-weight:700;">${stateLabel}</div><div><b>${esc(j.id)}</b><div class="muted">${esc(j.error || j.message)}</div>${btns}</div></div>`;
   }).join("");
@@ -1439,6 +2273,7 @@ window.toggleInlineVideo = (id) => {
 window.deleteJob = async (id) => {
   await fetch(`/api/jobs/${id}/delete`, { method: "POST" });
   await refreshJobs();
+  showToast("Đã xóa video render.", "info");
 };
 
 window.openRendersFolder = async () => {
@@ -1454,11 +2289,11 @@ async function refreshUpdateStatus(silent = true) {
     const l = d.local || {};
     const rem = d.remote || {};
     if (l.short_sha && l.short_sha !== "unknown") {
-      badge.textContent = `v${l.version || "3.0.0"} · ${l.short_sha}`;
+      badge.textContent = `v${l.version || "3.1.0"} · ${l.short_sha}`;
       badge.title = `${l.mode === "git" ? "Git" : "Bundle EXE"} • ${l.message || l.sha}`;
     }
     if (!d.ok) {
-      if (!silent) alert(d.error || "Không kiểm tra được cập nhật.");
+      if (!silent) showToast(d.error || "Không kiểm tra được cập nhật.", "err");
       return d;
     }
     if (d.has_update && rem.short_sha) {
@@ -1472,7 +2307,7 @@ async function refreshUpdateStatus(silent = true) {
     }
     return d;
   } catch (e) {
-    if (!silent) alert("Lỗi kiểm tra cập nhật: " + e.message);
+    if (!silent) showToast("Lỗi kiểm tra cập nhật: " + e.message, "err");
     return { ok: false, error: e.message };
   }
 }
@@ -1494,20 +2329,21 @@ window.checkAndApplyUpdate = async () => {
         `• Hiện tại: ${l.short_sha || "chưa rõ"}\n` +
         `• Mới nhất: ${rem.short_sha}\n` +
         `• Nội dung: ${rem.message || "(không có mô tả)"}\n\n` +
-        `Cập nhật ngay bây giờ?`
+        `Kịch bản hiện tại sẽ được TỰ ĐỘNG GIỮ LẠI sau khi tải lại.\nCập nhật ngay bây giờ?`
       );
       if (!ok) return;
     } else {
       const ok = confirm(
         `Tool đang ở commit mới nhất (${rem.short_sha}).\n` +
         `${rem.message || ""}\n\n` +
-        `Bạn có muốn đồng bộ lại mã nguồn từ GitHub không?`
+        `Đồng bộ lại mã nguồn? (Kịch bản hiện tại vẫn giữ nguyên 100%)`
       );
       if (!ok) return;
       force = true;
     }
 
-    btn.textContent = "⬇ Đang cập nhật…";
+    btn.textContent = "⬇ Đang lưu & cập nhật…";
+    await saveDraftNow(true, true);
     const r = await fetch("/api/update/apply", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -1515,16 +2351,16 @@ window.checkAndApplyUpdate = async () => {
     });
     const res = await r.json();
     if (!r.ok || !res.ok) {
-      alert(res.error || "Cập nhật thất bại.");
+      showToast(res.error || "Cập nhật thất bại.", "err", 4500);
       return;
     }
     const extra = res.server_changed
-      ? `\n\nLưu ý: tệp server.py cũng đã thay đổi. Hãy tải lại bản .exe mới nếu cần:\n${res.release_url}`
+      ? `\n\nLưu ý: server.py đã thay đổi. Tải bản .exe mới nếu cần:\n${res.release_url}`
       : "";
-    alert(`${res.message || "Cập nhật thành công!"}\nTrang sẽ tự tải lại ngay.${extra}`);
+    alert(`${res.message || "Cập nhật thành công!"}\nTrang sẽ tự tải lại và khôi phục nguyên vẹn kịch bản hiện tại.${extra}`);
     window.location.reload();
   } catch (e) {
-    alert("Lỗi cập nhật: " + e.message);
+    showToast("Lỗi cập nhật: " + e.message, "err", 4500);
   } finally {
     btn.disabled = false;
     if (btn.textContent.startsWith("⏳") || btn.textContent.startsWith("⬇")) {
@@ -1533,37 +2369,6 @@ window.checkAndApplyUpdate = async () => {
   }
 };
 
-async function boot() {
-  const [infoR, voicesR] = await Promise.all([fetch("/api/info"), fetch("/api/voices")]);
-  const info = await infoR.json();
-  voiceCatalog = await voicesR.json();
-  $("ffBadge").textContent = info.ffmpeg ? "FFmpeg OK" : "Thiếu FFmpeg";
-  if (info.version_info && info.version_info.short_sha) {
-    bootShortSha = info.version_info.short_sha;
-    $("verBadge").textContent = `v${info.version_info.version || "3.0.0"} · ${bootShortSha}`;
-  }
-  if (localStorage.getItem("studio3d_ag_auto") === "0" && $("chkAgAuto")) {
-    $("chkAgAuto").checked = false;
-  }
-  $("voicePreset").innerHTML = renderVoiceOptions();
-
-  await engine.init($("stage"), { width: 1280, height: 720, wasmUrl: "/vendor/sculta/sculta.wasm" });
-  lastExtRev = info.extensions_revision || 0;
-  await refreshAntigravityStatus();
-  const savedDraft = sessionStorage.getItem("studio3d_draft_script");
-  if (savedDraft && savedDraft.trim().length > 10) {
-    sessionStorage.removeItem("studio3d_draft_script");
-    $("scriptInput").value = savedDraft;
-    await applyPreview(true);
-  } else {
-    await loadSample();
-  }
-  await refreshJobs();
-  refreshUpdateStatus(true);
-  startLivePlanPolling();
-}
-
-let lastPlanRev = 0;
 function startLivePlanPolling() {
   setInterval(async () => {
     try {
@@ -1571,18 +2376,18 @@ function startLivePlanPolling() {
       if (!r.ok) return;
       const d = await r.json();
       if (!d) return;
-      // Hot-reload custom extensions updated externally via Antigravity MCP
       if (typeof d.extensions_revision === "number" && d.extensions_revision > lastExtRev) {
         lastExtRev = d.extensions_revision;
         await engine.reloadExtensions();
-        await applyPreview(true);
-        $("statsText").textContent = `✓ Đã nạp nóng mở rộng AI mới (rev ${lastExtRev})`;
+        await applyPreview(true, curTime);
+        showToast(`✓ Đã nạp nóng mở rộng AI mới (rev ${lastExtRev})`, "ok");
       }
       if (!d.revision || d.revision <= lastPlanRev) return;
       const firstCheck = lastPlanRev === 0;
       lastPlanRev = d.revision;
       if (firstCheck) return;
       if (d.script && d.script.trim().length > 10) {
+        await archiveCurrentBeforeReplace();
         $("scriptInput").value = d.script;
         if (d.style_mode) {
           $("styleSel").value = d.style_mode;
@@ -1595,15 +2400,91 @@ function startLivePlanPolling() {
         if (d.resolution) $("resSel").value = d.resolution;
         if (d.target_lang) $("langSel").value = d.target_lang;
         await applyPreview();
-        $("statsText").textContent = `✓ Đã đồng bộ kịch bản từ AI Skill (rev ${d.revision})`;
+        await saveDraftNow(true, true);
+        showToast(`✓ Đã đồng bộ kịch bản từ AI Skill (rev ${d.revision})`, "ok");
       }
     } catch (_) {}
   }, 2500);
 }
 
+async function boot() {
+  isRestoring = true;
+  const [infoR, voicesR, draftR, lpR] = await Promise.all([
+    fetch("/api/info"),
+    fetch("/api/voices"),
+    fetch("/api/workspace/draft").catch(() => null),
+    fetch("/api/live-plan").catch(() => null),
+  ]);
+  const info = await infoR.json();
+  voiceCatalog = await voicesR.json();
+  const serverDraftResp = (draftR && draftR.ok) ? await draftR.json() : null;
+  const initPlan = (lpR && lpR.ok) ? await lpR.json() : null;
+  if (initPlan && typeof initPlan.revision === "number") {
+    lastPlanRev = initPlan.revision;
+  }
+  if (serverDraftResp && Array.isArray(serverDraftResp.history)) {
+    workspaceHistory = serverDraftResp.history;
+  }
+
+  $("ffBadge").textContent = info.ffmpeg ? "FFmpeg OK" : "Thiếu FFmpeg";
+  if (info.version_info && info.version_info.short_sha) {
+    bootShortSha = info.version_info.short_sha;
+    $("verBadge").textContent = `v${info.version_info.version || "3.1.0"} · ${bootShortSha}`;
+  }
+  $("voicePreset").innerHTML = renderVoiceOptions();
+
+  await engine.init($("stage"), { width: 1280, height: 720, wasmUrl: "/vendor/sculta/sculta.wasm" });
+  lastExtRev = info.extensions_revision || 0;
+  await refreshAntigravityStatus();
+
+  // Pick the newest non-empty draft between server workspace_draft.json & localStorage!
+  const srvDraft = (serverDraftResp && serverDraftResp.exists && serverDraftResp.draft) ? serverDraftResp.draft : null;
+  const lsDraft = readLocalDraft();
+  const lsValid = (lsDraft && String(lsDraft.script || "").trim().length > 0) ? lsDraft : null;
+  let chosenDraft = null;
+  if (srvDraft && lsValid) {
+    const tSrv = Date.parse(srvDraft.updated_at || "") || 0;
+    const tLs = Date.parse(lsValid.updated_at || "") || 0;
+    chosenDraft = tLs > tSrv ? lsValid : srvDraft;
+  } else {
+    chosenDraft = srvDraft || lsValid;
+  }
+
+  // Legacy fallback from v3.0.0 sessionStorage if present
+  if (!chosenDraft) {
+    const savedSess = sessionStorage.getItem("studio3d_draft_script");
+    if (savedSess && savedSess.trim().length > 10) {
+      sessionStorage.removeItem("studio3d_draft_script");
+      chosenDraft = { script: savedSess };
+    }
+  }
+
+  renderRecentScriptsMenu();
+
+  if (chosenDraft && String(chosenDraft.script || "").trim().length > 0) {
+    applyDraftControlsToDOM(chosenDraft);
+    await applyPreview(true, Number(chosenDraft.cur_time) || 0);
+    setSaveBadge("ok", "✓ Đã khôi phục nháp");
+    showToast("✓ Đã tự khôi phục kịch bản & cấu hình gần nhất!", "ok", 2800);
+  } else {
+    if (localStorage.getItem("studio3d_ag_auto") === "0" && $("chkAgAuto")) {
+      $("chkAgAuto").checked = false;
+    }
+    updateInspectorSummaries();
+    await loadSample();
+  }
+
+  isRestoring = false;
+  await refreshJobs();
+  refreshUpdateStatus(true);
+  startLivePlanPolling();
+}
+
 boot().catch((e) => {
+  isRestoring = false;
   $("statsText").textContent = "Lỗi khởi tạo: " + e.message;
   console.error(e);
+  showToast("Lỗi khởi tạo engine: " + e.message, "err", 5000);
 });
 </script>
 </body>
