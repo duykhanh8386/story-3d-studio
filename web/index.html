@@ -95,7 +95,7 @@
 <header>
   <div class="brand">
     <span>🎬 3D Story Video Studio</span>
-    <span class="pill" id="verBadge" title="Phiên bản & commit hiện tại">v2.4.0</span>
+    <span class="pill" id="verBadge" title="Phiên bản & commit hiện tại">v2.5.0</span>
     <span class="pill" id="scultaBadge">Sculta Rust WASM…</span>
     <span class="pill ok" id="ffBadge">FFmpeg OK</span>
   </div>
@@ -117,6 +117,7 @@
           <button class="sm" onclick="loadHallwaySample()">Mẫu 2: Hành lang</button>
           <button class="sm" onclick="loadReelSample()">Mẫu 3: Thần Khí (Reel)</button>
           <button class="sm" onclick="load2DFableSample()">Mẫu 4: 2D Bẫy Khỉ</button>
+          <button class="sm" onclick="loadStickmanStepSample()">Mẫu 5: Stickman $1/Bước</button>
           <button class="sm" onclick="copyAiPrompt()">Chép prompt AI</button>
           <button class="sm" onclick="applyPreview()">⟳ Cập nhật 3D</button>
         </span>
@@ -174,6 +175,7 @@
           <label for="styleSel">Phong cách nhân vật 3D</label>
           <select id="styleSel" onchange="onStyleChange()">
             <option value="roblox_cinema" selected>Roblox Điện Ảnh GFX (Viền nét & Cel-Shade 3D)</option>
+            <option value="stickman_25d">🎭 Stickman Hoạt Hình 2.5D (Đầu Trắng / What-If YouTube)</option>
             <option value="flat_2d_story">🎨 2D Flat Vector Art (Explainer / Motion Graphics)</option>
             <option value="roblox_toon">Roblox Hoạt Hình (Viền Đậm)</option>
             <option value="roblox_pbr">Roblox Studio Chuẩn (Sáng nét)</option>
@@ -513,6 +515,40 @@ Khỉ (ngạc nhiên, chốt): Chỉ cần *mở bàn tay* ra là thoát! Nhưng
   await applyPreview();
 };
 
+window.loadStickmanStepSample = async () => {
+  $("styleSel").value = "stickman_25d";
+  engine.setStyleMode("stickman_25d");
+  $("aspectSel").value = "16:9";
+  window.onFormatChange();
+  $("scriptInput").value = `TÊN: Sẽ ra sao nếu mỗi bước chân bạn kiếm được 1 đô la?
+NHẠC: tươi
+GIỌNG KỂ: Quốc Tuấn
+VAI: Max = ao vang, toc xoan, biệt danh "Tia Chớp"
+VAI: Leo = dau trang, ao xanh
+VAI: Cún = cho
+
+PHẦN: Bước Chân Đầu Tiên
+CẢNH: hiên nhà, sáng | Max, Leo, Cún
+ĐẾM: 000 $
+[Leo: rút tiền]
+Leo (cười): Ê Max! Mỗi bước chân tao đi bây giờ rơi thẳng *1 đô la* vào túi đấy!
+Max (ngạc nhiên): Đừng đùa chứ! Cho tao xem tờ tiền mặt coi nào!
+
+CẢNH: phòng gym, sáng | Leo
+ĐẾM: $12,500
+[Leo: chạy máy]
+KỂ: Leo leo ngay lên máy chạy bộ suốt cả đêm để *in tiền không ngừng*!
+ĐẾM: $1,000,000
+[Leo: ăn mừng]
+Leo (cười, chốt): Một triệu đô la rồi! Nhưng đôi chân tao *bắt đầu bốc khói*!
+
+CẢNH: hành lang, sáng | Max, Leo
+[Leo: kiệt sức]
+KỂ: Tiền có thể chất thành núi, nhưng sức khỏe và bạn bè mới là thứ *không mua nổi*.
+KẾT: Nếu mỗi bước chân được 1 đô | bạn sẽ chạy bao xa mỗi ngày? | Bình luận ngay bên dưới nhé!`;
+  await applyPreview();
+};
+
 window.onFormatChange = () => {
   const aspect = $("aspectSel").value;
   const wrap = $("stageWrap");
@@ -825,7 +861,7 @@ async function refreshUpdateStatus(silent = true) {
     const l = d.local || {};
     const rem = d.remote || {};
     if (l.short_sha && l.short_sha !== "unknown") {
-      badge.textContent = `v${l.version || "2.4.0"} · ${l.short_sha}`;
+      badge.textContent = `v${l.version || "2.5.0"} · ${l.short_sha}`;
       badge.title = `${l.mode === "git" ? "Git" : "Bundle EXE"} • ${l.message || l.sha}`;
     }
     if (!d.ok) {
@@ -910,7 +946,7 @@ async function boot() {
   voiceCatalog = await voicesR.json();
   $("ffBadge").textContent = info.ffmpeg ? "FFmpeg OK" : "Thiếu FFmpeg";
   if (info.version_info && info.version_info.short_sha) {
-    $("verBadge").textContent = `v${info.version_info.version || "2.4.0"} · ${info.version_info.short_sha}`;
+    $("verBadge").textContent = `v${info.version_info.version || "2.5.0"} · ${info.version_info.short_sha}`;
   }
   $("voicePreset").innerHTML = renderVoiceOptions();
 
@@ -918,6 +954,37 @@ async function boot() {
   await loadSample();
   await refreshJobs();
   refreshUpdateStatus(true);
+  startLivePlanPolling();
+}
+
+let lastPlanRev = 0;
+function startLivePlanPolling() {
+  setInterval(async () => {
+    try {
+      const r = await fetch("/api/live-plan");
+      if (!r.ok) return;
+      const d = await r.json();
+      if (!d || !d.revision || d.revision <= lastPlanRev) return;
+      const firstCheck = lastPlanRev === 0;
+      lastPlanRev = d.revision;
+      if (firstCheck) return;
+      if (d.script && d.script.trim().length > 10) {
+        $("scriptInput").value = d.script;
+        if (d.style_mode) {
+          $("styleSel").value = d.style_mode;
+          engine.setStyleMode(d.style_mode);
+        }
+        if (d.aspect) {
+          $("aspectSel").value = d.aspect;
+          window.onFormatChange();
+        }
+        if (d.resolution) $("resSel").value = d.resolution;
+        if (d.target_lang) $("langSel").value = d.target_lang;
+        await applyPreview();
+        $("statsText").textContent = `✓ Đã đồng bộ kịch bản từ AI Skill (rev ${d.revision})`;
+      }
+    } catch (_) {}
+  }, 2500);
 }
 
 boot().catch((e) => {

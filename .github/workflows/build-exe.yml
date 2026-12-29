@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version (e.g. 2.4.0)'
+        description: 'Release version (e.g. 2.5.0)'
         required: false
-        default: '2.4.0'
+        default: '2.5.0'
 
 permissions:
   contents: write
@@ -34,9 +34,9 @@ jobs:
           } elseif ('${{ github.ref }}' -like 'refs/tags/v*') {
             $ver = '${{ github.ref_name }}'.Trim().TrimStart('v')
           } else {
-            $ver = '2.4.0'
+            $ver = '2.5.0'
           }
-          if (-not $ver) { $ver = '2.4.0' }
+          if (-not $ver) { $ver = '2.5.0' }
           "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           Write-Host "Release version: v$ver"
 
@@ -186,6 +186,8 @@ jobs:
             - **Bản Portable giải nén chạy ngay (`Story-3D-Studio-Portable-${{ steps.meta.outputs.version }}.zip`)**: Giải nén và bấm đúp `Story_3D_Studio.exe`.
 
             ### Tính năng mới (v${{ steps.meta.outputs.version }})
+            - **🎭 Chế độ Stickman Hoạt Hình 2.5D (`stickman_25d` / What-If YouTube)**: Kết hợp **bối cảnh 3D Three.js có ánh nắng & chiều sâu thật** (`hiên nhà` giàn hoa leo + sảnh cầu thang + bảng `$`, `phòng gym` máy chạy bộ 3D, `hành lang` tủ locker...) với **nhân vật 2D Stickman đầu trắng viền tím đậm `#1d1259` vẽ 100% bằng code**, chuyển động frame `15fps` (on-twos) giật nảy trong thế giới camera `30fps`, bàn tay 4 ngón 6 dáng, miệng lip-sync 8 khẩu hình, **Cún con ngậm dây xích đỏ**, nhãn tên nổi trên đầu & bộ đếm **`+$1`/bước** lăn số trực tiếp + **`Mẫu 5: Stickman $1/Bước`**.
+            - **🤖 Cầu nối AI Skill (`/api/live-plan` + `story-stickman-director`)**: Cho phép Antigravity tự viết kịch bản & đẩy thẳng vào giao diện `3D Story Video Studio` (tự đồng bộ sau 2.5s) và tùy chọn render MP4 tự động.
             - **✨ Nhân vật Roblox 3D Phong Cách Illustrated GFX / Painterly Cel-Shade (`v2.4.0`)**: Shader `MeshToonMaterial` tùy biến (`onBeforeCompile`) với dải đổ bóng 4 nấc, viền mực đen mịn `BackSide` liền mạch mặc định trên cả `roblox_cinema`, tóc 3D vuốt nhọn từng lọn (bỏ hình cầu), bàn tay 3D có 5 ngón khớp cử động (`fist`, `point`, `spread`, `grip`), đầu vuông bo góc có tai 3D, má phồng hồng 3D & giọt mồ hôi xanh khi nín thở, trang phục minh họa 1024×1024 (áo khoác varsity đỏ/trắng mở cúc, hoodie xanh có mũ/dây rút/túi nổi 3D, giày sneaker nhiều lớp).
             - **🧊 Ngưng Đọng Thời Gian Chọn Lọc & Đồng Hồ Hologram**: Nhân vật chính vẫn giữ trọn màu sắc rực rỡ khi nín thở trong khi đối thủ đóng băng ánh xanh băng giá cùng mảnh kính, bánh răng và tờ giấy lơ lửng 3D + bảng đồng hồ đếm ngược hologram đỏ phát sáng `TIME LEFT` / `CRITICAL!`.
             - **🔄 Tự cập nhật theo commit mới nhất (`🔄 Cập nhật tool`)**: Kiểm tra trực tiếp commit mới nhất trên GitHub, hỗ trợ cả bản `.exe` (hot-update `web/`, `engine/`, tải bản mới từ `local_data/tmp`) và bản `git`.

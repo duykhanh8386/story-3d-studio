@@ -13,6 +13,8 @@ function stripNorm(s) {
 
 export function normalizeLocation(raw) {
   const s = stripNorm(raw);
+  if (s.includes("hien nha") || s.includes("cua nha") || s.includes("truoc nha") || s.includes("san truoc") || s.includes("truoc cua") || s.includes("porch") || s.includes("doorway") || s.includes("front door")) return "hien_nha";
+  if (s.includes("phong gym") || s.includes("may chay bo") || s.includes("phong tap") || s.includes("treadmill") || s.includes("gym")) return "phong_gym";
   if (s.includes("rung dem") || s.includes("khu rung") || s.includes("canh cay") || s.includes("forest") || s === "rung") return "rung_dem";
   if (s.includes("lang que") || s.includes("dong co") || s.includes("canh dong") || s.includes("meadow")) return "lang_que";
   if (s.includes("hanh tinh") || s.includes("vu tru") || s.includes("than khi") || s.includes("thien ha") || s.includes("planet")) return "hanh_tinh";
@@ -61,6 +63,10 @@ export function normalizePropKey(raw) {
   if (s.includes("binh bay") || s.includes("chiec binh") || s.includes("binh co hep") || s.includes("cai binh") || s.includes("bay khi")) return "binh_bay";
   if (s.includes("vot bat") || s.includes("cay vot") || s === "vot") return "vot_bat";
   if (s.includes("day thung") || s.includes("cuon day")) return "day_thung";
+  if (s.includes("tien do") || s.includes("to tien") || s.includes("xap tien") || s.includes("do la") || s.includes("tien mat") || s.includes("dollar") || s.includes("cash")) return "tien_do";
+  if (s.includes("tui tien") || s.includes("bao tien") || s.includes("vali tien")) return "tui_tien";
+  if (s.includes("day xich") || s.includes("day dat cho") || s.includes("leash")) return "day_xich";
+  if (s.includes("ba lo") || s.includes("balo") || s.includes("cap sach")) return "balo";
   return s.replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
 }
 
@@ -104,6 +110,11 @@ export function normalizeAction(raw) {
   if (s.includes("buong tay") || s.includes("mo ban tay") || s.includes("tha ra") || s.includes("let_go")) return "let_go";
   if (s.includes("cam vot") || s.includes("rinh") || s.includes("hold_net")) return "hold_net";
   if (s.includes("dau tren canh") || s.includes("treo cay")) return "sit";
+  if (s.includes("rut tien") || s.includes("cam tien") || s.includes("khoe tien") || s.includes("moc tui") || s.includes("dua tien") || s.includes("show_cash")) return "show_cash";
+  if (s.includes("chay may") || s.includes("may chay bo") || s.includes("treadmill") || s.includes("run_treadmill")) return "run_treadmill";
+  if (s.includes("kiet suc") || s.includes("tho doc") || s.includes("met la") || s.includes("exhausted")) return "exhausted";
+  if (s.includes("an mung") || s.includes("nhay cang") || s.includes("reo ho") || s.includes("celebrate")) return "celebrate";
+  if (s.includes("nhun vai") || s.includes("xoe tay") || s.includes("shrug")) return "shrug";
   if (s.includes("cuoi")) return "laugh";
   if (s.includes("khoc")) return "cry";
   if (s.includes("dam") || s.includes("danh")) return "fight";
@@ -179,6 +190,8 @@ export function parseScript(scriptText) {
   let pendingActions = [];
   let pendingProp = null;
   let pendingMilestones = null;
+  let pendingCounter = null;
+  let pendingTagUpdate = null;
   let inMilestones = false;
   let socialMode = "";
   let modelMode = null;
@@ -203,12 +216,16 @@ export function parseScript(scriptText) {
       actions: pendingActions.length ? [...pendingActions] : [],
       prop: pendingProp ? { ...pendingProp } : null,
       milestones: pendingMilestones ? [...pendingMilestones] : null,
+      counterRaw: pendingCounter !== null ? pendingCounter : "",
+      tagUpdate: pendingTagUpdate ? { ...pendingTagUpdate } : null,
       ...beat,
     };
     parsed.beats.push(item);
     pendingActions = [];
     pendingProp = null;
     pendingMilestones = null;
+    pendingCounter = null;
+    pendingTagUpdate = null;
   };
 
   for (let i = 0; i < rawLines.length; i++) {
@@ -298,12 +315,34 @@ export function parseScript(scriptText) {
       const name = m[1].trim();
       const rest = m[2].trim();
       const gMatch = rest.match(/giọng\s+([^,;]+)/i);
-      const roleType = rest.replace(/,?\s*giọng\s+[^,;]+/i, "").trim();
+      const tMatch = rest.match(/(?:biệt danh|nhãn)\s*(?:"([^"]+)"|'([^']+)'|([^,;]+))/i);
+      const tag = tMatch ? (tMatch[1] || tMatch[2] || tMatch[3] || "").trim() : "";
+      const roleType = rest
+        .replace(/,?\s*giọng\s+[^,;]+/i, "")
+        .replace(/,?\s*(?:biệt danh|nhãn)\s*(?:"[^"]+"|'[^']+'|[^,;]+)/i, "")
+        .trim();
       parsed.roles[name] = {
         name,
         roleType: stripNorm(roleType),
         voiceHint: gMatch ? gMatch[1].trim() : "",
+        tag,
       };
+      continue;
+    }
+
+    // Overhead character nickname tag directive: NHÃN: Max = Tia Chớp
+    if ((m = line.match(/^NHÃN\s*:\s*([^=]+)=\s*(.+)$/i))) {
+      const who = m[1].trim();
+      const lbl = m[2].trim().replace(/^["']|["']$/g, "");
+      if (!parsed.roles[who]) parsed.roles[who] = { name: who, roleType: stripNorm(who), voiceHint: "", tag: lbl };
+      else parsed.roles[who].tag = lbl;
+      pendingTagUpdate = { who, label: lbl };
+      continue;
+    }
+
+    // Gamified money / step counter directive: ĐẾM: $1,250  (aliases TIỀN:, BƯỚC:)
+    if ((m = line.match(/^(?:ĐẾM|TIỀN|BƯỚC)\s*:\s*(.+)$/i))) {
+      pendingCounter = m[1].trim();
       continue;
     }
 
@@ -471,11 +510,29 @@ export function parseScript(scriptText) {
   return parsed;
 }
 
+function parseCounterNumeric(str) {
+  const s = String(str || "").trim();
+  if (!s) return null;
+  const low = stripNorm(s);
+  const m = s.match(/([0-9][0-9.,]*)/);
+  if (!m) return null;
+  let numStr = m[1].replace(/[.,](?=\d{3}(?:\D|$))/g, "").replace(",", ".");
+  let val = parseFloat(numStr);
+  if (!Number.isFinite(val)) return null;
+  if (low.includes("trieu") || low.includes("million")) val *= 1e6;
+  else if (low.includes("ty") || low.includes("billion")) val *= 1e9;
+  else if (low.includes("nghin") || low.includes("ngan") || /\bk\b/.test(low)) val *= 1e3;
+  return val;
+}
+
 function annotateBeats(parsed) {
   let timeMode = "normal";
   let lastScene = -1;
   let heldSeconds = "";
   let inBombSequence = false;
+  let curCounterText = "";
+  let curCounterNum = 0;
+  const isMoneyStory = /\$|do la|trieu do|tien|buoc chan|step/i.test(stripNorm((parsed.title || "") + " " + parsed.beats.map((x) => x.text || "").join(" ")));
 
   for (const b of parsed.beats) {
     const low = stripNorm(b.text);
@@ -694,6 +751,28 @@ function annotateBeats(parsed) {
       b.breathHud = "⏪ TUA NGƯỢC 20s";
     }
 
+    // Track rolling gamified money / step counter across beats!
+    const prevCounterNum = curCounterNum;
+    if (b.counterRaw) {
+      curCounterText = b.counterRaw;
+      const pv = parseCounterNumeric(b.counterRaw);
+      if (pv !== null) curCounterNum = pv;
+    } else if (isMoneyStory) {
+      const dm = String(b.text || "").match(/\$\s*([0-9][0-9.,]*\s*(?:k|m|triệu|nghìn|ngàn|tỷ)?)/i)
+        || String(b.text || "").match(/([0-9][0-9.,]*)\s*(?:đô la|đô|usd)/i);
+      if (dm) {
+        const pv = parseCounterNumeric(dm[1]);
+        if (pv !== null && pv >= curCounterNum) {
+          curCounterNum = pv;
+          curCounterText = `$${Math.round(pv).toLocaleString("en-US")}`;
+        }
+      }
+    }
+    b.prevCounterNum = prevCounterNum;
+    b.counterNum = curCounterNum;
+    b.counterText = curCounterText;
+    b.counterHud = curCounterText;
+
     // Generic semantic beat inference for ANY script (works with any character names & locations!)
     inferGenericBeat(b, parsed);
   }
@@ -743,6 +822,11 @@ function inferGenericBeat(b, parsed) {
     else if (low.includes("thuc tinh") || low.includes("phong toi") || low.includes("vung kiem") || low.includes("lao len") || low.includes("but pha")) pose = "jump_lunge";
     else if (low.includes("tho tay") || low.includes("nam chat") || low.includes("mac ket")) pose = "reach_trap";
     else if (low.includes("buong tay") || low.includes("mo ban tay") || low.includes("thoat")) pose = "let_go";
+    else if (low.includes("rut tien") || low.includes("xap tien") || low.includes("to tien") || low.includes("do la") || low.includes("moc tui") || low.includes("khoe tien")) pose = "show_cash";
+    else if (low.includes("may chay")) pose = "run_treadmill";
+    else if (low.includes("kiet suc") || low.includes("tho doc") || low.includes("met la")) pose = "exhausted";
+    else if (low.includes("an mung") || low.includes("nhay cang") || low.includes("reo ho")) pose = "celebrate";
+    else if (low.includes("nhun vai") || low.includes("xoe tay")) pose = "shrug";
     else if (low.includes("danh nhau") || low.includes("dam")) pose = "fight";
     else if (low.includes("doc sach") || low.includes("xem bai")) pose = "read";
     else if (b.type === "dialogue") pose = "talk";
@@ -761,6 +845,10 @@ function inferGenericBeat(b, parsed) {
     else if (low.includes("binh bay") || low.includes("chiec binh") || low.includes("cai binh") || low.includes("bay")) autoProp = "binh_bay";
     else if (low.includes("vot")) autoProp = "vot_bat";
     else if (low.includes("day thung")) autoProp = "day_thung";
+    else if (low.includes("tui tien") || low.includes("bao tien") || low.includes("vali tien")) autoProp = "tui_tien";
+    else if (low.includes("to tien") || low.includes("xap tien") || low.includes("rut tien") || low.includes("do la") || low.includes("tien mat")) autoProp = "tien_do";
+    else if (low.includes("day xich") || low.includes("day dat")) autoProp = "day_xich";
+    else if (low.includes("ba lo") || low.includes("balo")) autoProp = "balo";
   }
 
   // Rotate camera framing cleanly across consecutive beats in generic scenes

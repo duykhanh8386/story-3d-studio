@@ -973,11 +973,311 @@ function buildHanhTinh(root) {
   return { clock: null, planet, sword, cosmic: true };
 }
 
+function makeBrickTexture() {
+  const c = document.createElement("canvas");
+  c.width = 512; c.height = 256;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#e8dfd2"; // white mortar
+  ctx.fillRect(0, 0, 512, 256);
+  const cols = ["#c47a5b", "#b86d4f", "#ce8667", "#ab6144"];
+  const rows = 6, bw = 102, bh = 256 / rows;
+  for (let r = 0; r < rows; r++) {
+    const off = (r % 2) * (bw / 2);
+    for (let x = -bw; x < 560; x += bw) {
+      ctx.fillStyle = cols[(r * 3 + Math.abs(Math.floor(x / bw))) % cols.length];
+      ctx.fillRect(x + off + 4, r * bh + 4, bw - 8, bh - 8);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 1);
+  return tex;
+}
+
+function makeWallCounterDisplay(x, y, z, w = 0.72, h = 0.28, initial = "000 $") {
+  const group = new THREE.Group();
+  group.position.set(x, y, z);
+
+  // Small wooden shelf bracket under display
+  const shelf = makeRoundedBox(w + 0.14, 0.06, 0.26, 0x9b6b3e, 0, -h * 0.62, -0.02, 0.6, 0.015);
+  group.add(shelf);
+  // Dark bezel frame
+  const bezel = makeRoundedBox(w, h, 0.09, 0x1e2433, 0, 0, 0, 0.35, 0.02);
+  group.add(bezel);
+
+  const canvas = document.createElement("canvas");
+  canvas.width = 512; canvas.height = 192;
+  const ctx = canvas.getContext("2d");
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  let lastText = "";
+
+  const drawScreen = (txt) => {
+    const s = String(txt || "000 $").trim() || "000 $";
+    if (s === lastText) return;
+    lastText = s;
+    ctx.fillStyle = "#111827";
+    ctx.fillRect(0, 0, 512, 192);
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 10;
+    ctx.strokeRect(6, 6, 500, 180);
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = `900 ${s.length > 8 ? 64 : 84}px "Consolas", "Segoe UI", monospace`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(s, 256, 102);
+    tex.needsUpdate = true;
+  };
+  drawScreen(initial);
+
+  const screen = new THREE.Mesh(
+    new THREE.PlaneGeometry(w * 0.90, h * 0.78),
+    new THREE.MeshBasicMaterial({ map: tex })
+  );
+  screen.position.z = 0.048;
+  group.add(screen);
+
+  return { group, update: drawScreen };
+}
+
+function makeVineCluster(root, x, y0, y1, z) {
+  const g = new THREE.Group();
+  const stemMat = new THREE.MeshStandardMaterial({ color: 0x2d5e2f, roughness: 0.85 });
+  const leafDark = new THREE.MeshStandardMaterial({ color: 0x3f8241, roughness: 0.72 });
+  const leafMid = new THREE.MeshStandardMaterial({ color: 0x62ab56, roughness: 0.68 });
+  const leafLite = new THREE.MeshStandardMaterial({ color: 0x8ed172, roughness: 0.62 });
+  const blossomW = new THREE.MeshBasicMaterial({ color: 0xfffdf5 });
+  const blossomP = new THREE.MeshBasicMaterial({ color: 0xf9a8d4 });
+  const mats = [leafDark, leafMid, leafLite];
+
+  // Thin vertical climbing vine stems
+  for (const sx of [-0.12, 0.08]) {
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, y1 - y0, 6), stemMat);
+    stem.position.set(x + sx, (y0 + y1) / 2, z + 0.02);
+    g.add(stem);
+  }
+
+  const steps = 22;
+  for (let i = 0; i < steps; i++) {
+    const f = i / Math.max(1, steps - 1);
+    const vy = y0 + f * (y1 - y0);
+    for (let j = 0; j < 5; j++) {
+      const a = i * 2.15 + j * 1.25;
+      const rad = 0.09 + ((i * 3 + j) % 3) * 0.032;
+      const spread = 0.16 + ((i + j * 2) % 4) * 0.09;
+      const leaf = new THREE.Mesh(new THREE.DodecahedronGeometry(rad, 0), mats[(i + j) % mats.length]);
+      leaf.position.set(x + Math.cos(a) * spread, vy + Math.sin(a * 1.3) * 0.08, z + 0.06 + Math.abs(Math.sin(a)) * 0.14);
+      leaf.rotation.set(i * 0.6, j * 0.9, a * 0.3);
+      leaf.castShadow = true;
+      g.add(leaf);
+    }
+    if (i % 2 === 0) {
+      for (let b = 0; b < 3; b++) {
+        const ba = i * 2.7 + b * 2.1;
+        const fl = new THREE.Mesh(new THREE.SphereGeometry(0.042, 7, 6), (i + b) % 3 === 0 ? blossomP : blossomW);
+        fl.position.set(x + Math.cos(ba) * 0.30, vy + (b - 1) * 0.07, z + 0.22 + (b % 2) * 0.05);
+        g.add(fl);
+      }
+    }
+  }
+  root.add(g);
+}
+
+// NEW 2.5D Storytime Scene 1: Sunlit Yellow Porch & Open Foyer (matches reference!)
+function buildHienNha(root) {
+  // Warm sunlit porch cream-stone tile floor
+  const porchTile = makeTileTexture("#dedbd2", "#d0cbc0", 8, 512, 3);
+  const porchFloor = new THREE.Mesh(
+    new THREE.PlaneGeometry(18, 9),
+    new THREE.MeshStandardMaterial({ map: porchTile.map, bumpMap: porchTile.bumpMap, bumpScale: 0.01, roughness: 0.65 })
+  );
+  porchFloor.rotation.x = -Math.PI / 2;
+  porchFloor.position.set(0, 0, 2.5);
+  porchFloor.receiveShadow = true;
+  root.add(porchFloor);
+
+  // Welcome doormat in front of doorway
+  root.add(makeRoundedBox(1.55, 0.032, 0.92, 0x805e3a, 0.88, 0.016, -0.78, 0.9, 0.015));
+  root.add(makeRoundedBox(1.26, 0.036, 0.68, 0x9b744a, 0.88, 0.018, -0.78, 0.9, 0.012));
+
+  // Warm butter-yellow stucco exterior walls + terracotta brick wainscoting
+  const stuccoMat = new THREE.MeshStandardMaterial({ color: 0xf4dca0, roughness: 0.82 });
+  const brickTex = makeBrickTexture();
+  const brickMat = new THREE.MeshStandardMaterial({ map: brickTex, roughness: 0.85 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0xf8f6f0, roughness: 0.58 });
+
+  // Left wall (x = -6.5 .. -0.62)
+  const leftWall = new THREE.Mesh(new THREE.BoxGeometry(5.9, 5.4, 0.3), stuccoMat);
+  leftWall.position.set(-3.57, 2.7, -1.82); leftWall.receiveShadow = true; root.add(leftWall);
+  const leftBrick = new THREE.Mesh(new THREE.BoxGeometry(5.92, 0.78, 0.34), brickMat);
+  leftBrick.position.set(-3.57, 0.39, -1.80); leftBrick.receiveShadow = true; root.add(leftBrick);
+  root.add(makeRoundedBox(5.96, 0.09, 0.40, 0xf2ede2, -3.57, 0.81, -1.78, 0.65, 0.02));
+
+  // Right exterior wall wing (x = 2.38 .. 6.5)
+  const rightWall = new THREE.Mesh(new THREE.BoxGeometry(4.2, 5.4, 0.3), stuccoMat);
+  rightWall.position.set(4.48, 2.7, -1.82); rightWall.receiveShadow = true; root.add(rightWall);
+  const rightBrick = new THREE.Mesh(new THREE.BoxGeometry(4.22, 0.78, 0.34), brickMat);
+  rightBrick.position.set(4.48, 0.39, -1.80); root.add(rightBrick);
+  root.add(makeRoundedBox(4.26, 0.09, 0.40, 0xf2ede2, 4.48, 0.81, -1.78, 0.65, 0.02));
+  // Header above doorway
+  const doorHeader = new THREE.Mesh(new THREE.BoxGeometry(3.15, 2.15, 0.32), stuccoMat);
+  doorHeader.position.set(0.88, 4.32, -1.82); root.add(doorHeader);
+
+  // Sage-green louvered window shutter on left wall
+  const shutterG = new THREE.Group();
+  shutterG.position.set(-3.45, 2.38, -1.62);
+  shutterG.add(makeRoundedBox(1.12, 1.98, 0.08, 0x7ba98a, 0, 0, 0, 0.65, 0.02));
+  for (let sy = -0.80; sy <= 0.80; sy += 0.14) {
+    shutterG.add(makeRoundedBox(0.86, 0.055, 0.10, 0x679476, 0, sy, 0.02, 0.68, 0.01));
+  }
+  shutterG.add(makeRoundedBox(0.14, 0.06, 0.08, 0x2f2538, 0.48, -0.35, 0.05, 0.4, 0.01));
+  root.add(shutterG);
+
+  // Warm wooden planter box + lush climbing flowering ivy vine column
+  root.add(makeRoundedBox(0.95, 0.74, 0.62, 0xb88248, -1.88, 0.37, -1.26, 0.72, 0.03));
+  root.add(makeRoundedBox(1.04, 0.09, 0.70, 0xd19858, -1.88, 0.75, -1.26, 0.65, 0.025));
+  makeVineCluster(root, -1.88, 0.92, 3.85, -1.32);
+
+  // Low flowering bush bottom-left
+  makeVineCluster(root, -3.72, 0.16, 0.78, -0.78);
+
+  // Wall-mounted digital "$" counter display beside front door (clear of Max's tag!)
+  const counterDisp = makeWallCounterDisplay(-0.34, 1.52, -1.56, 0.72, 0.26, "000 $");
+  root.add(counterDisp.group);
+
+  // White front doorway trim pillars + open mahogany door
+  root.add(makeRoundedBox(0.24, 3.35, 0.38, 0xf8f6f0, -0.62, 1.67, -1.78, 0.5, 0.02));
+  root.add(makeRoundedBox(0.24, 3.35, 0.38, 0xf8f6f0, 2.38, 1.67, -1.78, 0.5, 0.02));
+  root.add(makeRoundedBox(3.32, 0.24, 0.40, 0xf8f6f0, 0.88, 3.32, -1.78, 0.5, 0.02));
+  const openDoor = makeRoundedBox(0.10, 3.16, 1.05, 0xb34c32, -0.46, 1.58, -2.35, 0.55, 0.02);
+  root.add(openDoor);
+
+  // --- Deep Sunlit Interior Foyer & Hallway ---
+  const foyerTile = makeTileTexture("#dde6e2", "#edf2ef", 6, 512, 2);
+  const foyerFloor = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.2, 3.2),
+    new THREE.MeshStandardMaterial({ map: foyerTile.map, roughness: 0.28, metalness: 0.06 })
+  );
+  foyerFloor.rotation.x = -Math.PI / 2;
+  foyerFloor.position.set(0.88, 0.004, -3.28);
+  foyerFloor.receiveShadow = true;
+  root.add(foyerFloor);
+
+  const wood = makeWoodTexture("#c99862", "#ad7c46", 3);
+  const hallFloor = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.2, 4.8),
+    new THREE.MeshStandardMaterial({ map: wood.map, bumpMap: wood.bumpMap, bumpScale: 0.012, roughness: 0.42 })
+  );
+  hallFloor.rotation.x = -Math.PI / 2;
+  hallFloor.position.set(0.88, 0.003, -7.25);
+  hallFloor.receiveShadow = true;
+  root.add(hallFloor);
+
+  // Interior cream walls & ceiling
+  const intWallMat = new THREE.MeshStandardMaterial({ color: 0xf4eddc, roughness: 0.85 });
+  const intL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 4.2, 8.2), intWallMat);
+  intL.position.set(-1.12, 2.1, -5.8); root.add(intL);
+  const intR = new THREE.Mesh(new THREE.BoxGeometry(0.24, 4.2, 8.2), intWallMat);
+  intR.position.set(2.88, 2.1, -5.8); root.add(intR);
+  const intBack = new THREE.Mesh(new THREE.BoxGeometry(4.4, 4.2, 0.24), intWallMat);
+  intBack.position.set(0.88, 2.1, -9.2); root.add(intBack);
+  const intCeil = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.2, 8.2), new THREE.MeshStandardMaterial({ color: 0xf8f3e6, roughness: 0.9 }));
+  intCeil.position.set(0.88, 4.15, -5.8); root.add(intCeil);
+
+  // Wooden staircase & balustrade ascending on right interior wall
+  const railMat = new THREE.MeshStandardMaterial({ color: 0xb68148, roughness: 0.52 });
+  for (let s = 0; s < 9; s++) {
+    const step = makeRoundedBox(0.95, 0.24, 0.44, 0xb8844c, 2.18, 0.12 + s * 0.24, -2.55 - s * 0.42, 0.55, 0.02);
+    root.add(step);
+    const bal = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.92, 8), railMat);
+    bal.position.set(1.86, 0.72 + s * 0.24, -2.55 - s * 0.42);
+    root.add(bal);
+  }
+  const newel = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 1.38, 12), railMat);
+  newel.position.set(1.86, 0.69, -2.32); root.add(newel);
+  const finial = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), railMat);
+  finial.position.set(1.86, 1.44, -2.32); root.add(finial);
+  const handRail = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.09, 4.3), railMat);
+  handRail.position.set(1.86, 2.02, -4.25); handRail.rotation.x = 0.52; root.add(handRail);
+
+  // Sunny back interior window with coral-pink curtains & potted plant
+  const winGlow = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.75, 1.85),
+    new THREE.MeshBasicMaterial({ map: makeSkyTexture("#9fd8a6", "#cfeec4", "#fef7db") })
+  );
+  winGlow.position.set(0.72, 2.25, -9.05); root.add(winGlow);
+  // White window mullions
+  root.add(makeBox(1.82, 0.06, 0.06, 0xf8fafc, 0.72, 2.25, -9.02, 0.5));
+  root.add(makeBox(0.06, 1.9, 0.06, 0xf8fafc, 0.72, 2.25, -9.02, 0.5));
+  // Soft coral-pink curtains
+  const curtMat = new THREE.MeshStandardMaterial({ color: 0xf2b5ab, roughness: 0.78 });
+  root.add(makeRoundedBox(0.42, 2.2, 0.14, 0xf2b5ab, -0.25, 2.15, -8.92, 0.8, 0.05));
+  root.add(makeRoundedBox(0.42, 2.2, 0.14, 0xf2b5ab, 1.68, 2.15, -8.92, 0.8, 0.05));
+  root.add(makePottedPlant(1.38, 0, -7.85, 0.92));
+
+  // Diagonal warm sun-shaft through doorway
+  addSunShafts(root, [[0.85, 1.9, -2.5, -0.28]]);
+  return { clock: null, updateWallCounter: counterDisp.update };
+}
+
+// NEW 2.5D Storytime Scene 2: Sunlit Gym / Motorized Treadmill Room
+function buildPhongGym(root) {
+  const wood = makeWoodTexture("#d9b98c", "#be9866", 3);
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(18, 14),
+    new THREE.MeshStandardMaterial({ map: wood.map, bumpMap: wood.bumpMap, bumpScale: 0.012, roughness: 0.45 })
+  );
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; root.add(floor);
+  root.add(makeBox(18, 5.2, 0.25, 0xf1f5f9, 0, 2.6, -4.4, 0.85));
+  root.add(makeBox(18, 0.22, 0.30, 0x334155, 0, 0.11, -4.28, 0.5));
+  // Large sunny gym window + dark mirror panel
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 2.4), new THREE.MeshBasicMaterial({ map: makeSkyTexture("#57a6ff", "#bae6fd", "#fff5db") }));
+  win.position.set(-2.4, 2.65, -4.24); root.add(win);
+  const mirror = makeRoundedBox(3.8, 2.5, 0.08, 0xbae6fd, 2.8, 2.15, -4.22, 0.08, 0.03, { metalness: 0.65 });
+  root.add(mirror);
+
+  // Motorized 3D Treadmill centered at (0, 0, -0.15)
+  const tm = new THREE.Group();
+  tm.position.set(0, 0, -0.15);
+  tm.add(makeRoundedBox(1.16, 0.18, 2.15, 0x334155, 0, 0.09, 0, 0.45, 0.04));
+  tm.add(makeRoundedBox(0.86, 0.06, 1.92, 0x0f172a, 0, 0.19, 0.02, 0.88, 0.015));
+  // Upright posts & handrails
+  for (const sx of [-0.52, 0.52]) {
+    const post = makeRoundedBox(0.11, 1.38, 0.11, 0x475569, sx, 0.82, -0.82, 0.38, 0.025);
+    post.rotation.x = 0.16; tm.add(post);
+    const rail = makeRoundedBox(0.09, 0.08, 0.92, 0x1e293b, sx, 1.12, -0.34, 0.4, 0.025);
+    tm.add(rail);
+  }
+  const counterDisp = makeWallCounterDisplay(0, 1.56, -0.78, 0.92, 0.36, "000 $");
+  counterDisp.group.rotation.x = -0.32;
+  tm.add(counterDisp.group);
+  root.add(tm);
+
+  // Rubber mat + dumbbell rack + plant
+  root.add(makeRoundedBox(2.4, 0.02, 3.0, 0x1e293b, 0, 0.01, -0.15, 0.9, 0.01));
+  root.add(makePottedPlant(-4.4, 0, -3.5, 1.1));
+  root.add(makeRoundedBox(1.6, 0.72, 0.45, 0x334155, 3.6, 0.36, -3.2, 0.5, 0.03));
+  for (let dx = -0.5; dx <= 0.5; dx += 0.5) {
+    const db = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.10, 0.10, 0.32, 12),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 })
+    );
+    db.position.set(3.6 + dx, 0.80, -3.2);
+    db.rotation.z = Math.PI / 2;
+    root.add(db);
+  }
+  addSunShafts(root, [[-2.4, 2.2, -2.0, -0.3]]);
+  return { clock: null, updateWallCounter: counterDisp.update, treadmillDeckY: 0.22 };
+}
+
 export function buildEnvironment3D(locationKey, timeOfDay = "sang", lang = "vi") {
   const root = new THREE.Group();
   const labels = SCENE_LABELS[lang] || SCENE_LABELS.vi;
   let extra = { clock: null };
-  if (locationKey === "hanh_tinh") extra = buildHanhTinh(root);
+  if (locationKey === "hien_nha") extra = buildHienNha(root);
+  else if (locationKey === "phong_gym") extra = buildPhongGym(root);
+  else if (locationKey === "hanh_tinh") extra = buildHanhTinh(root);
   else if (locationKey === "thanh_pho_co") extra = buildThanhPhoCo(root);
   else if (locationKey === "hanh_lang") extra = buildHanhLang(root);
   else if (locationKey === "phong_ngu") extra = buildPhongNgu(root);

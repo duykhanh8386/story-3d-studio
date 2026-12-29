@@ -15,6 +15,7 @@ import { ScultaPropFactory } from "./sculta_props.js";
 import { createCharacter3D, computePoseState, applyPoseState, applyBlendedPose, poseCharacter } from "./characters3d.js";
 import { buildEnvironment3D } from "./scenes3d.js";
 import { Vector2DEngine } from "./vector2d_engine.js";
+import { Stickman25DEngine } from "./stickman25d_engine.js";
 
 const VISEME_NAMES = ["closed", "aa", "ee", "oh", "fv", "shout", "puff"];
 const FONT_STACK = `"Segoe UI", system-ui, "Malgun Gothic", "Yu Gothic", "Meiryo", "Microsoft YaHei", sans-serif`;
@@ -117,6 +118,7 @@ export class Studio3DEngine {
     this.translationData = null;
     this.propFactory = new ScultaPropFactory();
     this.vector2d = new Vector2DEngine();
+    this.stickman25d = new Stickman25DEngine();
 
     this.parsed = null;
     this.timeline = null;
@@ -402,18 +404,22 @@ export class Studio3DEngine {
   }
 
   setStyleMode(mode) {
-    if (mode === "flat_2d_story" || mode === "roblox_toon" || mode === "roblox_pbr") this.styleMode = mode;
+    if (mode === "stickman_25d" || mode === "flat_2d_story" || mode === "roblox_toon" || mode === "roblox_pbr") this.styleMode = mode;
     else this.styleMode = "roblox_cinema";
     const toon = this.styleMode === "roblox_toon";
+    const isStickman = this.styleMode === "stickman_25d";
     this.characters.forEach((c) => c.setVisualStyle ? c.setVisualStyle(this.styleMode) : (c.setToonMode && c.setToonMode(toon)));
     if (this.envMeta && this.envMeta.extras) {
-      this.envMeta.extras.forEach((e) => e.setVisualStyle ? e.setVisualStyle(this.styleMode) : (e.setToonMode && e.setToonMode(toon)));
+      this.envMeta.extras.forEach((e) => {
+        e.root.visible = !isStickman;
+        e.setVisualStyle ? e.setVisualStyle(this.styleMode) : (e.setToonMode && e.setToonMode(toon));
+      });
     }
     if (this.bokehPass) {
-      this.bokehPass.enabled = this.dofEnabled && this.styleMode === "roblox_cinema";
+      this.bokehPass.enabled = this.dofEnabled && (this.styleMode === "roblox_cinema" || isStickman);
     }
     if (this.bloomPass) {
-      this.bloomPass.strength = this.styleMode === "roblox_cinema" ? 0.22 : this.styleMode === "roblox_pbr" ? 0.14 : 0.06;
+      this.bloomPass.strength = isStickman ? 0.14 : this.styleMode === "roblox_cinema" ? 0.22 : this.styleMode === "roblox_pbr" ? 0.14 : 0.06;
     }
     if (this.timeline) this.seek(this.curTime);
   }
@@ -526,7 +532,10 @@ export class Studio3DEngine {
     this.envMeta = buildEnvironment3D(location, timeOfDay, this.lang);
     this.envGroup = this.envMeta.root;
     if (this.envMeta.extras) {
-      this.envMeta.extras.forEach((e) => e.setVisualStyle ? e.setVisualStyle(this.styleMode) : (e.setToonMode && e.setToonMode(this.styleMode === "roblox_toon")));
+      this.envMeta.extras.forEach((e) => {
+        e.root.visible = this.styleMode !== "stickman_25d";
+        e.setVisualStyle ? e.setVisualStyle(this.styleMode) : (e.setToonMode && e.setToonMode(this.styleMode === "roblox_toon"));
+      });
     }
     this.scene.add(this.envGroup);
     this.currentEnvKey = key;
@@ -770,6 +779,54 @@ export class Studio3DEngine {
       const basePose = ev.inferredPose || "idle";
       const isConfront = basePose === "grab_collar" || basePose === "pinned";
       const isHeroAction = basePose === "jump_lunge" || basePose === "shout" || ev.cameraHint === "hero_low_dutch";
+
+      // Dedicated Sunlit Porch ("hien_nha") staging matching reference framing!
+      if (loc === "hien_nha") {
+        const humans = cast.filter((nm) => {
+          const r = (this.parsed?.roles?.[nm]?.roleType || "").toLowerCase();
+          const kn = nm.toLowerCase();
+          return !(r.includes("cho") || r.includes("cun") || r.includes("dog") || kn === "cun" || kn === "cho" || kn === "dog");
+        });
+        const pets = cast.filter((nm) => !humans.includes(nm));
+        humans.forEach((name, idx) => {
+          const isActor = name === actor;
+          const x = humans.length === 1 ? 0.55 : idx === 0 ? -0.62 : 0.72;
+          const z = idx === 0 ? -0.35 : -0.45;
+          const rotY = idx === 0 ? 0.65 : -0.58;
+          const pose = isActor ? basePose : (ev.type === "dialogue" && ev.speaker === name ? "talk" : "idle");
+          const emo = isActor || (ev.type === "dialogue" && ev.speaker === name) ? (ev.emotion || "cuoi") : "cuoi";
+          addChar(name, x, 0, z, rotY, { pose, emotion: emo, mouthOpen: lipFor(name).open, viseme: lipFor(name).viseme });
+          if (ev.type === "thought" && ev.speaker === name) thoughtAnchorName = name;
+        });
+        pets.forEach((name) => {
+          addChar(name, 1.72, 0, -1.65, -0.35, { pose: "idle", emotion: "cuoi" });
+        });
+        const isPortrait = this.height > this.width;
+        camPos.set(0.28, 1.56, isPortrait ? 6.2 : 4.45);
+        camLook.set(0.18, 1.24, -0.8);
+        camTag = "porch_two_shot";
+        return { camPos, camLook, camRoll, camFov, camTag, chars, props, thoughtAnchorName, showGlass, bombClock, particleProg, debrisProg, showSpeedLines };
+      }
+
+      // Dedicated Gym Treadmill ("phong_gym") staging!
+      if (loc === "phong_gym") {
+        const deckY = (this.envMeta && this.envMeta.treadmillDeckY) || 0.22;
+        cast.forEach((name, idx) => {
+          const isActor = name === actor;
+          const x = idx === 0 ? 0.0 : (idx % 2 === 1 ? -1.45 : 1.45);
+          const y = idx === 0 ? deckY : 0;
+          const z = idx === 0 ? -0.15 : 0.25;
+          const pose = isActor ? (basePose === "idle" ? "run_treadmill" : basePose) : "idle";
+          const emo = isActor ? (ev.emotion || "cuoi") : "binh_thuong";
+          addChar(name, x, y, z, idx === 0 ? 0.35 : -0.45, { pose, emotion: emo, mouthOpen: lipFor(name).open, viseme: lipFor(name).viseme });
+        });
+        const isPortrait = this.height > this.width;
+        camPos.set(1.65, 1.68, isPortrait ? 5.6 : 4.2);
+        camLook.set(0.0, 1.26, -0.15);
+        camTag = "gym_treadmill";
+        return { camPos, camLook, camRoll, camFov, camTag, chars, props, thoughtAnchorName, showGlass, bombClock, particleProg, debrisProg, showSpeedLines };
+      }
+
       const zBase = loc === "hanh_lang" ? -1.4 : loc === "thanh_pho_co" ? -1.4 : loc === "lop_hoc" ? 0.5 : 0.25;
       const n = cast.length;
 
@@ -968,6 +1025,8 @@ export class Studio3DEngine {
     // Background crowd extras + stasis aura
     if (this.envMeta && this.envMeta.extras) {
       this.envMeta.extras.forEach((ex, i) => {
+        ex.root.visible = this.styleMode !== "stickman_25d";
+        if (this.styleMode === "stickman_25d") return;
         poseCharacter(ex, {
           pose: i === 2 && ev.location === "hanh_lang" ? "hands_on_hips" : ev.location === "lop_hoc" ? "sit" : "idle",
           emotion: i === 0 ? "ngac_nhien" : i === 2 ? "cuoi" : "lo",
@@ -976,6 +1035,12 @@ export class Studio3DEngine {
         });
         if (ex.setStasisAura) ex.setStasisAura({ frozen: isFrozen, heroActive: false });
       });
+    }
+
+    // Update wall-mounted / treadmill digital "$" counter if environment exposes it!
+    if (this.envMeta && this.envMeta.updateWallCounter) {
+      const cntTxt = ev.counterHud ? `${ev.counterHud}` : "000 $";
+      this.envMeta.updateWallCounter(cntTxt.includes("$") ? cntTxt : `${cntTxt} $`);
     }
 
     // Selective time-freeze lighting (cool icy rim vs vibrant normal room!)
@@ -1128,6 +1193,47 @@ export class Studio3DEngine {
     this.camera.position.copy(camPos);
     this.camera.lookAt(camLook);
     if (Math.abs(camRoll) > 0.0005) this.camera.rotateZ(camRoll);
+
+    // --- 2.5D HYBRID STICKMAN MODE: Sunlit 3D World + 2D Vector Stickman Characters ---
+    if (this.styleMode === "stickman_25d") {
+      this._hideAllDynamic();
+      if (this.bokehPass && this.bokehPass.uniforms && this.bokehPass.uniforms.focus) {
+        this.bokehPass.uniforms.focus.value = Math.max(1.2, camPos.distanceTo(camLook));
+        this.bokehPass.enabled = this.dofEnabled && ev.location !== "hanh_tinh";
+      }
+      if (this.composer) this.composer.render();
+      else this.renderer.render(this.scene, this.camera);
+
+      ctx.save();
+      ctx.clearRect(0, 0, this.width, this.height);
+      ctx.filter = isRewind ? "sepia(22%) hue-rotate(210deg) saturate(135%)" : "contrast(104%) saturate(108%)";
+      ctx.drawImage(this.glCanvas, 0, 0, this.width, this.height);
+      ctx.filter = "none";
+
+      const lip = this._sampleLipSync(ev, u);
+      const smRes = this.stickman25d.renderOverlay(ctx, {
+        ev, u, t: this.curTime, width: this.width, height: this.height,
+        roles: this.parsed?.roles || {}, charsMap: curState.chars,
+        lip, camera: this.camera, isFrozen, isRewind,
+      });
+
+      const dispText = ev.displayText || ev.text;
+      const dispMs = ev.displayMilestones || ev.milestones;
+      const dispEnd = ev.displayEndingParts || ev.endingParts || [dispText];
+      if (ev.type === "chapter") this._drawChapterCard(ctx, dispText, u, labels);
+      else if (ev.type === "ending") this._drawEndingCard(ctx, dispEnd, u);
+      else {
+        if (ev.scoreBadge) this._drawBadge(ctx, `★ ${ev.scoreBadge}`, this.width - 180, 22, "rgba(220,38,38,0.92)", "#fef08a");
+        if (dispMs && dispMs.length) this._drawMilestones(ctx, dispMs, u, labels);
+        if (ev.type === "thought") this._drawThoughtBubble(ctx, dispText, smRes.thoughtPos);
+        if (this.showSubtitles) {
+          if (this.subtitleStyle === "kinetic") this._drawKineticSubtitle(ctx, ev, dispText, u, isFrozen, isRewind);
+          else this._drawSubtitle(ctx, ev, dispText, isFrozen, isRewind, labels);
+        }
+      }
+      ctx.restore();
+      return;
+    }
 
     // Track exact focus distance to subject for crisp BokehPass DoF!
     if (this.bokehPass && this.bokehPass.uniforms && this.bokehPass.uniforms.focus) {
@@ -1591,6 +1697,7 @@ export class Studio3DEngine {
         emotion: e.emotion, t0: e.t0, t1: e.t1, dur: e.dur, timeMode: e.timeMode,
         choreo: e.choreo, location: e.location, locationRaw: e.locationRaw,
         milestones: e.milestones, endingParts: e.endingParts,
+        counterHud: e.counterHud, counterNum: e.counterNum, prevCounterNum: e.prevCounterNum,
       })),
       sfxEvents: this.timeline.sfxEvents,
       propStats: this.propFactory.getStats(),

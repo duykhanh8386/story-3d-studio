@@ -402,6 +402,16 @@ class Studio3DHandler(BaseHTTPRequestHandler):
         if p == "/api/update/check":
             self._json(UPD.check_update(ROOT))
             return
+        if p == "/api/live-plan":
+            lp = DATA_DIR / "live_plan.json"
+            if lp.is_file():
+                try:
+                    self._json(json.loads(lp.read_text(encoding="utf-8")))
+                    return
+                except Exception:
+                    pass
+            self._json({"revision": 0, "script": ""})
+            return
         if p == "/api/sample":
             sp = ROOT / "sample_script.txt"
             txt = sp.read_text(encoding="utf-8") if sp.is_file() else ""
@@ -475,6 +485,60 @@ class Studio3DHandler(BaseHTTPRequestHandler):
             self._json(res, 200 if res.get("ok") else 500)
             return
 
+        if p == "/api/live-plan":
+            script = str(d.get("script") or "").strip()
+            if len(script) < 20:
+                self._json({"error": "Kịch bản quá ngắn."}, 400)
+                return
+            lp = DATA_DIR / "live_plan.json"
+            prev_rev = 0
+            if lp.is_file():
+                try:
+                    prev_rev = int(json.loads(lp.read_text(encoding="utf-8")).get("revision") or 0)
+                except Exception:
+                    prev_rev = 0
+            style_mode = d.get("style_mode") if d.get("style_mode") in ("stickman_25d", "flat_2d_story", "roblox_cinema", "roblox_toon", "roblox_pbr") else "stickman_25d"
+            plan = {
+                "revision": prev_rev + 1,
+                "updated_at": utc_iso(),
+                "script": script,
+                "style_mode": style_mode,
+                "aspect": "9:16" if d.get("aspect") == "9:16" else "16:9",
+                "resolution": "1080p" if d.get("resolution") == "1080p" else "720p",
+                "fps": 30 if int(d.get("fps") or 30) >= 30 else 24,
+                "target_lang": str(d.get("target_lang") or "vi").strip().lower()[:2] or "vi",
+                "voice_preset": str(d.get("voice_preset") or "capcut:vi:BV075_streaming"),
+            }
+            lp.write_text(json.dumps(plan, ensure_ascii=False, indent=2), encoding="utf-8")
+            job_id = ""
+            if d.get("auto_render"):
+                job_id = make_id()
+                with JOBS_LOCK:
+                    JOBS[job_id] = {
+                        "id": job_id, "state": "queued", "progress": 0,
+                        "message": "Đang xếp hàng từ AI Skill...", "logs": [],
+                        "error": "", "created_at": utc_iso(), "info": None,
+                    }
+                RENDER_POOL.submit(_run_render_job, job_id, {
+                    "script": script,
+                    "aspect": plan["aspect"],
+                    "resolution": plan["resolution"],
+                    "fps": plan["fps"],
+                    "voice_preset": plan["voice_preset"],
+                    "cast_voices": d.get("cast_voices") if isinstance(d.get("cast_voices"), dict) else {},
+                    "style_mode": style_mode,
+                    "subtitle_style": "kinetic",
+                    "show_subtitles": True,
+                    "target_lang": plan["target_lang"],
+                    "translation": None,
+                    "music": str(d.get("music") or ""),
+                    "music_vol": float(d.get("music_vol", 45)),
+                    "max_seconds": float(d.get("max_seconds") or 0),
+                    "max_beats": int(d.get("max_beats") or 0),
+                })
+            self._json({"ok": True, **plan, "job_id": job_id})
+            return
+
         if p == "/api/render":
             script = str(d.get("script") or "").strip()
             if len(script) < 20:
@@ -499,7 +563,7 @@ class Studio3DHandler(BaseHTTPRequestHandler):
                 "fps": 30 if int(d.get("fps") or 30) >= 30 else 24,
                 "voice_preset": str(d.get("voice_preset") or "capcut:vi:BV075_streaming"),
                 "cast_voices": d.get("cast_voices") if isinstance(d.get("cast_voices"), dict) else {},
-                "style_mode": d.get("style_mode") if d.get("style_mode") in ("flat_2d_story", "roblox_cinema", "roblox_toon", "roblox_pbr") else "roblox_cinema",
+                "style_mode": d.get("style_mode") if d.get("style_mode") in ("stickman_25d", "flat_2d_story", "roblox_cinema", "roblox_toon", "roblox_pbr") else "roblox_cinema",
                 "subtitle_style": "classic" if d.get("subtitle_style") == "classic" else "kinetic",
                 "show_subtitles": d.get("show_subtitles", True) is not False,
                 "target_lang": str(d.get("target_lang") or "vi").strip().lower()[:2] or "vi",
