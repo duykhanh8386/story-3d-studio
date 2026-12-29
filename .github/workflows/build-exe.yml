@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version (e.g. 2.0.0)'
+        description: 'Release version (e.g. 2.1.0)'
         required: false
-        default: '2.0.0'
+        default: '2.1.0'
 
 permissions:
   contents: write
@@ -34,9 +34,9 @@ jobs:
           } elseif ('${{ github.ref }}' -like 'refs/tags/v*') {
             $ver = '${{ github.ref_name }}'.Trim().TrimStart('v')
           } else {
-            $ver = '2.0.0'
+            $ver = '2.1.0'
           }
-          if (-not $ver) { $ver = '2.0.0' }
+          if (-not $ver) { $ver = '2.1.0' }
           "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           Write-Host "Release version: v$ver"
 
@@ -186,11 +186,11 @@ jobs:
             - **Bản Portable giải nén chạy ngay (`Story-3D-Studio-Portable-${{ steps.meta.outputs.version }}.zip`)**: Giải nén và bấm đúp `Story_3D_Studio.exe`.
 
             ### Tính năng có sẵn (v${{ steps.meta.outputs.version }})
-            - **Cinema Roblox 3D Engine**: Nhân vật bo tròn `RoundedBoxGeometry` kiểu clay/vinyl, quần áo 3D nhiều lớp (thắt lưng, cổ áo, balo, râu 3D, mũ lông vũ), mắt hoạt hình 2D to có đồng tử biểu cảm & lip-sync 7 khẩu hình.
-            - **Ánh sáng điện ảnh HDRI IBL + Post-Processing**: `RoomEnvironment` PBR, bóng đổ mềm `2048px`, `UnrealBloomPass` & `BokehPass` (tự lấy nét theo nhân vật).
+            - **🎨 2D Truyện Kể Vector (`flat_2d_story`, phong cách "Không Ai Để Ý")**: 100% vẽ & diễn hoạt bằng code (không dùng AI video ma trận!), viền kem sắc nét, cảnh rừng đêm trăng khuyết parallax, nhân vật Người (`nón lá`, cầm vợt & cuộn dây) + Động vật (`Khỉ` đuôi xoắn lò xo lắc theo nhịp), bình bẫy cổ hẹp, 15 bối cảnh 2D & **`Mẫu 4: 2D Bẫy Khỉ`**.
+            - **Cinema Roblox 3D Engine**: Nhân vật bo tròn `RoundedBoxGeometry` kiểu clay/vinyl, HDRI IBL, `UnrealBloomPass` & `BokehPass`, mắt hoạt hình 2D to & lip-sync 7 khẩu hình.
             - **Chuyển động 12 nguyên lý hoạt hình & Camera Director**: Squash & Stretch, overshoot `easeOutBack`, tự bước chân khi di chuyển, góc máy OTS / Low-angle Dutch tilt, speed lines & mảnh vỡ 3D.
-            - **Sculta Rust WASM** biên dịch **14/14 đạo cụ 3D `.glb`** tức thì (thêm Thần Khí Kiếm cổ đại) + **13 bối cảnh 3D** (thêm Thành Phố Cổ & Hành Tinh Thần Khí).
-            - **Phụ đề Viral Reels (Pop-in)** nổi không nền tối + nút bật/tắt phụ đề + **Đa ngôn ngữ (VI / EN / KO / JA / ZH)** đồng bộ sub, bảng biển 3D & giọng đọc.
+            - **Sculta Rust WASM** biên dịch **14/14 đạo cụ 3D `.glb`** + **15 bối cảnh** (thêm Rừng đêm, Làng quê, Thành phố cổ, Hành tinh thần khí).
+            - **Phụ đề Viral Reels (Pop-in)** nổi không nền tối + nút bật/tắt phụ đề + **Đa ngôn ngữ (VI / EN / KO / JA / ZH)** đồng bộ sub, bảng biển & giọng đọc.
             - **121 giọng đọc ElevenLabs & CapCut**, tích hợp sẵn **FFmpeg** + tự dùng **Chrome/Edge** trên Windows 10/11.
           files: |
             dist_release/Story-3D-Studio-Setup-*.exe

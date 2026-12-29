@@ -14,6 +14,7 @@ import { parseScript, buildTimeline } from "./parser.js";
 import { ScultaPropFactory } from "./sculta_props.js";
 import { createCharacter3D, computePoseState, applyPoseState, applyBlendedPose, poseCharacter } from "./characters3d.js";
 import { buildEnvironment3D } from "./scenes3d.js";
+import { Vector2DEngine } from "./vector2d_engine.js";
 
 const VISEME_NAMES = ["closed", "aa", "ee", "oh", "fv", "shout", "puff"];
 const FONT_STACK = `"Segoe UI", system-ui, "Malgun Gothic", "Yu Gothic", "Meiryo", "Microsoft YaHei", sans-serif`;
@@ -115,6 +116,7 @@ export class Studio3DEngine {
     this.lang = "vi";
     this.translationData = null;
     this.propFactory = new ScultaPropFactory();
+    this.vector2d = new Vector2DEngine();
 
     this.parsed = null;
     this.timeline = null;
@@ -279,7 +281,7 @@ export class Studio3DEngine {
   }
 
   setStyleMode(mode) {
-    if (mode === "roblox_toon" || mode === "roblox_pbr") this.styleMode = mode;
+    if (mode === "flat_2d_story" || mode === "roblox_toon" || mode === "roblox_pbr") this.styleMode = mode;
     else this.styleMode = "roblox_cinema";
     const toon = this.styleMode === "roblox_toon";
     this.characters.forEach((c) => c.setToonMode && c.setToonMode(toon));
@@ -766,6 +768,57 @@ export class Studio3DEngine {
 
     const isFrozen = ev.timeMode === "freeze";
     const isRewind = ev.timeMode === "rewind";
+    const labels = HUD_LABELS[this.lang] || HUD_LABELS.vi;
+    const ctx = this.ctx;
+
+    // --- PURE-CODE 2D FLAT VECTOR STORYBOOK MODE ("Không Ai Để Ý"!) ---
+    if (this.styleMode === "flat_2d_story") {
+      const prevEv = idx > 0 ? this.timeline.events[idx - 1] : null;
+      const canBlend = prevEv && prevEv.sceneIndex === ev.sceneIndex && prevEv.type !== "chapter" && ev.type !== "chapter" && ev.type !== "ending";
+      const blend = canBlend ? smoothstep(0, 0.45, this.curTime - ev.t0) : 1.0;
+      const lip = this._sampleLipSync(ev, u);
+      const res2d = this.vector2d.render(ctx, {
+        ev, prevEv, u, blend, t: this.curTime,
+        width: this.width, height: this.height,
+        lang: this.lang, roles: this.parsed?.roles || {},
+        lip, isFrozen, isRewind,
+      });
+
+      ctx.save();
+      if (res2d.showSpeedLines && !isFrozen) this._drawSpeedLines(ctx, this.curTime);
+      if (ev.shockwave && u < 0.55) {
+        const p = easeOutCubic(u / 0.55);
+        ctx.strokeStyle = `rgba(252, 227, 151, ${(1 - p) * 0.85})`;
+        ctx.lineWidth = Math.max(2, (1 - p) * 16);
+        ctx.beginPath(); ctx.arc(this.width / 2, this.height / 2, p * this.width * 0.65, 0, Math.PI * 2); ctx.stroke();
+      }
+      if (ev.flashWhite && u < 0.65) {
+        const alpha = u < 0.25 ? u / 0.25 : 1 - (u - 0.25) / 0.4;
+        ctx.fillStyle = `rgba(255, 248, 220, ${clamp(alpha) * 0.9})`;
+        ctx.fillRect(0, 0, this.width, this.height);
+      }
+      const dispText = ev.displayText || ev.text;
+      const dispMs = ev.displayMilestones || ev.milestones;
+      const dispEnd = ev.displayEndingParts || ev.endingParts || [dispText];
+      if (ev.type === "chapter") this._drawChapterCard(ctx, dispText, u, labels);
+      else if (ev.type === "ending") this._drawEndingCard(ctx, dispEnd, u);
+      else {
+        if (ev.breathHud) {
+          const hudText = isRewind ? labels.rewind : isFrozen && ev.breathHud.includes("NÍN THỞ") ? labels.holding : ev.breathHud;
+          this._drawBadge(ctx, hudText, 24, 22, isRewind ? "rgba(109,40,217,0.88)" : isFrozen ? "rgba(14,116,144,0.88)" : "rgba(15,23,42,0.82)", "#f8fafc");
+        }
+        if (ev.scoreBadge) this._drawBadge(ctx, `★ ${ev.scoreBadge}`, this.width - 180, 22, "rgba(220,38,38,0.92)", "#fef08a");
+        if (dispMs && dispMs.length) this._drawMilestones(ctx, dispMs, u, labels);
+        if (ev.type === "thought") this._drawThoughtBubble(ctx, dispText, res2d.thoughtPos);
+        if (this.showSubtitles) {
+          if (this.subtitleStyle === "kinetic") this._drawKineticSubtitle(ctx, ev, dispText, u, isFrozen, isRewind);
+          else this._drawSubtitle(ctx, ev, dispText, isFrozen, isRewind, labels);
+        }
+      }
+      ctx.restore();
+      return;
+    }
+
     this._switchEnvironment(ev.location, ev.timeOfDay);
     this._hideAllDynamic();
 
@@ -933,8 +986,6 @@ export class Studio3DEngine {
     }
 
     // --- 2D COMPOSITE: SPEED LINES, SHOCKWAVE, HUD & KINETIC CAPTIONS ---
-    const labels = HUD_LABELS[this.lang] || HUD_LABELS.vi;
-    const ctx = this.ctx;
     ctx.save();
     ctx.clearRect(0, 0, this.width, this.height);
     if (isFrozen) ctx.filter = "grayscale(100%) contrast(116%) brightness(100%)";
@@ -1053,7 +1104,7 @@ export class Studio3DEngine {
 
     const isPortrait = this.height > this.width;
     const baseFs = Math.round((this.width / (isPortrait ? 720 : 1280)) * (isPortrait ? 52 : 54));
-    const y = isPortrait ? this.height * 0.72 : this.height * 0.85;
+    const y = isPortrait ? (this.styleMode === "flat_2d_story" ? this.height * 0.81 : this.height * 0.75) : this.height * 0.85;
 
     ctx.save();
     ctx.translate(this.width / 2, y);

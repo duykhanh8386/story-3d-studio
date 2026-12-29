@@ -482,7 +482,7 @@ class Studio3DHandler(BaseHTTPRequestHandler):
                 "fps": 30 if int(d.get("fps") or 30) >= 30 else 24,
                 "voice_preset": str(d.get("voice_preset") or "capcut:vi:BV075_streaming"),
                 "cast_voices": d.get("cast_voices") if isinstance(d.get("cast_voices"), dict) else {},
-                "style_mode": d.get("style_mode") if d.get("style_mode") in ("roblox_cinema", "roblox_toon", "roblox_pbr") else "roblox_cinema",
+                "style_mode": d.get("style_mode") if d.get("style_mode") in ("flat_2d_story", "roblox_cinema", "roblox_toon", "roblox_pbr") else "roblox_cinema",
                 "subtitle_style": "classic" if d.get("subtitle_style") == "classic" else "kinetic",
                 "show_subtitles": d.get("show_subtitles", True) is not False,
                 "target_lang": str(d.get("target_lang") or "vi").strip().lower()[:2] or "vi",

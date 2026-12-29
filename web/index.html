@@ -114,6 +114,7 @@
           <button class="sm" onclick="loadSample()">Mẫu 1</button>
           <button class="sm" onclick="loadHallwaySample()">Mẫu 2: Hành lang</button>
           <button class="sm" onclick="loadReelSample()">Mẫu 3: Thần Khí (Reel)</button>
+          <button class="sm" onclick="load2DFableSample()">Mẫu 4: 2D Bẫy Khỉ</button>
           <button class="sm" onclick="copyAiPrompt()">Chép prompt AI</button>
           <button class="sm" onclick="applyPreview()">⟳ Cập nhật 3D</button>
         </span>
@@ -171,6 +172,7 @@
           <label for="styleSel">Phong cách nhân vật 3D</label>
           <select id="styleSel" onchange="onStyleChange()">
             <option value="roblox_cinema" selected>Roblox Điện Ảnh (Pixar / Blender 3D)</option>
+            <option value="flat_2d_story">🎨 2D Truyện Kể Vector (Không Ai Để Ý)</option>
             <option value="roblox_toon">Roblox Hoạt Hình (Viền Đậm)</option>
             <option value="roblox_pbr">Roblox Studio Chuẩn (Sáng nét)</option>
           </select>
@@ -483,6 +485,29 @@ Tí (ngạc nhiên): Ông ơi! Bầu trời đang rung chuyển kìa!
 CẢNH: thành phố cổ, sáng | Kael
 [Kael: phóng tới]
 Kael (ngạc nhiên, chốt): Thời khắc *thức tỉnh* đã đến rồi!`;
+  await applyPreview();
+};
+
+window.load2DFableSample = async () => {
+  $("styleSel").value = "flat_2d_story";
+  engine.setStyleMode("flat_2d_story");
+  $("aspectSel").value = "9:16";
+  window.onFormatChange();
+  $("scriptInput").value = `TÊN: Bẫy Chi Phí Chìm — Con Khỉ & Người Thợ Săn
+NHẠC: tram
+GIỌNG KỂ: Quốc Tuấn
+VAI: Khỉ = khi
+VAI: Thợ Săn = tho san
+
+PHẦN: Chiếc Bình Bẫy
+CẢNH: rừng đêm, tối | Khỉ, Thợ Săn
+[Khỉ: ngồi]
+[Thợ Săn: cầm vợt]
+KỂ: Dưới ánh trăng, người thợ săn chỉ cần *một chiếc bình* cổ hẹp để bắt con khỉ!
+[Khỉ: thò tay]
+KỂ: Nó thò tay vào, *nắm chặt* nắm đậu và nhất quyết không buông.
+[Khỉ: buông tay]
+Khỉ (ngạc nhiên, chốt): Chỉ cần *mở bàn tay* ra là thoát! Nhưng vì tiếc thứ đã nắm, ta tự giam mình.`;
   await applyPreview();
 };
 
