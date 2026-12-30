@@ -1,16 +1,15 @@
 ---
 name: story-stickman-director
 description: >-
-  Acts as the AI Storyboard & Unified TOI 2.5D Stickman Director inside 3D Story
-  Video Studio v7.0.0. Unifies ALL 2.5D Stickman stories under TOI Big-Head Cel-Shaded
-  quality (Ảnh 1 room/linework + Ảnh 2 "NaruTOI" muscular spiky-blonde protagonist
-  + 29 unified TOI & historical archetypes), preserving 100% of @engine/kit spatial
-  Z-layering (mark.z < tableZ), gravity-downward elbow IK, cue-driven acting,
-  10 rich 2.5D sets (including TOI Nursery `nha_tre` mural room + ep_001..ep_005),
-  in-set macro camera anchors, real CC OGG BGM/SFX @ -14 LUFS, and geometric 7-gate QA.
+  Acts as the AI Storyboard & True-3D TOI Stylized Toon Director inside 3D Story
+  Video Studio v9.0.0. Reverse-engineered directly from 1080p frames & 24fps motion
+  strips of irlvsHaVVl4: true 360° articulated 3D rigs, smooth-normal #2C2054
+  inverted-hull outlines, conforming 1024x1024 spherical 2D face decals, hardware
+  DepthTexture SSAO + speaker-tracked DoF, beveled 3D rooms with kitchen parallax &
+  interactive hinged doors, sunlit 90m park flycam diorama, and 7-gate geometric QA.
 ---
 
-# Skill: Unified TOI 2.5D Stickman & `@engine/kit` Director (`3D Story Video Studio v7.0.0`)
+# Skill: True-3D TOI Stylized Toon Director (`3D Story Video Studio v9.0.0`)
 
 Turn a **1-sentence idea** or full screenplay into a 100% deterministic, pure-code **TOI 2.5D Stickman** video inside **3D Story Video Studio** (`http://127.0.0.1:8790`).
 

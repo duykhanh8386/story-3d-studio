@@ -14,6 +14,10 @@ import { parseScript, buildTimeline } from "./parser.js";
 import { ScultaPropFactory } from "./sculta_props.js";
 import { createCharacter3D, computePoseState, applyPoseState, applyBlendedPose, poseCharacter } from "./characters3d.js";
 import { createToiCharacter3D, computeToiPoseState, applyToiPoseState, applyToiBlendedPose } from "./toi3d_character.js";
+import { createToiTrue3DCharacter } from "./toi_true3d_character.js";
+import { applyToiTrue3DPose, applyToiTrue3DBlendedPose } from "./toi_motion_rig.js";
+import { createToiSSAOAndGradePass, harmonizeEnvironmentForToi } from "./toi_toon_pipeline.js";
+import { computeToiCameraShot, resolveToiShotMode } from "./toi_camera_director.js";
 import { buildEnvironment3D, applyFreestyleToonEdges } from "./scenes3d.js";
 import { buildTabletopPropInsert3D } from "./sets25d_kit.js";
 import { Vector2DEngine } from "./vector2d_engine.js";
@@ -193,9 +197,9 @@ export class Studio3DEngine {
     this.dirLight.shadow.camera.right = 8.5;
     this.dirLight.shadow.camera.top = 8.5;
     this.dirLight.shadow.camera.bottom = -8.5;
-    this.dirLight.shadow.bias = -0.0005;
-    this.dirLight.shadow.normalBias = 0.025;
-    this.dirLight.shadow.radius = 3.2;
+    this.dirLight.shadow.bias = -0.0014;
+    this.dirLight.shadow.normalBias = 0.048;
+    this.dirLight.shadow.radius = 3.6;
     this.rimLight = new THREE.DirectionalLight(0x7cc4ff, 0.58);
     this.rimLight.position.set(-5.5, 5.2, -4.5);
     this.scene.add(this.hemiLight, this.dirLight, this.rimLight);
@@ -605,6 +609,24 @@ export class Studio3DEngine {
 
       this.composer.addPass(this.bokehPass);
 
+      // TOI Screen-Space Contact AO (SSAO) + Warm Cozy Color Grading Pass (v9.0.0!)
+      try {
+        this._toiDepthTarget = new THREE.WebGLRenderTarget(this.width, this.height, {
+          minFilter: THREE.NearestFilter,
+          magFilter: THREE.NearestFilter,
+          stencilBuffer: false,
+        });
+        this._toiDepthTarget.depthTexture = new THREE.DepthTexture(this.width, this.height);
+        this._toiDepthTarget.depthTexture.type = THREE.UnsignedIntType;
+        this.toiSSAOPass = createToiSSAOAndGradePass(this._toiDepthTarget.depthTexture, this.width, this.height);
+        this.toiSSAOPass.enabled = this._isToiMode();
+        this.composer.addPass(this.toiSSAOPass);
+      } catch (aoErr) {
+        console.warn("ToiSSAOAndGradePass fallback:", aoErr);
+        this.toiSSAOPass = null;
+        this._toiDepthTarget = null;
+      }
+
       const outputPass = new OutputPass();
       this.composer.addPass(outputPass);
     } catch (e) {
@@ -669,7 +691,7 @@ export class Studio3DEngine {
     for (const cName of neededChars) {
       const roleMeta = (this.parsed.roles && this.parsed.roles[cName]) || {};
       const c = isToi
-        ? createToiCharacter3D(cName, roleMeta.roleType || "", cName === this.primaryHeroName)
+        ? createToiTrue3DCharacter(cName, roleMeta.roleType || "", cName === this.primaryHeroName)
         : createCharacter3D(cName, roleMeta.roleType || "");
       c.setVisualStyle ? c.setVisualStyle(this.styleMode) : (c.setToonMode && c.setToonMode(this.styleMode === "roblox_toon"));
       c.root.visible = false;
@@ -687,7 +709,11 @@ export class Studio3DEngine {
     const toon = this.styleMode === "roblox_toon";
     const isToi = this._isToiMode();
     if (this.renderer) {
-      this.renderer.toneMappingExposure = isToi ? 0.90 : 0.92;
+      this.renderer.toneMapping = isToi ? THREE.LinearToneMapping : THREE.ACESFilmicToneMapping;
+      this.renderer.toneMappingExposure = isToi ? 0.96 : 0.92;
+    }
+    if (this.toiSSAOPass) {
+      this.toiSSAOPass.enabled = isToi;
     }
     if (this.parsed && isToi !== this._builtToiMode) {
       this._rebuildCharactersSync();
@@ -758,6 +784,10 @@ export class Studio3DEngine {
     if (this.renderer) this.renderer.setSize(width, height, false);
     if (this.composer) this.composer.setSize(width, height);
     if (this.bloomPass) this.bloomPass.setSize(width, height);
+    if (this._toiDepthTarget) this._toiDepthTarget.setSize(width, height);
+    if (this.toiSSAOPass && this.toiSSAOPass.uniforms.uResolution) {
+      this.toiSSAOPass.uniforms.uResolution.value.set(width, height);
+    }
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     if (this.timeline) this.seek(this.curTime);
@@ -782,7 +812,7 @@ export class Studio3DEngine {
       return existing;
     }
     const c = isToi
-      ? createToiCharacter3D(name, roleMeta.roleType || "", name === this.primaryHeroName)
+      ? createToiTrue3DCharacter(name, roleMeta.roleType || "", name === this.primaryHeroName)
       : createCharacter3D(name, roleMeta.roleType || "");
     c.setVisualStyle ? c.setVisualStyle(this.styleMode) : (c.setToonMode && c.setToonMode(this.styleMode === "roblox_toon"));
     c.root.visible = false;
@@ -832,6 +862,7 @@ export class Studio3DEngine {
       });
     }
     this.scene.add(this.envGroup);
+    if (this._isToiMode()) harmonizeEnvironmentForToi(this.envGroup);
     applyFreestyleToonEdges(this.envGroup, this._isToiMode());
     this.currentEnvKey = key;
     this.scene.background = new THREE.Color(this.envMeta.skyColor);
@@ -1501,14 +1532,14 @@ export class Studio3DEngine {
             pose = priorAct.action;
           }
           const isSofaPose = pose === "sit" || pose === "use_phone" || pose === "phone" || pose === "cradle_baby";
-          // Hide standalone baby mesh when cradled inside Mom's composite 1024x1280 puppet layer (zero Z-fighting!)
-          if (cradledBabyName && name === cradledBabyName) {
+          // Hide standalone baby ONLY in legacy flat 2D billboard mode; in True-3D keep real 3D baby nestled in Mom's lap!
+          if (!this._isToiMode() && cradledBabyName && name === cradledBabyName) {
             return;
           }
           if (sofaHolderWho && name === sofaHolderWho && cradledBabyName) {
             const babyLip = lipFor(cradledBabyName);
             const babyEmo = (ev.speaker === cradledBabyName ? ev.emotion : "binh_thuong") || "binh_thuong";
-            extraPoseOpts = { cradleBaby: true, babyEmotion: babyEmo, babyMouthOpen: babyLip.open };
+            extraPoseOpts = { cradleBaby: !this._isToiMode(), babyEmotion: babyEmo, babyMouthOpen: babyLip.open };
           }
           if (isSofaPose) {
             hasSofaSeated = true;
@@ -1516,7 +1547,7 @@ export class Studio3DEngine {
             ySeat = this.envMeta.sofaSeatY || 0.0;
             const sofaAdults = cast.filter((nm) => nm !== cradledBabyName);
             const aIdx = sofaAdults.indexOf(name);
-            if (sofaAdults.length === 2) x = aIdx === 0 ? -0.88 : 0.86;
+            if (sofaAdults.length === 2) x = aIdx === 0 ? -0.88 : (sofaHolderWho ? 0.62 : 0.86);
             else if (sofaAdults.length >= 3) x = aIdx === 0 ? -1.04 : aIdx === 1 ? 0.0 : 1.04;
           }
         }
@@ -1536,11 +1567,22 @@ export class Studio3DEngine {
         const isSofaSeated = hasSofaInScene && (pose === "sit" || pose === "use_phone" || pose === "phone" || pose === "cradle_baby");
         const rotY = (loc === "nha_tre" && n === 2)
           ? (idx === 0 ? 0.08 : -0.08)
-          : isSofaSeated ? ((pose === "use_phone" || pose === "phone") ? 0.04 : (pose === "cradle_baby" ? -0.58 : -0.18)) : (isHeroAction && isActor ? 0.08 : (mt === "pace_think" && isActor ? (Math.cos(u * Math.PI * 2) >= 0 ? 0.9 : -0.9) : (n === 1 ? 0.08 : faceTarget)));
+          : isSofaSeated ? ((pose === "use_phone" || pose === "phone") ? 0.04 : (pose === "cradle_baby" ? -0.18 : -0.18)) : (isHeroAction && isActor ? 0.08 : (mt === "pace_think" && isActor ? (Math.cos(u * Math.PI * 2) >= 0 ? 0.9 : -0.9) : (n === 1 ? 0.08 : faceTarget)));
         const lookX = (loc === "nha_tre" && n === 2) ? 0 : (isHeroAction && isActor ? 0 : n === 1 ? 0 : (rotY >= 0 ? 0.35 : -0.35));
         addChar(name, x, ySeat, z, rotY, { pose, emotion: emo, mouthOpen: talkLip.open, mouthWidth: talkLip.width ?? 1.0, viseme: talkLip.viseme, frozen: isFrozen && !isActor, lookX, ...extraPoseOpts });
         if (ev.type === "thought" && ev.speaker === name) thoughtAnchorName = name;
       });
+
+      // True-3D cradled baby positioning: sit baby clearly beside/on Mom's lap so BOTH faces shine side-by-side!
+      if (this._isToiMode() && hasSofaInScene && sofaHolderWho && cradledBabyName && chars.has(sofaHolderWho) && chars.has(cradledBabyName)) {
+        const holder = chars.get(sofaHolderWho);
+        const baby = chars.get(cradledBabyName);
+        baby.x = holder.x + 0.38;
+        baby.y = holder.y + 0.02;
+        baby.z = holder.z + 0.20;
+        baby.rotY = -0.18;
+        baby.poseOpts.pose = "sit_floor";
+      }
 
       // Unified TOI 2.5D @engine/kit spatial staging whenever set exposes `marks` (v7.0.0!)
       const kitMarks = this._isToiMode() && this.envMeta && this.envMeta.marks;
@@ -1693,6 +1735,39 @@ export class Studio3DEngine {
         }
       }
 
+      const doorActors = (this._isToiMode() && this.envMeta && this.envMeta.doorActors) || [];
+      const doorBeatTxt = String(ev.text || "").toLowerCase();
+      const isDoorActionBeat = doorActors.length > 0 && (/dong cua|mo cua|close the door|open the door|đóng cửa|mở cửa/.test(doorBeatTxt) || ev.inferredPose === "close_door" || ev.inferredPose === "open_door");
+      if (isDoorActionBeat) {
+        const dr = doorActors[0];
+        const doorActorName = (ev.actions && ev.actions[0]?.who) || actor || cast[0];
+        const aD = chars.get(doorActorName);
+        if (aD) {
+          // Obstacle-free 3D L-path: step forward off sofa -> clear right armrest -> walk to green 2-porthole door!
+          const startX = aD.x, startZ = aD.z;
+          const p1x = startX, p1z = -1.10;
+          const p2x = 2.05, p2z = -1.25;
+          const p3x = dr.doorwayPos.x, p3z = dr.doorwayPos.z + 0.12;
+          if (u < 0.22) {
+            const k = smoothstep(0, 0.22, u);
+            aD.x = lerp(startX, p1x, k); aD.z = lerp(startZ, p1z, k); aD.rotY = 0;
+            aD.poseOpts.pose = "walk";
+          } else if (u < 0.48) {
+            const k = smoothstep(0.22, 0.48, u);
+            aD.x = lerp(p1x, p2x, k); aD.z = lerp(p1z, p2z, k); aD.rotY = Math.PI * 0.5;
+            aD.poseOpts.pose = "walk";
+          } else if (u < 0.78) {
+            const k = smoothstep(0.48, 0.78, u);
+            aD.x = lerp(p2x, p3x, k); aD.z = lerp(p2z, p3z, k); aD.rotY = Math.PI;
+            aD.poseOpts.pose = "walk";
+          } else {
+            aD.x = p3x; aD.z = p3z; aD.rotY = Math.PI;
+            aD.poseOpts.pose = /mo cua|open the door|mở cửa/.test(doorBeatTxt) ? "open_door" : "close_door";
+          }
+          aD.y = 0;
+        }
+      }
+
       const aPos = chars.get(actor);
       const tPos = chars.get(target);
       const isPortrait = this.height > this.width;
@@ -1701,14 +1776,34 @@ export class Studio3DEngine {
       // 12-Angle Cinematic Camera Director + TOI 3.5s Max Static Shot Rule
       const userCam = this.beatCamOverrides[String(ev.id)] || "";
       const rawCamMode = userCam || ev.camOverride || choreoCamOverride || (customChoreo && customChoreo.cameraHint) || ev.cameraHint || "";
-      const camMode = this._isToiMode() ? this._resolveSubShotCamera(ev, u, rawCamMode) : rawCamMode;
+      const camMode = (this._isToiMode() && !userCam && !ev.camOverride) ? resolveToiShotMode(ev, u, rawCamMode, cast.length >= 2) : rawCamMode;
       const isToiIndoor = this._isToiMode() && ["nha_tre", "phong_ngu", "phong_khach", "lop_hoc", "hanh_lang", "cang_tin", "van_phong", "quan_ca_phe", "trung_tam_thuong_mai"].includes(loc);
-      if (camMode === "flycam_pullback") {
-        const pk = easeOutCubic(u);
-        camPos.set(lerp(0.85, 2.85, pk), lerp(1.65, 4.65, pk) + groundY, lerp(3.8, 8.8, pk) * distMult);
-        camLook.set(0.0, lerp(1.12, 0.85, pk) + groundY, zBase - 0.5);
-        camFov = lerp(36, 48, pk);
-        camTag = "flycam_pullback";
+      if (isDoorActionBeat && this._isToiMode()) {
+        const dr = doorActors[0];
+        const doorActorName = (ev.actions && ev.actions[0]?.who) || actor || cast[0];
+        const doorActorPos = chars.get(doorActorName) || aPos;
+        if (u < 0.72) {
+          // Track walking character smoothly across the room around the sofa toward the door!
+          const tk = smoothstep(0, 0.72, u);
+          camPos.set(lerp(-1.55, 0.35, tk), 1.52 + groundY, lerp(3.45, 2.25, tk) * distMult);
+          camLook.set(doorActorPos ? doorActorPos.x : 0.8, 0.96 + groundY, doorActorPos ? doorActorPos.z : -1.5);
+          camFov = 40;
+          camTag = "door_walk";
+        } else {
+          const shot = computeToiCameraShot({ shotMode: "close_door", ev, u, t, actorPos: doorActorPos, targetPos: tPos, loc, isPortrait, zone: this.envMeta?.cameraZones, doorPos: dr.doorwayPos });
+          camPos.copy(shot.pos); camLook.copy(shot.look); camFov = shot.fov; camRoll = shot.roll; camTag = "close_door";
+        }
+      } else if (camMode === "flycam_pullback") {
+        if (this._isToiMode()) {
+          const shot = computeToiCameraShot({ shotMode: "flycam_pullback", ev, u, t, actorPos: aPos, targetPos: tPos, loc, isPortrait, zone: this.envMeta?.cameraZones });
+          camPos.copy(shot.pos); camLook.copy(shot.look); camFov = shot.fov; camRoll = shot.roll; camTag = "flycam_pullback";
+        } else {
+          const pk = easeOutCubic(u);
+          camPos.set(lerp(0.85, 2.85, pk), lerp(1.65, 4.65, pk) + groundY, lerp(3.8, 8.8, pk) * distMult);
+          camLook.set(0.0, lerp(1.12, 0.85, pk) + groundY, zBase - 0.5);
+          camFov = lerp(36, 48, pk);
+          camTag = "flycam_pullback";
+        }
       } else if (camMode === "top_down") {
         camPos.set(0.3, 10.6 + groundY, 0.4);
         camLook.set(0.3, groundY, -0.4);
@@ -1729,24 +1824,24 @@ export class Studio3DEngine {
         camPos.set(-1.2, 2.8 + groundY, 7.2 * distMult);
         camLook.set(0.4, 0.6 + groundY, -0.4);
         camTag = "race_side";
-      } else if (hasSofaSeated && ["", "establish_crane", "wide", "wide_establish", "diagonal_two_shot", "medium_close"].includes(camMode)) {
-        // Exact Ảnh 2 living-room sofa framing (~80% character height, shoes clearly visible at bottom edge!)
+      } else if (hasSofaSeated && ["", "establish_crane", "wide", "wide_establish", "diagonal_two_shot", "medium_close", "sofa_two_shot"].includes(camMode)) {
+        // True 3/4 diagonal living-room sofa framing matching irlvsHaVVl4 #05!
         const push = easeOutCubic(u) * 0.14;
-        camPos.set(-0.16 + push * 0.20, 1.00 + groundY, (zBase + 3.34 - push * 0.8) * distMult);
-        camLook.set(0.04, 0.89 + groundY, -2.05);
+        camPos.set(-0.78 + push * 0.22, 1.08 + groundY, (zBase + 3.28 - push * 0.35) * distMult);
+        camLook.set(0.06, 0.94 + groundY, -2.02);
         camFov = 35;
         camTag = "sofa_two_shot";
       } else if (loc === "nha_tre" && camMode !== "top_down" && camMode !== "flycam_pullback") {
-        // Exact Ảnh 1 Nursery framing: keep BOTH seated toddler & hoodie buddy fully visible (6/6 heads!) + 4 backpacks, door & mural!
+        // True 35° diagonal 3/4 Nursery framing: kitchen doorway + green door + sunlit patio glass & trees!
         if (camMode === "closeup_emotion" || camMode === "closeup_speaker" || camMode === "ots_left" || camMode === "ots_right" || camMode === "ots_confront") {
           camPos.set(0.08, 0.90 + groundY, (zBase + 2.95) * distMult);
           camLook.set(-0.04, 0.64 + groundY, -1.35);
           camFov = 35;
           camTag = "closeup_emotion";
         } else {
-          camPos.set(-0.55, 1.04 + groundY, (zBase + 3.85) * distMult);
-          camLook.set(-0.18, 0.72 + groundY, -1.65);
-          camFov = 38;
+          camPos.set(-2.25, 1.54 + groundY, 3.05 * distMult);
+          camLook.set(0.35, 0.76 + groundY, -0.85);
+          camFov = 39;
           camTag = "wide";
         }
       } else if (camMode === "establish_crane") {
@@ -1771,21 +1866,21 @@ export class Studio3DEngine {
         camFov = 34;
         camTag = "thirds_right";
       } else if (camMode === "ots_left" || (camMode === "ots_confront" && aPos && aPos.x <= 0)) {
-        // True 3D Over-the-Shoulder (50mm ≈ 34° FOV): listener blurred foreground shoulder, speaker tack-sharp!
+        // True 3D Over-the-Shoulder (50mm ≈ 36° FOV): listener blurred foreground shoulder, speaker tack-sharp!
         const focus = aPos || tPos;
         const fg = (aPos && tPos && aPos !== tPos) ? tPos : null;
         const fx = focus ? focus.x : 0.3;
         const fz = focus ? focus.z : zBase;
         if (fg && focus) {
           const side = fg.x <= focus.x ? -1 : 1;
-          camPos.set(fg.x + side * 0.72, 1.36 + groundY, (fg.z + 1.82) * distMult);
-          camLook.set(lerp(fg.x, focus.x, 0.80), 1.18 + groundY, focus.z);
+          camPos.set(fg.x + side * 0.96, 1.24 + groundY, (fg.z + 2.85) * distMult);
+          camLook.set(lerp(fg.x, focus.x, 0.68), 1.06 + groundY, focus.z);
         } else {
           const dir = camMode === "ots_left" ? -1 : 1;
-          camPos.set(fx + dir * 1.35, 1.36 + groundY, (fz + 2.95) * distMult);
-          camLook.set(fx - dir * 0.08, 1.18 + groundY, fz);
+          camPos.set(fx + dir * 1.35, 1.26 + groundY, (fz + 3.15) * distMult);
+          camLook.set(fx - dir * 0.08, 1.08 + groundY, fz);
         }
-        camFov = 34;
+        camFov = 38;
         camTag = "ots_left";
       } else if (camMode === "ots_right" || camMode === "ots_confront") {
         const focus = aPos || tPos;
@@ -1794,14 +1889,14 @@ export class Studio3DEngine {
         const fz = focus ? focus.z : zBase;
         if (fg && focus) {
           const side = fg.x <= focus.x ? -1 : 1;
-          camPos.set(fg.x + side * 0.72, 1.36 + groundY, (fg.z + 1.82) * distMult);
-          camLook.set(lerp(fg.x, focus.x, 0.80), 1.18 + groundY, focus.z);
+          camPos.set(fg.x + side * 0.96, 1.24 + groundY, (fg.z + 2.85) * distMult);
+          camLook.set(lerp(fg.x, focus.x, 0.68), 1.06 + groundY, focus.z);
         } else {
           const dir = camMode === "ots_left" ? -1 : 1;
-          camPos.set(fx + dir * 1.35, 1.36 + groundY, (fz + 2.95) * distMult);
-          camLook.set(fx - dir * 0.08, 1.18 + groundY, fz);
+          camPos.set(fx + dir * 1.35, 1.26 + groundY, (fz + 3.15) * distMult);
+          camLook.set(fx - dir * 0.08, 1.08 + groundY, fz);
         }
-        camFov = 34;
+        camFov = 38;
         camTag = "ots_right";
       } else if (camMode === "low_angle_power") {
         const tx = aPos ? aPos.x : 0;
@@ -2196,7 +2291,11 @@ export class Studio3DEngine {
         const moveDist = Math.hypot(dx, dz);
         c.root.position.set(lerp(pData.x, data.x, blend), lerp(pData.y, data.y, blend), lerp(pData.z, data.z, blend));
         c.root.rotation.set(0, lerpAngle(pData.rotY, data.rotY, blend), 0);
-        if (c.isToi3D) {
+        if (c.isTrue3D) {
+          const sA = computeToiPoseState(c, pData.poseOpts);
+          const sB = computeToiPoseState(c, posePayload);
+          applyToiTrue3DBlendedPose(c, sA, sB, blend, { ...posePayload, moveSpeed: moveDist / 0.48 });
+        } else if (c.isToi3D) {
           const sA = computeToiPoseState(c, pData.poseOpts);
           const sB = computeToiPoseState(c, posePayload);
           applyToiBlendedPose(c, sA, sB, blend, { ...posePayload, moveSpeed: moveDist / 0.48 });
@@ -2208,7 +2307,10 @@ export class Studio3DEngine {
       } else {
         c.root.position.set(data.x, data.y, data.z);
         c.root.rotation.set(0, data.rotY, 0);
-        if (c.isToi3D) {
+        if (c.isTrue3D) {
+          const sB = computeToiPoseState(c, posePayload);
+          applyToiTrue3DPose(c, { ...sB, ...posePayload });
+        } else if (c.isToi3D) {
           const sB = computeToiPoseState(c, posePayload);
           applyToiPoseState(c, sB, posePayload);
         } else {
@@ -2422,12 +2524,26 @@ export class Studio3DEngine {
       }
       if (this.bokehPass && this.bokehPass.uniforms && this.bokehPass.uniforms.focus) {
         this.bokehPass.uniforms.focus.value = focusDist;
-        const isTightShot = curState.camTag === "closeup_emotion" || curState.camTag === "ots_left" || curState.camTag === "ots_right";
+        const isTightShot = curState.camTag === "closeup_emotion" || curState.camTag === "closeup" || curState.camTag === "ots_left" || curState.camTag === "ots_right" || curState.camTag === "sofa_two_shot";
         const isWideShot = curState.camTag === "establish_crane" || curState.camTag === "flycam_pullback" || curState.camTag === "wide" || curState.camTag === "tiny_in_doorway";
         if (this.bokehPass.uniforms.aperture) {
-          this.bokehPass.uniforms.aperture.value = isTightShot ? 0.00026 : isWideShot ? 0.00005 : 0.00009;
+          this.bokehPass.uniforms.aperture.value = curState.camTag === "sofa_two_shot" ? 0.00016 : (isTightShot ? 0.00028 : isWideShot ? 0.000035 : 0.000085);
+        }
+        if (this.bokehPass.uniforms.maxblur) {
+          this.bokehPass.uniforms.maxblur.value = curState.camTag === "sofa_two_shot" ? 0.0075 : (isTightShot ? 0.0095 : isWideShot ? 0.0035 : 0.0055);
         }
         this.bokehPass.enabled = this.dofEnabled && ev.location !== "hanh_tinh";
+      }
+      // Capture crisp hardware DepthTexture for TOI Screen-Space Contact AO pass!
+      if (this.toiSSAOPass && this._toiDepthTarget) {
+        this.toiSSAOPass.enabled = ev.location !== "hanh_tinh";
+        this.toiSSAOPass.uniforms.uCameraNear.value = this.camera.near;
+        this.toiSSAOPass.uniforms.uCameraFar.value = this.camera.far;
+        const prevRT = this.renderer.getRenderTarget();
+        this.renderer.setRenderTarget(this._toiDepthTarget);
+        this.renderer.clear();
+        this.renderer.render(this.scene, this.camera);
+        this.renderer.setRenderTarget(prevRT);
       }
       if (this.composer) this.composer.render();
       else this.renderer.render(this.scene, this.camera);

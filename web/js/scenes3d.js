@@ -7,6 +7,8 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { createCharacter3D, poseCharacter } from "./characters3d.js";
 import { Studio3DExtensions } from "./custom_extensions.js";
 import { KIT25D } from "./kit25d.js";
+import { applyToiRoomOutlines } from "./toi_toon_pipeline.js";
+import { buildToiLivingOrNursery, buildToiPark } from "./toi_environments3d.js";
 import {
   buildPhongBanDo,
   buildNgaTuAgloe,
@@ -3050,44 +3052,7 @@ export const SCENE_HELPERS = {
 
 // Blender-style Freestyle 2.0px toon outline edges (#2a204f) on simple architectural/prop meshes
 export function applyFreestyleToonEdges(envGroup, enabled = true) {
-  if (!envGroup) return;
-  envGroup.traverse((obj) => {
-    if (!obj.isMesh || !obj.geometry) return;
-    const ud = obj.userData || {};
-    if (ud.noDepthFX || ud.isFreestyleLine || ud.noEdges) return;
-    let line = obj.children.find((ch) => ch.userData && ch.userData.isFreestyleLine);
-    if (!enabled) {
-      if (line) line.visible = false;
-      return;
-    }
-    if (line) {
-      line.visible = true;
-      return;
-    }
-    const gType = obj.geometry.type || "";
-    const isSimple = gType === "BoxGeometry" || gType === "RoundedBoxGeometry" || gType === "CylinderGeometry" || gType === "ExtrudeGeometry";
-    if (!isSimple) return;
-    const pos = obj.geometry.attributes && obj.geometry.attributes.position;
-    if (!pos || pos.count > 2400) return;
-    const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
-    if (!mat || mat.transparent || mat.isMeshBasicMaterial) return;
-    // Skip huge sky/wall planes
-    if (gType === "BoxGeometry") {
-      obj.geometry.computeBoundingBox();
-      const bb = obj.geometry.boundingBox;
-      if (bb) {
-        const sx = bb.max.x - bb.min.x, sy = bb.max.y - bb.min.y, sz = bb.max.z - bb.min.z;
-        if (Math.max(sx, sy, sz) > 16) return;
-      }
-    }
-    try {
-      const eGeo = new THREE.EdgesGeometry(obj.geometry, 28);
-      const eMat = new THREE.LineBasicMaterial({ color: 0x241b4b, transparent: true, opacity: 0.34 });
-      line = new THREE.LineSegments(eGeo, eMat);
-      line.userData = { isFreestyleLine: true, noDepthFX: true };
-      obj.add(line);
-    } catch (_) {}
-  });
+  applyToiRoomOutlines(envGroup, enabled, 0.0085);
 }
 
 export function buildEnvironment3D(locationKey, timeOfDay = "sang", lang = "vi") {
@@ -3116,16 +3081,16 @@ export function buildEnvironment3D(locationKey, timeOfDay = "sang", lang = "vi")
   else if (locationKey === "hanh_tinh") extra = buildHanhTinh(root);
   else if (locationKey === "thanh_pho_co") extra = buildThanhPhoCo(root);
   else if (locationKey === "hanh_lang") extra = buildHanhLang(root);
-  else if (locationKey === "nha_tre") extra = buildNhaTre(root, labels);
+  else if (locationKey === "nha_tre") extra = buildToiLivingOrNursery(root, "nursery", timeOfDay === "toi");
   else if (locationKey === "phong_ngu") extra = buildPhongNgu(root, timeOfDay);
   else if (locationKey === "cang_tin") extra = buildCangTin(root, labels);
   else if (locationKey === "san_truong") extra = buildSanTruong(root);
   else if (locationKey === "trung_tam_thuong_mai") extra = buildMall(root, labels);
   else if (locationKey === "duong_pho") extra = buildDuongPho(root);
-  else if (locationKey === "phong_khach") extra = buildPhongKhach(root);
+  else if (locationKey === "phong_khach") extra = buildToiLivingOrNursery(root, "living", timeOfDay === "toi");
   else if (locationKey === "van_phong") extra = buildVanPhong(root, labels);
   else if (locationKey === "quan_ca_phe") extra = buildQuanCaPhe(root);
-  else if (locationKey === "cong_vien") extra = buildCongVien(root, timeOfDay);
+  else if (locationKey === "cong_vien") extra = buildToiPark(root, timeOfDay);
   else if (Studio3DExtensions.hasScene(locationKey)) {
     const res = Studio3DExtensions.buildScene(locationKey, root, THREE, SCENE_HELPERS, timeOfDay, labels);
     if (res) {
