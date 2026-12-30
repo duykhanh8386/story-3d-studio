@@ -613,7 +613,10 @@ class Studio3DHandler(BaseHTTPRequestHandler):
         if p == "/render.html":
             self._serve_file(WEB_DIR / "render.html", "text/html; charset=utf-8")
             return
-        if p.startswith("/js/") or p.startswith("/vendor/"):
+        if p == "/rh_player.html":
+            self._serve_file(WEB_DIR / "rh_player.html", "text/html; charset=utf-8")
+            return
+        if p.startswith("/js/") or p.startswith("/vendor/") or p.startswith("/rh_engine/") or p.startswith("/rh_examples/"):
             target = (WEB_DIR / p.lstrip("/")).resolve()
             if str(target).startswith(str(WEB_DIR.resolve())) and target.is_file():
                 ctype = (

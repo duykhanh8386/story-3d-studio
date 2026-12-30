@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Round-Head Soft-3D Exact Skill Player</title>
+<style>html, body { margin: 0; background: #000; overflow: hidden; } canvas { display: block; }</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "/vendor/three/three.module.min.js",
+    "three/addons/": "/vendor/three/addons/",
+    "three/examples/jsm/": "/vendor/three/addons/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="c" width="1280" height="720"></canvas>
+<script type="module">
+import { Stage, locate, filmDur } from "/rh_engine/stage.js";
+
+const canvas = document.getElementById("c");
+let stage = null;
+let film = null;
+
+window.loadRhExample = async (modulePath, W = 1280, H = 720, ss = 1) => {
+  const mod = await import(modulePath);
+  film = mod.film;
+  canvas.width = Math.round(W * ss);
+  canvas.height = Math.round(H * ss);
+  stage = new Stage(canvas, canvas.width, canvas.height, { shadow: Math.max(W, H) > 1000 ? 2048 : 1024 });
+  return { dur: filmDur(film), shots: film.shots.length, fps: film.fps || 24, title: film.title || modulePath };
+};
+
+window.grabRhAt = (t, quality = 0.92) => {
+  const [shot, localT] = locate(film, t);
+  stage.render(shot, localT);
+  return canvas.toDataURL("image/jpeg", quality);
+};
+
+window.grabRhCast = async (keys) => {
+  const { drawCharacter, INK } = await import("/rh_engine/rig.js");
+  const { CAST } = await import("/rh_engine/cast.js");
+  const { FACE: F, POSE: P } = await import("/rh_engine/anim.js");
+  const out = document.createElement("canvas");
+  out.width = 1800; out.height = 1000;
+  const x = out.getContext("2d");
+  const g = x.createLinearGradient(0, 0, 0, 1000);
+  g.addColorStop(0, "#dff0f7"); g.addColorStop(1, "#f7ecd6");
+  x.fillStyle = g; x.fillRect(0, 0, 1800, 1000);
+  const k = keys[0];
+  const ch = CAST[k] || CAST.kobi;
+  x.font = "800 44px Arial, sans-serif"; x.fillStyle = INK; x.fillText(ch.name || k, 40, 64);
+  const tall = ch.legH + ch.torsoH + ch.headR * 2.5;
+  const put = (px, py, h, p) => {
+    const s = Math.min(h / tall, 138 / Math.max(ch.headR, ch.shoulderW));
+    x.save(); x.translate(px, py);
+    x.fillStyle = "rgba(60,20,80,.16)";
+    x.beginPath(); x.ellipse(0, 3, 150 * s, 22 * s, 0, 0, 7); x.fill();
+    x.scale(s, s); drawCharacter(x, ch, { ...F.deadpan, t: 1, ...p }); x.restore();
+  };
+  [["front", 0], ["3/4", 0.6], ["side", 1.571], ["back", Math.PI]].forEach(([n, y], i) => {
+    put(180 + i * 290, 920, 720, { yaw: y });
+    x.font = "800 22px Arial"; x.textAlign = "center"; x.fillText(n, 180 + i * 290, 965);
+  });
+  return out.toDataURL("image/jpeg", 0.92);
+};
+</script>
+</body>
+</html>

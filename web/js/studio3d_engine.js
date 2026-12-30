@@ -17,6 +17,7 @@ import { createToiCharacter3D, computeToiPoseState, applyToiPoseState, applyToiB
 import { createToiTrue3DCharacter } from "./toi_true3d_character.js";
 import { applyToiTrue3DPose, applyToiTrue3DBlendedPose } from "./toi_motion_rig.js";
 import { createToiSSAOAndGradePass, softenEnvironmentForToiPBR } from "./toi_toon_pipeline.js";
+import { RoundheadSoft3DAdapter } from "./rh_adapter.js";
 import { computeToiCameraShot, resolveToiShotMode } from "./toi_camera_director.js";
 import { buildEnvironment3D, applyFreestyleToonEdges } from "./scenes3d.js";
 import { buildTabletopPropInsert3D } from "./sets25d_kit.js";
@@ -171,6 +172,7 @@ export class Studio3DEngine {
     this.propFactory = new ScultaPropFactory();
     this.vector2d = new Vector2DEngine();
     this.stickman25d = new Stickman25DEngine();
+    this.rhAdapter = new RoundheadSoft3DAdapter();
 
     this.parsed = null;
     this.timeline = null;
@@ -704,7 +706,8 @@ export class Studio3DEngine {
   setStyleMode(mode) {
     // Unify legacy ricks_25d & toi_3d straight into the single TOI 2.5D Stickman material!
     if (mode === "ricks_25d" || mode === "toi_3d") mode = "stickman_25d";
-    if (mode === "stickman_25d" || mode === "paper_cut_25d" || mode === "clay_stopmo_25d" || mode === "flat_2d_story" || mode === "roblox_toon" || mode === "roblox_pbr") this.styleMode = mode;
+    if (mode === "opus_soft3d" || mode === "roundhead_soft3d") mode = "roundhead_soft3d";
+    if (mode === "roundhead_soft3d" || mode === "stickman_25d" || mode === "paper_cut_25d" || mode === "clay_stopmo_25d" || mode === "flat_2d_story" || mode === "roblox_toon" || mode === "roblox_pbr") this.styleMode = mode;
     else this.styleMode = "roblox_cinema";
     const toon = this.styleMode === "roblox_toon";
     const isToi = this._isToiMode();
@@ -789,6 +792,9 @@ export class Studio3DEngine {
     if (this.toiSSAOPass && this.toiSSAOPass.uniforms.uResolution) {
       this.toiSSAOPass.uniforms.uResolution.value.set(width, height);
     }
+    if (this.rhAdapter && this.rhAdapter.stage) {
+      this.rhAdapter.resize(width, height);
+    }
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     if (this.timeline) this.seek(this.curTime);
@@ -833,6 +839,7 @@ export class Studio3DEngine {
     this.characters.clear();
     this.primaryHeroName = this._findPrimaryHeroName();
     this._builtToiMode = this._isToiMode();
+    if (this.rhAdapter) this.rhAdapter.ensureRoles(this.parsed, this.primaryHeroName);
 
     const neededChars = new Set(Object.keys(this.parsed.roles || {}));
     for (const s of this.parsed.scenes || []) (s.cast || []).forEach((n) => neededChars.add(n));
@@ -2068,6 +2075,23 @@ export class Studio3DEngine {
           else if (this.subtitleStyle === "kinetic") this._drawKineticSubtitle(ctx, ev, dispText, u, isFrozen, isRewind);
           else this._drawSubtitle(ctx, ev, dispText, isFrozen, isRewind, labels);
         }
+      }
+      ctx.restore();
+      return;
+    }
+
+    // --- EXACT ROUNDHEAD-SOFT3D-STORIES ENGINE (Opus 5.6 Skill: 32-tap AO + 40-tap Bokeh + Depth-Tested 2D Puppets!) ---
+    if (this.styleMode === "roundhead_soft3d" && this.rhAdapter) {
+      this.rhAdapter.resize(this.width, this.height);
+      this.rhAdapter.renderBeat(ev, idx, u, this.curTime, this.timeline, this.parsed, this.primaryHeroName);
+      ctx.save();
+      ctx.clearRect(0, 0, this.width, this.height);
+      ctx.drawImage(this.rhAdapter.getRhCanvas(), 0, 0, this.width, this.height);
+      const dispText = ev.displayText || ev.text;
+      if (this.showSubtitles && ev.type !== "chapter" && ev.type !== "ending") {
+        if (this.subtitleStyle === "shorts_locked") this._drawShortsLockedSubtitle(ctx, ev, dispText, u, isFrozen, isRewind);
+        else if (this.subtitleStyle === "kinetic") this._drawKineticSubtitle(ctx, ev, dispText, u, isFrozen, isRewind);
+        else this._drawSubtitle(ctx, ev, dispText, isFrozen, isRewind, labels);
       }
       ctx.restore();
       return;

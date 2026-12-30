@@ -362,7 +362,8 @@
 {
   "imports": {
     "three": "/vendor/three/three.module.min.js",
-    "three/addons/": "/vendor/three/addons/"
+    "three/addons/": "/vendor/three/addons/",
+    "three/examples/jsm/": "/vendor/three/addons/"
   }
 }
 </script>
@@ -417,6 +418,7 @@
             <option value="family_playroom">Mẫu 8: Đại Gia Đình Phòng Khách (Chuẩn TOI Ảnh 6 — 5 Khuôn Mẫu)</option>
             <option value="ricks_shorts">Mẫu 9: Bí Mật Bát Kẹo M&amp;M Nâu &amp; Vạch Tàu Thủy (TOI 2.5D Story Shorts)</option>
             <option value="narutoi_nursery">Mẫu 10: NaruTOI &amp; Nhà Trẻ Mầm Non (Chuẩn TOI Ảnh 1 &amp; Ảnh 2)</option>
+            <option value="opus_soft3d">🎬 Mẫu 11: Opus 5.6 Round-Head Soft-3D (Sofa thật + BigHand + Tuyết)</option>
           </select>
           <select id="recentScriptsSel" onchange="onPickRecentScript(this.value)" title="Khôi phục kịch bản đã dùng gần đây">
             <option value="">🕘 Gần đây (0)</option>
@@ -538,6 +540,7 @@
         <div class="section-box">
           <label for="exportStyleSel" style="margin-top:0;">Phong cách nhân vật &amp; đồ họa 3D (đồng bộ với thanh dưới)</label>
           <select id="exportStyleSel" onchange="onStyleChange(this.value)">
+            <option value="roundhead_soft3d">🎬 Round-Head Soft-3D (Exact Opus 5.6 Skill)</option>
             <option value="stickman_25d" selected>🎭 TOI 2.5D Stickman (Chuẩn TOI Ảnh 1 &amp; NaruTOI Ảnh 2)</option>
             <option value="paper_cut_25d">✂ Rối Giấy 2.5D (Viền Kem + Đinh Tán)</option>
             <option value="clay_stopmo_25d">🏺 Đất Sét 12fps (Stop-Motion 2.5D)</option>
@@ -620,6 +623,7 @@
         <div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:6px;">
           <label for="styleSel" style="margin:0;white-space:nowrap;color:#cbd5e1;font-size:11.5px;">🎭 Phong cách nhân vật</label>
           <select id="styleSel" onchange="onStyleChange(this.value)" style="flex:1;padding:5px 8px;font-size:11.8px;font-weight:600;">
+            <option value="roundhead_soft3d">🎬 Round-Head Soft-3D (Opus 5.6)</option>
             <option value="stickman_25d" selected>🎭 TOI 2.5D Stickman (Ảnh 1 &amp; NaruTOI Ảnh 2)</option>
             <option value="paper_cut_25d">✂ Rối Giấy 2.5D</option>
             <option value="clay_stopmo_25d">🏺 Đất Sét 12fps</option>
@@ -675,6 +679,7 @@
         </div>
         <div class="row" style="gap:6px;">
           <select id="stageStyleSel" onchange="onStyleChange(this.value)" title="Đổi nhanh phong cách nhân vật trực tiếp trên Sân khấu 3D" style="width:auto;padding:4px 8px;font-size:11.5px;font-weight:600;border-color:rgba(56,189,248,0.38);">
+            <option value="roundhead_soft3d">🎬 Round-Head Soft-3D</option>
             <option value="stickman_25d" selected>🎭 TOI 2.5D Stickman</option>
             <option value="paper_cut_25d">✂ Rối Giấy 2.5D</option>
             <option value="clay_stopmo_25d">🏺 Đất Sét 12fps</option>
@@ -878,6 +883,7 @@ window.renderStoryboardContactSheet = () => renderStoryboardContactSheet(engine,
 
 const DRAFT_LS_KEY = "studio3d_workspace_v3";
 const STYLE_SHORT_LABELS = {
+  roundhead_soft3d: "Soft-3D Opus",
   stickman_25d: "TOI 2.5D",
   ricks_25d: "TOI 2.5D",
   toi_3d: "TOI 2.5D",
@@ -1607,6 +1613,7 @@ window.onPickSampleTemplate = async (key) => {
   else if (key === "family_playroom") await window.loadToiFamilyPlayroomSample();
   else if (key === "ricks_shorts") await window.loadRicks25DShortsSample();
   else if (key === "narutoi_nursery") await window.loadNaruToiNurserySample();
+  else if (key === "opus_soft3d") await window.loadOpusSoft3DSample();
   if (sel) sel.value = "";
   await saveDraftNow(true, true);
   showToast("📚 Đã nạp mẫu (bản cũ được lưu trong 🕘 Gần đây)", "info");
@@ -2093,6 +2100,36 @@ Léo (haha): Măm măm! Bánh quy ngon quá mẹ ơi!
 Bé Na (ngac_nhien): Anh Tí xếp tháp gỗ cao sắp đụng trần luôn kìa!
 Chị Mai (cuoi): Cả nhà lại đây vẫy tay chụp một tấm ảnh kỷ niệm nào!
 CHỮ BÌA: Cả Nhà Rộn Ràng 5 Khuôn Mẫu`;
+  await applyPreview();
+};
+
+window.loadOpusSoft3DSample = async () => {
+  syncStyleSelectors("roundhead_soft3d");
+  engine.setStyleMode("roundhead_soft3d");
+  $("aspectSel").value = "16:9";
+  window.onFormatChange();
+  $("scriptInput").value = `TÊN: Căn Nhà Đổi Thế Giới Mỗi Sáng — Chuẩn Opus 5.6 Round-Head Soft-3D
+NHẠC: vui
+GIỌNG KỂ: Quốc Tuấn
+VAI: Kobi = kobi
+VAI: Mina = be gai
+VAI: Baba = ong
+
+PHẦN: Thứ Hai Ngoài Cửa Là Sa Mạc
+CẢNH: phòng khách, sáng | Kobi, Baba
+[Kobi: ngồi]
+KỂ: Thứ Hai, tôi ngồi trên ghế sofa nghe đồng hồ điểm bảy giờ.
+CẬN: bàn tay đồng hồ
+KỂ: Nhìn đồng hồ trên cổ tay, kim giây bỗng đứng khựng lại.
+Kobi (ngac_nhien): Ông ơi, ra mở cửa xem ngoài kia có tuyết rơi kìa!
+
+CẢNH: ngoài cửa, sáng | Kobi, Mina
+KỂ: Tuyết trắng phủ kín cả mái nhà và từng nhánh thông xanh.
+Mina (cuoi): Đẹp quá anh ơi, mình đi dạo quanh vườn hoa đào nhé!
+
+CẢNH: vườn, sáng | Kobi, Mina
+KỂ: Và chỉ cần một cái chớp mắt, cả thế giới lại nở rộ hoa xuân.
+CHỮ BÌA: Căn Nhà Đổi Thế Giới`;
   await applyPreview();
 };
 
