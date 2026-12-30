@@ -1060,6 +1060,23 @@ function drawToiFace(ctx, hx, hy, rx, ry, view, face, mouthOpen, mouthWidth, bli
     ctx.restore();
   }
 
+  // Crimson 4-arc anime anger vein (💢) on gian / het (learned from stickman-shorts draw.js!)
+  if (opts.emotion === "gian" || opts.emotion === "het") {
+    ctx.save();
+    const vx = hx - rx * 0.48;
+    const vy = hy - ry * 0.50;
+    const vr = Math.max(8, rx * 0.08);
+    ctx.strokeStyle = "#c3262e";
+    ctx.lineWidth = 7.4;
+    ctx.lineCap = "round";
+    for (const [ax, ay, sa] of [[-1, -1, 0], [1, -1, Math.PI * 0.5], [1, 1, Math.PI], [-1, 1, Math.PI * 1.5]]) {
+      ctx.beginPath();
+      ctx.arc(vx + ax * vr * 1.32, vy + ay * vr * 1.32, vr, sa, sa + Math.PI * 0.5);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   // Mouth / phoneme-modulated lip-sync D-mouth
   const mx = hx + shiftX;
   const wMul = Math.max(0.62, Math.min(1.22, mouthWidth || 1.0));
@@ -1276,27 +1293,34 @@ function drawHeadAssembly(ctx, st, hx, hy, view, tone, face, mouthOpen, mouthWid
   }
 
   // Head silhouette with warm porcelain-peach gradient + clipped shadow crescent & warm rim
-  const traceHead = () => {
+  const traceHead = (yOff = 0, pad = 0) => {
+    const rpx = rx + pad;
+    const rpy = ry + pad;
+    const hyy = hy + yOff;
     ctx.beginPath();
     if (isChild && !st.bigEars) {
       // Adorable pear-cheeked giant baby head (Ảnh 2 & Ảnh 6!)
-      ctx.moveTo(hx, hy - ry);
-      ctx.bezierCurveTo(hx + rx * 0.94, hy - ry, hx + rx * 1.12, hy + ry * 0.18, hx + rx * 0.96, hy + ry * 0.64);
-      ctx.quadraticCurveTo(hx + rx * 0.72, hy + ry * 1.03, hx, hy + ry * 1.01);
-      ctx.quadraticCurveTo(hx - rx * 0.72, hy + ry * 1.03, hx - rx * 0.96, hy + ry * 0.64);
-      ctx.bezierCurveTo(hx - rx * 1.12, hy + ry * 0.18, hx - rx * 0.94, hy - ry, hx, hy - ry);
+      ctx.moveTo(hx, hyy - rpy);
+      ctx.bezierCurveTo(hx + rpx * 0.94, hyy - rpy, hx + rpx * 1.12, hyy + rpy * 0.18, hx + rpx * 0.96, hyy + rpy * 0.64);
+      ctx.quadraticCurveTo(hx + rpx * 0.72, hyy + rpy * 1.03, hx, hyy + rpy * 1.01);
+      ctx.quadraticCurveTo(hx - rpx * 0.72, hyy + rpy * 1.03, hx - rpx * 0.96, hyy + rpy * 0.64);
+      ctx.bezierCurveTo(hx - rpx * 1.12, hyy + rpy * 0.18, hx - rpx * 0.94, hyy - rpy, hx, hyy - rpy);
     } else {
-      ctx.ellipse(hx, hy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.ellipse(hx, hyy, rpx, rpy, 0, 0, Math.PI * 2);
     }
   };
   ctx.save();
-  traceHead();
+  // Shifted-ellipse tapered outline (v5.0.0 — slightly heavier under the chin like stickman-shorts!)
+  traceHead(2.2, OUTER_INK * 0.56);
+  ctx.fillStyle = INK; ctx.fill();
+
+  traceHead(0, 0);
   const hg = ctx.createLinearGradient(hx + rx * 0.65, hy - ry * 0.75, hx - rx * 0.75, hy + ry * 0.85);
   hg.addColorStop(0, tone.skinLit); hg.addColorStop(0.65, tone.skinMid); hg.addColorStop(1, tone.skinMid);
   ctx.fillStyle = hg; ctx.fill();
 
   ctx.save();
-  traceHead();
+  traceHead(0, 0);
   ctx.clip();
   ctx.fillStyle = tone.skinShade;
   ctx.beginPath(); ctx.ellipse(hx - rx * 0.24, hy + ry * 0.14, rx * 0.96, ry * 0.96, 0, 0, Math.PI * 2); ctx.fill();
@@ -1306,7 +1330,7 @@ function drawHeadAssembly(ctx, st, hx, hy, view, tone, face, mouthOpen, mouthWid
   ctx.beginPath(); ctx.arc(hx + 2, hy + 2, rx * 0.95, -Math.PI * 0.48, Math.PI * 0.08); ctx.stroke();
   ctx.restore();
 
-  traceHead(); ctx.strokeStyle = INK; ctx.lineWidth = OUTER_INK; ctx.stroke();
+  traceHead(0, 0); ctx.strokeStyle = INK; ctx.lineWidth = OUTER_INK * 0.88; ctx.stroke();
   ctx.restore();
 
   drawToiFace(ctx, hx, hy, rx, ry, view, face, mouthOpen, mouthWidth, blink, {
@@ -1864,7 +1888,7 @@ function renderToiPuppet(ctx, st, view, flipX, poseName, opts, tone) {
 
   // --- 4. HEAD ---
   drawHeadAssembly(d, st, 0, headY, view, tone, face, mouthOpen, mouthWidth, blink, {
-    isPhonePose: isPhone, lookX, lookY, t,
+    isPhonePose: isPhone, lookX, lookY, t, emotion,
   });
 
   // --- 5. ARMS & HANDS ---
@@ -1931,6 +1955,21 @@ function renderToiPuppet(ctx, st, view, flipX, poseName, opts, tone) {
     } else if (isChairSit) {
       armL = [-shX + 14, hipY + 66, "relaxed", [-shX - 26, shY + 98]];
       armR = [shX - 14, hipY + 66, "relaxed", [shX + 26, shY + 98]];
+    }
+
+    // Lesson L001 anti-overlap hand clamp for non-face-touching poses
+    const faceTouchPose = poseName === "hold_head" || poseName === "cover_mouth" || poseName === "think_chin";
+    if (!faceTouchPose) {
+      const hRx = (isChild ? (st.bigEars ? 156 : 166) : st.archetype === "blue_hoodie_bald" ? 152 : st.muscular ? 148 : 144) * st.headScale;
+      const hRy = (isChild ? 148 : st.archetype === "blue_hoodie_bald" ? 158 : st.muscular ? 140 : 138) * st.headScale;
+      const safeBottom = headY + hRy + 14;
+      const clampArm = (arm, sgn) => {
+        if (arm[1] < safeBottom && Math.abs(arm[0]) < hRx + 24) {
+          arm[0] = sgn * Math.max(Math.abs(arm[0]), hRx + 24);
+        }
+      };
+      clampArm(armL, -1);
+      clampArm(armR, 1);
     }
 
     if (st.muscular) {
@@ -2014,22 +2053,53 @@ export function createToiCharacter3D(name, roleType = "", isPrimaryHero = false)
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.generateMipmaps = true;
 
+  const EMISSIVE_SHARE = 0.80;
   const planeW = 1.82;
   const planeH = 2.18;
-  const puppetMat = new THREE.MeshBasicMaterial({
+  const puppetMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(1 - EMISSIVE_SHARE, 1 - EMISSIVE_SHARE, 1 - EMISSIVE_SHARE),
+    emissive: new THREE.Color(EMISSIVE_SHARE, EMISSIVE_SHARE, EMISSIVE_SHARE),
+    emissiveMap: tex,
     map: tex,
-    alphaTest: 0.36,
+    roughness: 1.0,
+    metalness: 0.0,
+    transparent: true,
+    alphaTest: 0.34,
     side: THREE.DoubleSide,
   });
+  const tiltUniforms = { uTiltOn: { value: 0 }, uUpright: { value: new THREE.Matrix4() } };
+  puppetMat.customProgramCacheKey = () => "toi-billboard-tilt-v5";
+  puppetMat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, tiltUniforms);
+    sh.vertexShader = "uniform float uTiltOn;\nuniform mat4 uUpright;\n" + sh.vertexShader.replace(
+      "#include <project_vertex>",
+      `#include <project_vertex>
+  if (uTiltOn > 0.5) {
+    vec4 upClip = projectionMatrix * viewMatrix * uUpright * vec4(transformed, 1.0);
+    gl_Position.z = upClip.z / max(0.0001, upClip.w) * gl_Position.w;
+  }`
+    );
+  };
   const puppetMesh = new THREE.Mesh(new THREE.PlaneGeometry(planeW, planeH), puppetMat);
   const footLift = ((CANVAS_H - GROUND_Y) / CANVAS_H) * planeH;
   puppetMesh.position.y = planeH * 0.5 - footLift;
+  puppetMesh.rotation.order = "YXZ";
   puppetMesh.castShadow = true;
+  puppetMesh.receiveShadow = false;
   puppetMesh.customDepthMaterial = new THREE.MeshDepthMaterial({
     depthPacking: THREE.RGBADepthPacking,
     map: tex,
-    alphaTest: 0.36,
+    alphaTest: 0.42,
   });
+  const _yawOnly = new THREE.Matrix4();
+  let _curTilt = 0;
+  puppetMesh.onBeforeRender = () => {
+    tiltUniforms.uTiltOn.value = _curTilt > 1e-4 ? 1.0 : 0.0;
+    if (tiltUniforms.uTiltOn.value > 0.5) {
+      _yawOnly.makeRotationY(puppetMesh.rotation.y).setPosition(puppetMesh.position);
+      tiltUniforms.uUpright.value.multiplyMatrices(body.matrixWorld, _yawOnly);
+    }
+  };
   body.add(puppetMesh);
 
   renderToiPuppet(ctx, st, "front", 1, "idle", { t: 0, u: 0, emotion: "binh_thuong", mouthOpen: 0, blink: false, seed, visualStyle: "stickman_25d" }, getTonePalette("warm_indoor", "stickman_25d"));
@@ -2069,8 +2139,19 @@ export function createToiCharacter3D(name, roleType = "", isPrimaryHero = false)
       root.getWorldPosition(wp);
       const dx = camera.position.x - wp.x;
       const dz = camera.position.z - wp.z;
+      const dy = camera.position.y - (wp.y + 0.92 * st.height);
+      const horizD = Math.max(0.01, Math.hypot(dx, dz));
       const camAzimuth = Math.atan2(dx, dz);
       puppetMesh.rotation.y = camAzimuth - root.rotation.y;
+
+      // Billboard tilt for high / top-down cameras (stickman-shorts 35° → 75°, max 45°)
+      const elev = Math.atan2(dy, horizD);
+      const tStart = 35 * Math.PI / 180;
+      const tFull = 75 * Math.PI / 180;
+      const tu = Math.max(0, Math.min(1, (elev - tStart) / (tFull - tStart)));
+      _curTilt = (45 * Math.PI / 180) * tu * tu * (3 - 2 * tu);
+      puppetMesh.rotation.x = _curTilt > 1e-4 ? -_curTilt : 0;
+      if (contactAO) contactAO.rotation.z = -(camAzimuth - root.rotation.y);
 
       const relYaw = wrapPi(root.rotation.y - camAzimuth);
       const absY = Math.abs(relYaw);

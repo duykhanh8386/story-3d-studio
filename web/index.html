@@ -372,7 +372,7 @@
   <div class="brand">
     <span class="brand-logo">🎬</span>
     <span>3D Story Video Studio</span>
-    <span class="pill" id="verBadge" title="Phiên bản &amp; commit hiện tại">v4.0.0</span>
+    <span class="pill" id="verBadge" title="Phiên bản &amp; commit hiện tại">v5.0.0</span>
     <span class="pill dim" id="scultaBadge">Sculta WASM…</span>
     <span class="pill ok" id="ffBadge">FFmpeg OK</span>
   </div>
@@ -415,6 +415,7 @@
             <option value="toi">Mẫu 6: TOI &amp; Kể Hình Ảnh</option>
             <option value="sofa_toi">Mẫu 7: Gia Đình Sofa (Chuẩn TOI Ảnh 2)</option>
             <option value="family_playroom">Mẫu 8: Đại Gia Đình Phòng Khách (Chuẩn TOI Ảnh 6 — 5 Khuôn Mẫu)</option>
+            <option value="ricks_shorts">Mẫu 9: Bí Mật Bát Kẹo M&amp;M Nâu &amp; Vạch Tàu Thủy (Chuẩn 2.5D Story Shorts)</option>
           </select>
           <select id="recentScriptsSel" onchange="onPickRecentScript(this.value)" title="Khôi phục kịch bản đã dùng gần đây">
             <option value="">🕘 Gần đây (0)</option>
@@ -514,6 +515,8 @@
               <label for="musicSelect" style="margin-top:0;">Nhạc nền</label>
               <select id="musicSelect" onchange="onSettingChange()">
                 <option value="">Theo kịch bản</option>
+                <option value="bi_an">Bí ẩn / Điều tra (Covert Affair CC)</option>
+                <option value="dark_twist">Kịch tính / Cú lật (Dark Times CC)</option>
                 <option value="kich_tinh">Kịch tính (tự tắt khi đóng băng!)</option>
                 <option value="tram">Trầm lắng</option>
                 <option value="nhe">Nhẹ nhàng</option>
@@ -535,6 +538,7 @@
           <label for="exportStyleSel" style="margin-top:0;">Phong cách nhân vật &amp; đồ họa 3D (đồng bộ với thanh dưới)</label>
           <select id="exportStyleSel" onchange="onStyleChange(this.value)">
             <option value="stickman_25d" selected>🎭 TOI 2.5D/3D (Nét vẽ Ảnh 2 + Phòng 3D DoF)</option>
+            <option value="ricks_25d">🎬 2.5D Story Shorts (Chuẩn M&amp;M / Plimsoll / Map)</option>
             <option value="paper_cut_25d">✂ Rối Giấy 2.5D (Viền Kem + Đinh Tán)</option>
             <option value="clay_stopmo_25d">🏺 Đất Sét 12fps (Stop-Motion 2.5D)</option>
             <option value="roblox_cinema">Roblox Điện Ảnh GFX (Viền nét &amp; Cel-Shade 3D)</option>
@@ -572,6 +576,7 @@
               <label for="subStyleSel">Kiểu phụ đề (Sub)</label>
               <select id="subStyleSel" onchange="onSubStyleChange(this.value)">
                 <option value="kinetic" selected>Viral Reels (Pop-in)</option>
+                <option value="shorts_locked">Shorts Khóa 1–3 chữ (70.5% H)</option>
                 <option value="classic">Khung tối điện ảnh</option>
               </select>
             </div>
@@ -616,6 +621,7 @@
           <label for="styleSel" style="margin:0;white-space:nowrap;color:#cbd5e1;font-size:11.5px;">🎭 Phong cách nhân vật</label>
           <select id="styleSel" onchange="onStyleChange(this.value)" style="flex:1;padding:5px 8px;font-size:11.8px;font-weight:600;">
             <option value="stickman_25d" selected>🎭 TOI 2.5D/3D (Chuẩn Ảnh 2)</option>
+            <option value="ricks_25d">🎬 2.5D Story Shorts (Chuẩn TikTok)</option>
             <option value="paper_cut_25d">✂ Rối Giấy 2.5D</option>
             <option value="clay_stopmo_25d">🏺 Đất Sét 12fps</option>
             <option value="roblox_cinema">Roblox Điện Ảnh GFX 3D</option>
@@ -671,6 +677,7 @@
         <div class="row" style="gap:6px;">
           <select id="stageStyleSel" onchange="onStyleChange(this.value)" title="Đổi nhanh phong cách nhân vật trực tiếp trên Sân khấu 3D" style="width:auto;padding:4px 8px;font-size:11.5px;font-weight:600;border-color:rgba(56,189,248,0.38);">
             <option value="stickman_25d" selected>🎭 TOI 2.5D/3D (Ảnh 2)</option>
+            <option value="ricks_25d">🎬 2.5D Story Shorts</option>
             <option value="paper_cut_25d">✂ Rối Giấy 2.5D</option>
             <option value="clay_stopmo_25d">🏺 Đất Sét 12fps</option>
             <option value="roblox_cinema">Roblox GFX 3D</option>
@@ -678,7 +685,9 @@
             <option value="roblox_toon">Roblox Toon</option>
             <option value="roblox_pbr">Roblox PBR</option>
           </select>
-          <button class="sm" onclick="openThumbnailStudio()" title="Mở YouTube Thumbnail Studio (1280×720 + xem trước 3 cỡ)">🖼 Thumbnail</button>
+          <button class="sm" onclick="openStoryboardQaModal('storyboard')" title="Xuất lưới Storyboard Contact Sheet 16 khung">🎞 Storyboard</button>
+          <button class="sm" onclick="openStoryboardQaModal('qa')" title="Chạy 7 Cổng Kiểm Định Chất Lượng 2.5D (L001–L007)">🛡 QA 2.5D</button>
+          <button class="sm" onclick="openThumbnailStudio()" title="Mở YouTube Thumbnail &amp; Shorts Cover Studio">🖼 Thumbnail</button>
           <button class="sm" onclick="downloadStageSnapshot()" title="Chụp khung hình 3D hiện tại (.jpg)">📸 Chụp</button>
           <button class="sm" onclick="toggleStageFullscreen()" title="Xem toàn màn hình">⛶ Phóng to</button>
           <span class="timecode" id="curBeatBadge">00:00 / 00:00</span>
@@ -806,9 +815,15 @@
             </div>
           </div>
         </div>
-        <div class="row" style="margin-top:10px;justify-content:flex-end;gap:8px;">
-          <button type="button" class="sm" onclick="refreshThumbnailBackdrop()">🔄 Lấy lại khung hình 3D</button>
-          <button type="button" class="amber" onclick="downloadThumbnailJpg()">⬇ Tải Thumbnail 1280×720 (.jpg)</button>
+        <div class="row" style="margin-top:10px;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div class="row" style="gap:6px;">
+            <button type="button" class="sm accent-soft" id="btnShortsCoverMode" onclick="toggleShortsCoverMode()">📱 Shorts Viral Cover (9:16 + Khoanh Đỏ &amp; Mũi Tên)</button>
+            <input type="text" id="shortsTagInput" value="1980 ROCK SECRET" placeholder="Nhãn bí mật (VD: 1875 MARITIME SECRET)" style="width:170px;padding:4px 8px;font-size:11px;" oninput="if(shortsCoverMode) renderShortsViralCover()">
+          </div>
+          <div class="row" style="gap:8px;">
+            <button type="button" class="sm" onclick="refreshThumbnailBackdrop()">🔄 Lấy lại khung hình 3D</button>
+            <button type="button" class="amber" onclick="downloadThumbnailJpg()">⬇ Tải Thumbnail (.jpg)</button>
+          </div>
         </div>
       </div>
       <div class="section-box" style="display:flex;flex-direction:column;gap:10px;">
@@ -836,19 +851,38 @@
   </div>
 </div>
 
+<div id="storyboardQaModal" class="hidden" style="position:fixed;inset:0;z-index:9991;background:rgba(4,7,14,0.84);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:18px;">
+  <div class="card" style="width:min(1040px,96vw);max-height:92vh;overflow-y:auto;border-color:rgba(251,191,36,0.45);">
+    <div class="card-head" style="margin-bottom:10px;">
+      <div class="card-title">🎞 Storyboard Contact Sheet &amp; 🛡 Cổng QA 2.5D <span class="pill" id="qaOverallPill">v5.0</span></div>
+      <div class="row" style="gap:6px;">
+        <button type="button" class="sm amber" onclick="downloadStoryboardSheet()">⬇ Tải Storyboard (.jpg)</button>
+        <button type="button" class="sm" onclick="$('storyboardQaModal').classList.add('hidden')">✕ Đóng</button>
+      </div>
+    </div>
+    <div id="qaGatesList" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;margin-bottom:12px;"></div>
+    <img id="storyboardSheetImg" alt="Storyboard Contact Sheet" style="width:100%;border-radius:10px;border:1px solid var(--border);display:block;background:#141219;">
+  </div>
+</div>
+
 <div id="toastContainer"></div>
 
 <script type="module">
 import { Studio3DEngine } from "/js/studio3d_engine.js";
 import { TOI_ARCHETYPE_LABELS, renderToiSpriteDataUrl } from "/js/toi3d_character.js";
+import { RICKS_ARCHETYPE_LABELS, renderRicksSpriteDataUrl } from "/js/ricks25d_character.js";
+import { run25DQualityGate, renderStoryboardContactSheet } from "/js/qa_validator_25d.js";
 import { auditScreenplay, autoPolishScreenplay } from "/js/script_linter.js";
 
 const engine = new Studio3DEngine();
 window.Studio3D = engine;
+window.run25DQualityGate = () => run25DQualityGate(engine);
+window.renderStoryboardContactSheet = () => renderStoryboardContactSheet(engine, 16);
 
 const DRAFT_LS_KEY = "studio3d_workspace_v3";
 const STYLE_SHORT_LABELS = {
   stickman_25d: "TOI 3D",
+  ricks_25d: "Story Shorts 2.5D",
   toi_3d: "TOI 3D",
   paper_cut_25d: "Rối Giấy",
   clay_stopmo_25d: "Đất Sét 12fps",
@@ -1344,15 +1378,141 @@ window.renderThumbnailPreviews = () => {
   if ($("thumbPrevLight")) stampDemo($("thumbPrevLight"), 168, 94);
 };
 
+let shortsCoverMode = false;
+let lastStoryboardUrl = "";
+
+window.toggleShortsCoverMode = () => {
+  shortsCoverMode = !shortsCoverMode;
+  const btn = $("btnShortsCoverMode");
+  const main = $("thumbMainCanvas");
+  if (btn) btn.classList.toggle("amber", shortsCoverMode);
+  if (shortsCoverMode) {
+    if (main) { main.width = 720; main.height = 1280; main.style.aspectRatio = "9/16"; main.style.maxHeight = "520px"; main.style.margin = "0 auto"; }
+    window.renderShortsViralCover();
+  } else {
+    if (main) { main.width = 1280; main.height = 720; main.style.aspectRatio = "16/9"; main.style.maxHeight = ""; main.style.margin = ""; }
+    window.renderThumbnailPreviews();
+  }
+};
+
+window.renderShortsViralCover = () => {
+  const main = $("thumbMainCanvas");
+  if (!main) return;
+  const ctx = main.getContext("2d");
+  const W = 720, H = 1280;
+  ctx.clearRect(0, 0, W, H);
+  if (thumbBackdropImg) {
+    const ir = thumbBackdropImg.width / Math.max(1, thumbBackdropImg.height);
+    const cr = W / H;
+    let sw = thumbBackdropImg.width, sh = thumbBackdropImg.height, sx = 0, sy = 0;
+    if (ir > cr) { sw = sh * cr; sx = (thumbBackdropImg.width - sw) / 2; }
+    else { sh = sw / cr; sy = (thumbBackdropImg.height - sh) / 2; }
+    ctx.filter = "contrast(114%) saturate(126%)";
+    ctx.drawImage(thumbBackdropImg, sx, sy, sw, sh, 0, 0, W, H);
+    ctx.filter = "none";
+  } else {
+    ctx.fillStyle = "#1d1822"; ctx.fillRect(0, 0, W, H);
+  }
+  // Top dark gradient for viral headline readability
+  const tg = ctx.createLinearGradient(0, 0, 0, 440);
+  tg.addColorStop(0, "rgba(20,12,18,0.88)");
+  tg.addColorStop(1, "rgba(20,12,18,0)");
+  ctx.fillStyle = tg; ctx.fillRect(0, 0, W, 440);
+
+  // Crimson top secret pill (exact TikTok reference style!)
+  const tag = String($("shortsTagInput")?.value || "1980 ROCK SECRET").trim().toUpperCase();
+  ctx.font = "900 26px 'Segoe UI', sans-serif";
+  const tw = Math.min(W - 80, ctx.measureText(tag).width + 52);
+  ctx.fillStyle = "#B8242C";
+  ctx.beginPath(); ctx.roundRect((W - tw) / 2, 56, tw, 48, 24); ctx.fill();
+  ctx.strokeStyle = "#FDE68A"; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = "#FFFFFF"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(tag, W / 2, 81);
+
+  // 2-line white + gold bold headline
+  const raw = String($("thumbTextInput")?.value || "WHY THEY BANNED BROWN M&M'S").replace(/\|/g, " ").trim().toUpperCase();
+  const words = raw.split(/\s+/);
+  const mid = Math.ceil(words.length / 2);
+  const l1 = words.slice(0, mid).join(" ");
+  const l2 = words.slice(mid).join(" ");
+  ctx.font = "900 72px Impact, 'Arial Black', sans-serif";
+  ctx.lineJoin = "round";
+  const drawHeadline = (txt, y, col) => {
+    if (!txt) return;
+    ctx.strokeStyle = "#1F1319"; ctx.lineWidth = 14;
+    ctx.strokeText(txt, W / 2, y, W - 56);
+    ctx.fillStyle = col;
+    ctx.fillText(txt, W / 2, y, W - 56);
+  };
+  drawHeadline(l1, 182, "#FFFFFF");
+  drawHeadline(l2, 268, "#FCD34D");
+
+  // Signature red dashed target circle + curved arrow over focus target
+  const cx = W * 0.54, cy = H * 0.54;
+  ctx.save();
+  ctx.setLineDash([20, 14]);
+  ctx.strokeStyle = "#EF4444"; ctx.lineWidth = 10;
+  ctx.beginPath(); ctx.arc(cx, cy, 132, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle = "#EF4444"; ctx.lineWidth = 14; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(136, 480); ctx.quadraticCurveTo(220, 390, cx - 122, cy - 88); ctx.stroke();
+  ctx.fillStyle = "#EF4444";
+  ctx.beginPath(); ctx.moveTo(cx - 102, cy - 82); ctx.lineTo(cx - 148, cy - 118); ctx.lineTo(cx - 150, cy - 64); ctx.closePath(); ctx.fill();
+  ctx.restore();
+
+  // Expressive reaction character sticker in bottom-left
+  try {
+    const firstRole = Object.keys(summary?.roles || {})[0] || "David";
+    const rt = (summary?.roles?.[firstRole]?.roleType) || "rock_star_80s";
+    const sprUrl = renderRicksSpriteDataUrl(firstRole, rt, true, "shout", "angry");
+    const spImg = new Image();
+    spImg.onload = () => {
+      ctx.drawImage(spImg, -30, H - 520, 440, 560);
+    };
+    spImg.src = sprUrl;
+  } catch (_) {}
+};
+
+window.openStoryboardQaModal = (mode = "storyboard") => {
+  const modal = $("storyboardQaModal");
+  if (!modal) return;
+  modal.classList.remove("hidden");
+  const qa = run25DQualityGate(engine);
+  const pill = $("qaOverallPill");
+  if (pill) {
+    pill.textContent = qa.ok ? `✓ ${qa.gates.filter((g) => g.ok).length}/${qa.gates.length} PASS` : `⚠ ${qa.gates.filter((g) => !g.ok).length} CẦN SỬA`;
+    pill.className = "pill " + (qa.ok ? "ok" : "warn");
+  }
+  const list = $("qaGatesList");
+  if (list) {
+    list.innerHTML = qa.gates.map((g) => `<div style="background:rgba(15,23,42,0.72);border:1px solid ${g.ok ? "rgba(74,222,128,0.35)" : "rgba(251,191,36,0.5)"};border-radius:8px;padding:8px 10px;font-size:11.5px;">
+      <div style="font-weight:700;color:${g.ok ? "#86efac" : "#fde68a"};">${g.ok ? "✓" : "⚠"} ${esc(g.label)}</div>
+      <div class="muted" style="margin-top:3px;font-size:10.8px;">${esc(g.detail)}</div>
+    </div>`).join("");
+  }
+  lastStoryboardUrl = renderStoryboardContactSheet(engine, 16);
+  const img = $("storyboardSheetImg");
+  if (img) img.src = lastStoryboardUrl;
+  showToast(mode === "qa" ? "🛡 Đã kiểm định 7 cổng chất lượng 2.5D!" : "🎞 Đã xuất lưới Storyboard 16 khung!", qa.ok ? "ok" : "warn");
+};
+
+window.downloadStoryboardSheet = () => {
+  if (!lastStoryboardUrl) lastStoryboardUrl = renderStoryboardContactSheet(engine, 16);
+  const a = document.createElement("a");
+  a.href = lastStoryboardUrl;
+  a.download = "storyboard_contact_sheet.jpg";
+  a.click();
+};
+
 window.downloadThumbnailJpg = () => {
   const main = $("thumbMainCanvas");
   if (!main) return;
   const title = extractLocalTitle($("scriptInput")?.value || "").replace(/[\\/:*?"<>|]+/g, "_").slice(0, 40) || "thumbnail";
   const a = document.createElement("a");
   a.href = main.toDataURL("image/jpeg", 0.94);
-  a.download = `${title}_1280x720.jpg`;
+  a.download = shortsCoverMode ? `${title}_shorts_720x1280.jpg` : `${title}_1280x720.jpg`;
   a.click();
-  showToast("⬇ Đã tải xuống Thumbnail 1280×720 (.jpg)!", "ok");
+  showToast(shortsCoverMode ? "⬇ Đã tải Shorts Viral Cover 720×1280 (.jpg)!" : "⬇ Đã tải xuống Thumbnail 1280×720 (.jpg)!", "ok");
 };
 
 window.exportBlenderPack = async () => {
@@ -1448,6 +1608,7 @@ window.onPickSampleTemplate = async (key) => {
   else if (key === "toi") await window.loadToiCinemaSample();
   else if (key === "sofa_toi") await window.loadToiSofaSample();
   else if (key === "family_playroom") await window.loadToiFamilyPlayroomSample();
+  else if (key === "ricks_shorts") await window.loadRicks25DShortsSample();
   if (sel) sel.value = "";
   await saveDraftNow(true, true);
   showToast("📚 Đã nạp mẫu (bản cũ được lưu trong 🕘 Gần đây)", "info");
@@ -1836,6 +1997,49 @@ Mẹ (cuoi): Yên tâm đi con, cả nhà luôn ở bên cạnh con mà!`;
   await applyPreview();
 };
 
+window.loadRicks25DShortsSample = async () => {
+  syncStyleSelectors("ricks_25d");
+  engine.setStyleMode("ricks_25d");
+  $("subStyleSel").value = "shorts_locked";
+  window.onSubStyleChange("shorts_locked");
+  $("musicSelect").value = "bi_an";
+  $("aspectSel").value = "16:9";
+  window.onFormatChange();
+  $("scriptInput").value = `TÊN: Bí Mật Bát Kẹo M&M Nâu & Vạch Tàu Thủy (Chuẩn 2.5D Story Shorts)
+NHẠC: bi_an
+GIỌNG KỂ: Quốc Tuấn
+VAI: David = rock_star_80s
+VAI: Đầu bếp = chef_toque
+VAI: Nghị sĩ = angry_mp_glasses
+VAI: Chủ tàu = shipowner_tophat
+VAI: Al = cartographer_vest
+
+PHẦN: Điều Khoản 126 Sau Cánh Gà
+CẢNH: hậu trường, tối | David, Đầu bếp
+[David: chỉ tay]
+KỂ: Năm 1980, ban nhạc Van Halen gài một điều khoản kỳ lạ vào hợp đồng biểu diễn. Không được có một viên kẹo M&M màu nâu nào trong bát.
+[David: hất bát kẹo]
+CẬN: bát kẹo
+David (gian): Tôi đã nói là KHÔNG CÓ KẸO NÂU cơ mà!
+Đầu bếp (ngac_nhien): Chỉ là một viên kẹo thôi mà, sao anh nổi nóng vậy?
+KỂ: Thật ra đó không phải tính chảnh chọe. Nếu ban tổ chức bỏ sót viên kẹo nâu, cả dàn đèn sân khấu nặng hàng tấn cũng có thể đã bị lắp sai.
+
+CẢNH: cảng biển, chiều | Nghị sĩ, Chủ tàu
+KỂ: Một thế kỷ trước đó ở nước Anh, những con tàu chở hàng quá tải được gọi là tàu quan tài.
+[Nghị sĩ: chỉ tay]
+Nghị sĩ (gian): Ông sơn vạch Plimsoll ngay trên thân tàu, hay muốn thêm trăm thủy thủ chìm xuống đáy biển?
+Chủ tàu (nua): Chở nhẹ một chút thì lấy đâu ra tiền lời hả ông nghị?
+CẬN: vạch tàu
+
+CẢNH: phòng bản đồ, tối | Al
+[Al: soi bản đồ]
+KỂ: Còn trên tấm bản đồ cổ năm 1937, người ta cố tình vẽ thêm một thị trấn không hề tồn tại tên là Agloe để bẫy kẻ chép trộm.
+CẬN: bản đồ
+KỂ: Nhưng vài năm sau, một cửa hàng tạp hóa thật sự mở cửa ngay đúng ngã tư ấy... và biến thị trấn giả thành sự thật.
+CHỮ BÌA: WHY THEY BANNED | BROWN M&M'S`;
+  await applyPreview();
+};
+
 window.loadToiFamilyPlayroomSample = async () => {
   syncStyleSelectors("stickman_25d");
   engine.setStyleMode("stickman_25d");
@@ -1965,7 +2169,7 @@ function renderCastUI() {
   if (!summary) return;
   const speakers = ["Người kể", ...Object.keys(summary.roles || {})];
   const uniq = [...new Set(speakers)];
-  const archOpts = TOI_ARCHETYPE_LABELS.map((a) => `<option value="${esc(a.key)}">${esc(a.label)}</option>`).join("");
+  const archOpts = `<optgroup label="TOI Big-Head 2.5D">` + TOI_ARCHETYPE_LABELS.map((a) => `<option value="${esc(a.key)}">${esc(a.label)}</option>`).join("") + `</optgroup><optgroup label="Story Shorts 2.5D (v5.0)">` + RICKS_ARCHETYPE_LABELS.map((a) => `<option value="${esc(a.key)}">${esc(a.label)}</option>`).join("") + `</optgroup>`;
   $("castList").innerHTML = uniq.map((name) => {
     const val = castVoices[name] || "";
     const curRoleRaw = String((summary.roles && summary.roles[name] && summary.roles[name].roleType) || "").toLowerCase();
@@ -1988,7 +2192,7 @@ function renderCastUI() {
   document.querySelectorAll("#castList select.cast-arch-sel").forEach((sel) => {
     const ch = sel.dataset.archChar;
     const roleRaw = String((summary.roles && summary.roles[ch] && summary.roles[ch].roleType) || "").toLowerCase().trim();
-    const matched = TOI_ARCHETYPE_LABELS.find((a) => a.key && roleRaw.includes(a.key.toLowerCase()));
+    const matched = [...TOI_ARCHETYPE_LABELS, ...RICKS_ARCHETYPE_LABELS].find((a) => a.key && roleRaw.includes(a.key.toLowerCase()));
     sel.value = matched ? matched.key : "";
     sel.onchange = async () => {
       updateRoleArchetypeInScript(ch, sel.value);
@@ -2749,7 +2953,7 @@ async function refreshUpdateStatus(silent = true) {
     const l = d.local || {};
     const rem = d.remote || {};
     if (l.short_sha && l.short_sha !== "unknown") {
-      badge.textContent = `v${l.version || "4.0.0"} · ${l.short_sha}`;
+      badge.textContent = `v${l.version || "5.0.0"} · ${l.short_sha}`;
       badge.title = `${l.mode === "git" ? "Git" : "Bundle EXE"} • ${l.message || l.sha}`;
     }
     if (!d.ok) {
@@ -2889,7 +3093,7 @@ async function boot() {
   $("ffBadge").textContent = info.ffmpeg ? "FFmpeg OK" : "Thiếu FFmpeg";
   if (info.version_info && info.version_info.short_sha) {
     bootShortSha = info.version_info.short_sha;
-    $("verBadge").textContent = `v${info.version_info.version || "4.0.0"} · ${bootShortSha}`;
+    $("verBadge").textContent = `v${info.version_info.version || "5.0.0"} · ${bootShortSha}`;
   }
   $("voicePreset").innerHTML = renderVoiceOptions();
 

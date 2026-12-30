@@ -19,6 +19,14 @@ function slugKey(raw) {
 export function normalizeLocationInfo(raw) {
   const s = stripNorm(raw);
   if (!s) return { key: "lop_hoc", matched: true, custom: false };
+  // Native v5.0.0 hybrid 2.5D sets take priority over dynamic custom extensions
+  if (s.includes("phong ban do") || s.includes("ban ve") || s.includes("drafting") || s.includes("agloe")) return { key: "phong_ban_do", matched: true, custom: false, context: "drafting_office" };
+  if (s.includes("hau truong") || s.includes("backstage") || s.includes("dressing room") || s.includes("phong hoa trang")) return { key: "hau_truong", matched: true, custom: false, context: "backstage" };
+  if (s.includes("buu dien") || s.includes("post office") || s.includes("parcel post")) return { key: "buu_dien", matched: true, custom: false, context: "post_office" };
+  if (s.includes("ngan hang co") || s.includes("bank of vernal") || s.includes("pho tay") || s.includes("western street") || s.includes("ngan hang gach")) return { key: "ngan_hang_co", matched: true, custom: false, context: "western_street" };
+  if (s.includes("cang bien") || s.includes("ben cang") || s.includes("harbour") || s.includes("harbor") || s.includes("ben tau")) return { key: "cang_bien", matched: true, custom: false, context: "harbour" };
+  if (s.includes("nghi vien") || s.includes("quoc hoi") || s.includes("parliament") || s.includes("phien toa")) return { key: "nghi_vien", matched: true, custom: false, context: "parliament" };
+  if (s.includes("nha tu") || s.includes("trai giam") || s.includes("phong giam") || s.includes("prison") || s.includes("jail")) return { key: "nha_tu", matched: true, custom: false, context: "prison" };
   const extKey = Studio3DExtensions.matchLocation(s);
   if (extKey) return { key: extKey, matched: true, custom: true };
   if (s.includes("hien nha") || s.includes("cua nha") || s.includes("truoc nha") || s.includes("san truoc") || s.includes("truoc cua") || s.includes("porch") || s.includes("doorway") || s.includes("front door")) return { key: "hien_nha", matched: true, custom: false };
@@ -67,6 +75,14 @@ export function normalizePropInfo(raw) {
   if (/^(?:con\s+)?so\b|so\s+tren\s+dau|trao\s+doi\s+so|hoan\s+doi\s+so/.test(s)) {
     return { key: "overhead_number_focus", matched: true, custom: false };
   }
+  // Native v5.0.0 tabletop macro props take priority over dynamic custom extensions
+  if (s.includes("ban do") || s.includes("road map") || s.includes("tam ban do") || s.includes("agloe")) return { key: "ban_do", matched: true, custom: false };
+  if (s.includes("kinh lup") || s.includes("magnif")) return { key: "kinh_lup", matched: true, custom: false };
+  if (s.includes("bat keo") || s.includes("m&m") || s.includes("keo nau") || s.includes("candy bowl")) return { key: "bat_keo", matched: true, custom: false };
+  if (s.includes("to bao") || s.includes("bao chi") || s.includes("newspaper")) return { key: "to_bao", matched: true, custom: false };
+  if (s.includes("hop dong") || s.includes("dieu khoan") || s.includes("contract") || s.includes("rider")) return { key: "hop_dong", matched: true, custom: false };
+  if (s.includes("can buu pham") || s.includes("buu pham") || s.includes("parcel scale")) return { key: "can_buu_pham", matched: true, custom: false };
+  if (s.includes("vach tau") || s.includes("plimsoll") || s.includes("load line")) return { key: "vach_tau", matched: true, custom: false };
   const extKey = Studio3DExtensions.matchProp2D(s);
   if (extKey) return { key: extKey, matched: true, custom: true };
   if (s.includes("cuc tay") || s.includes("gom") || s.includes("eraser")) return { key: "cuc_tay", matched: true, custom: false };
@@ -136,6 +152,11 @@ export function normalizeActionInfo(raw) {
   if (!s) return { key: "", matched: true, custom: false };
   const extKey = Studio3DExtensions.matchAction2D(s);
   if (extKey) return { key: extKey, matched: true, custom: true };
+  if (s.includes("hat bat keo") || s.includes("gat bat keo") || s.includes("do bat keo") || s.includes("swipe_bowl") || s.includes("sweep bowl")) return { key: "swipe_bowl", matched: true, custom: false };
+  if (s.includes("soi ban do") || s.includes("inspect_map") || s.includes("xem ban do")) return { key: "inspect_map", matched: true, custom: false };
+  if (s.includes("chi ban do") || s.includes("point_at_map")) return { key: "point_at_map", matched: true, custom: false };
+  if (s.includes("cam thu") || s.includes("cam hop dong") || s.includes("hold_letter")) return { key: "hold_letter", matched: true, custom: false };
+  if (s.includes("chup anh") || s.includes("flash_photo") || s.includes("nhay den flash")) return { key: "flash_photo", matched: true, custom: false };
   if (s.includes("thuc day") || s.includes("tinh day") || s.includes("vuon vai") || s.includes("ngap") || s.includes("wake_up")) return { key: "wake_up", matched: true, custom: false };
   if (s.includes("soi guong") || s.includes("nhin guong") || s.includes("trong guong") || s.includes("look_mirror")) return { key: "look_mirror", matched: true, custom: false };
   if (s.includes("tum co") || s.includes("ep vao tuong") || s.includes("grab")) return { key: "grab_collar", matched: true, custom: false };
@@ -167,7 +188,7 @@ export function normalizeActionInfo(raw) {
   if (s.includes("om co") || s.includes("om co hong") || s.includes("nghet tho")) return { key: "clutch_throat", matched: true, custom: false };
   if (s.includes("om cham") || s.includes("om lay")) return { key: "hug", matched: true, custom: false };
   if (s.includes("bi troi") || s.includes("bit mieng")) return { key: "tied", matched: true, custom: false };
-  if (/\bnga\b/.test(s)) return { key: "fall", matched: true, custom: false };
+  if (/\b(vap nga|te nga|nga nhao|nga lan|nga sap|bi nga)\b/.test(s) || s === "nga") return { key: "fall", matched: true, custom: false };
   if (s.includes("bop co") || s.includes("ban")) return { key: "shoot", matched: true, custom: false };
   if (s.includes("het len") || s.includes("het")) return { key: "shout", matched: true, custom: false };
   if (s.includes("thuc tinh") || s.includes("phong toi") || s.includes("vung kiem") || s.includes("lao len") || s.includes("jump_lunge")) return { key: "jump_lunge", matched: true, custom: false };
@@ -575,6 +596,19 @@ export function parseScript(scriptText) {
 
     // Scene switch
     if ((m = line.match(/^CẢNH\s*:\s*([^|]+)(?:\|\s*(.+))?$/i))) {
+      // Flush standalone trailing CẬN: prop directive in the previous scene so it doesn't leak!
+      if (pendingProp) {
+        pushBeat({
+          type: "silent",
+          speaker: "Người kể",
+          emotion: "binh_thuong",
+          rawText: "",
+          text: "",
+          spans: [],
+          silentDur: 2.2,
+          impact: false,
+        });
+      }
       const left = m[1].split(",").map((x) => x.trim()).filter(Boolean);
       const locRaw = left[0] || "lớp học";
       const todRaw = left[1] || "sáng";
@@ -702,6 +736,19 @@ export function parseScript(scriptText) {
       });
       continue;
     }
+  }
+
+  if (pendingProp) {
+    pushBeat({
+      type: "silent",
+      speaker: "Người kể",
+      emotion: "binh_thuong",
+      rawText: "",
+      text: "",
+      spans: [],
+      silentDur: 2.2,
+      impact: false,
+    });
   }
 
   if (modelMode) {
@@ -1550,7 +1597,7 @@ function inferGenericBeat(b, parsed) {
     else if (low.includes("bam dien thoai") || low.includes("xem dien thoai") || low.includes("luot dien thoai") || low.includes("cam dien thoai")) pose = "use_phone";
     else if (low.includes("be em be") || low.includes("om con") || low.includes("be con")) pose = "cradle_baby";
     else if (low.includes("ngoi")) pose = "sit";
-    else if (/\bnga\b/.test(low)) pose = "fall";
+    else if (/\b(te nga|bi nga|nga xuong|nga guc)\b/.test(low)) pose = "fall";
     else if (low.includes("khoc")) pose = "cry";
     else if (low.includes("het len")) pose = "shout";
     else if (low.includes("thuc tinh") || low.includes("phong toi") || low.includes("vung kiem") || low.includes("lao len") || low.includes("but pha")) pose = "jump_lunge";

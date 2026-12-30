@@ -13,13 +13,153 @@ from typing import Callable
 
 import numpy as np
 from scipy.io import wavfile
+from scipy import signal as sp_signal
 
 ENGINE_DIR = Path(__file__).resolve().parent
+ASSETS_AUDIO_DIR = ENGINE_DIR / "assets" / "audio"
 if str(ENGINE_DIR) not in sys.path:
     sys.path.insert(0, str(ENGINE_DIR))
 import elevenlabs_tts as EL  # noqa: E402
 
 SR = 44100
+
+
+def _decode_audio_mono(path: str | Path, ffmpeg: str = "ffmpeg") -> np.ndarray:
+    """Decode any audio file (.ogg, .mp3, .wav) to mono float32 @ 44.1 kHz."""
+    p = str(path)
+    if p.lower().endswith(".wav"):
+        try:
+            return _read_wav_mono(p)
+        except Exception:
+            pass
+    try:
+        r = subprocess.run(
+            [ffmpeg, "-v", "error", "-i", p, "-f", "s16le", "-ac", "1", "-ar", str(SR), "pipe:1"],
+            capture_output=True,
+        )
+        if r.returncode == 0 and len(r.stdout) >= 2:
+            return np.frombuffer(r.stdout, dtype=np.int16).astype(np.float32) / 32768.0
+    except Exception:
+        pass
+    return np.zeros(0, dtype=np.float32)
+
+
+def _trim_tts_silence(y: np.ndarray, top_db: float = 45.0, pre_ms: float = 40.0, post_ms: float = 60.0, fade_ms: float = 12.0) -> np.ndarray:
+    """Trim leading/trailing silence (stickman-shorts audio_qa: top_db=45, pre=40ms, post=60ms, fade=12ms)."""
+    if len(y) < 64:
+        return y
+    win = max(1, int(0.010 * SR))
+    n_win = len(y) // win
+    if n_win < 2:
+        return y
+    frames = y[: n_win * win].reshape(n_win, win)
+    f_rms = np.sqrt(np.mean(frames * frames, axis=1) + 1e-12)
+    peak = float(np.max(f_rms))
+    if peak < 1e-6:
+        return y
+    thresh = peak * (10.0 ** (-top_db / 20.0))
+    idx = np.where(f_rms > thresh)[0]
+    if len(idx) == 0:
+        return y
+    pre = int(pre_ms * 0.001 * SR)
+    post = int(post_ms * 0.001 * SR)
+    i0 = max(0, int(idx[0]) * win - pre)
+    i1 = min(len(y), (int(idx[-1]) + 1) * win + post)
+    out = y[i0:i1].copy()
+    fn = min(len(out) // 4, max(1, int(fade_ms * 0.001 * SR)))
+    if fn > 1:
+        out[:fn] *= np.linspace(0.0, 1.0, fn, dtype=np.float32)
+        out[-fn:] *= np.linspace(1.0, 0.0, fn, dtype=np.float32)
+    return out.astype(np.float32)
+
+
+def _measure_k_lufs(y: np.ndarray) -> float:
+    """Approximate BS.1770 K-weighted integrated loudness (LUFS) for mono float32 @ SR."""
+    if len(y) < int(0.05 * SR):
+        rms = float(np.sqrt(np.mean(y * y) + 1e-12))
+        return float(20.0 * math.log10(max(rms, 1e-9)) - 0.691)
+    # Stage 1: pre-filter high shelf (+4 dB @ 1681 Hz) + Stage 2: RLB high-pass (38 Hz)
+    b1, a1 = _rbj_highshelf(1681.97, 3.9998, 0.7071)
+    b2, a2 = sp_signal.butter(2, 38.135 / (SR * 0.5), btype="highpass")
+    yk = sp_signal.lfilter(b2, a2, sp_signal.lfilter(b1, a1, y))
+    # 400ms gated power blocks
+    blk = max(1, int(0.400 * SR))
+    hop = max(1, int(0.100 * SR))
+    pows = []
+    for s in range(0, max(1, len(yk) - blk + 1), hop):
+        seg = yk[s : s + blk]
+        p = float(np.mean(seg * seg))
+        if p > 10.0 ** ((-70.0 + 0.691) / 10.0):
+            pows.append(p)
+    if not pows:
+        p = float(np.mean(yk * yk) + 1e-12)
+        return float(-0.691 + 10.0 * math.log10(p))
+    abs_mean = float(np.mean(pows))
+    rel_thresh = abs_mean * (10.0 ** (-10.0 / 10.0))
+    gated = [p for p in pows if p >= rel_thresh] or pows
+    return float(-0.691 + 10.0 * math.log10(max(float(np.mean(gated)), 1e-12)))
+
+
+def _rbj_highshelf(fc: float, gain_db: float, q: float = 0.7071) -> tuple[np.ndarray, np.ndarray]:
+    A = 10.0 ** (gain_db / 40.0)
+    w0 = 2.0 * math.pi * fc / SR
+    cw = math.cos(w0)
+    sw = math.sin(w0)
+    alpha = sw / (2.0 * q)
+    sa = 2.0 * math.sqrt(A) * alpha
+    b0 = A * ((A + 1) + (A - 1) * cw + sa)
+    b1 = -2 * A * ((A - 1) + (A + 1) * cw)
+    b2 = A * ((A + 1) + (A - 1) * cw - sa)
+    a0 = (A + 1) - (A - 1) * cw + sa
+    a1 = 2 * ((A - 1) - (A + 1) * cw)
+    a2 = (A + 1) - (A - 1) * cw - sa
+    return np.array([b0, b1, b2]) / a0, np.array([a0, a1, a2]) / a0
+
+
+def _rbj_peaking(fc: float, gain_db: float, q: float = 0.7) -> tuple[np.ndarray, np.ndarray]:
+    A = 10.0 ** (gain_db / 40.0)
+    w0 = 2.0 * math.pi * fc / SR
+    cw = math.cos(w0)
+    sw = math.sin(w0)
+    alpha = sw / (2.0 * q)
+    b0 = 1.0 + alpha * A
+    b1 = -2.0 * cw
+    b2 = 1.0 - alpha * A
+    a0 = 1.0 + alpha / A
+    a1 = -2.0 * cw
+    a2 = 1.0 - alpha / A
+    return np.array([b0, b1, b2]) / a0, np.array([a0, a1, a2]) / a0
+
+
+def _normalize_to_lufs(y: np.ndarray, target_lufs: float = -14.0, ceiling: float = 0.891) -> np.ndarray:
+    """Normalize audio to target LUFS (default -14.0) with -1.0 dBTP (0.891) soft ceiling."""
+    if len(y) == 0:
+        return y
+    cur = _measure_k_lufs(y)
+    if not math.isfinite(cur) or cur < -65.0:
+        return y
+    gain = 10.0 ** ((target_lufs - cur) / 20.0)
+    gain = min(12.0, max(0.08, gain))
+    out = y * gain
+    out = np.tanh(out / ceiling) * ceiling
+    return out.astype(np.float32)
+
+
+def _filter_sfx_harshness(y: np.ndarray) -> np.ndarray:
+    """Attenuate harsh 3–6 kHz energy if Welch PSD ratio vs 0.2–3 kHz exceeds -6 dB (audio_qa.py)."""
+    if len(y) < 1024:
+        return y
+    freqs, psd = sp_signal.welch(y, fs=SR, nperseg=min(2048, len(y)))
+    mid_mask = (freqs >= 200.0) & (freqs <= 3000.0)
+    hi_mask = (freqs >= 3000.0) & (freqs <= 6000.0)
+    e_mid = float(np.sum(psd[mid_mask]) + 1e-18)
+    e_hi = float(np.sum(psd[hi_mask]) + 1e-18)
+    r_db = 10.0 * math.log10(e_hi / e_mid)
+    if r_db > -6.0:
+        cut_db = -min(12.0, max(5.5, r_db + 8.0))
+        b, a = _rbj_peaking(4240.0, cut_db, q=0.7)
+        y = sp_signal.lfilter(b, a, y).astype(np.float32)
+    return y
 
 
 def _read_wav_mono(path: str) -> np.ndarray:
@@ -244,7 +384,8 @@ def synthesize_event_voices(
             dur_est = max(1.6, len(text.split()) * 0.30)
             y = np.zeros(int(dur_est * SR), dtype=np.float32)
 
-        # Active-speech RMS normalization (-19 dBFS) + soft tanh limiter
+        # Trim leading/trailing TTS silence + Active-speech RMS norm (-19 dBFS) + soft limiter
+        y = _trim_tts_silence(y, top_db=45.0, pre_ms=40.0, post_ms=60.0, fade_ms=12.0)
         y = _normalize_active_speech(y, -19.0)
         # Subtle indoor early-reflection on indoor character dialogue only (skip Người kể & outdoor)
         if etype == "dialogue" and speaker != "Người kể" and str(ev.get("location") or "") in INDOOR_LOCS:
@@ -272,7 +413,33 @@ def _env(n: int, att: float = 0.01, rel: float = 0.25) -> np.ndarray:
     return e
 
 
-def _make_sfx(name: str) -> np.ndarray:
+REAL_SFX_FILES = {
+    "camera_shutter": "camera_shutter.ogg",
+    "candy_scatter": "candy_scatter.ogg",
+    "glass_clink": "glass_clink.ogg",
+    "glass_crash": "glass_crash.ogg",
+    "howling_wind": "howling_wind.ogg",
+    "ocean_waves": "ocean_waves.ogg",
+    "stamp": "stamp_thud.ogg",
+    "stamp_thud": "stamp_thud.ogg",
+    "car_engine": "truck_engine.ogg",
+    "truck_engine": "truck_engine.ogg",
+    "wood_crack": "wood_crack.ogg",
+    "wood_creak": "wood_creak.ogg",
+}
+
+
+def _make_sfx(name: str, ffmpeg: str = "ffmpeg") -> np.ndarray:
+    # Prefer real CC foley OGG assets from engine/assets/audio/sfx/ when available!
+    rel = REAL_SFX_FILES.get(name)
+    if rel:
+        p = ASSETS_AUDIO_DIR / "sfx" / rel
+        if p.is_file():
+            y = _decode_audio_mono(p, ffmpeg=ffmpeg)
+            if len(y) > 64:
+                y = _filter_sfx_harshness(y)
+                pk = float(np.max(np.abs(y))) + 1e-9
+                return (y / pk * 0.85).astype(np.float32)
     rng = np.random.default_rng(abs(hash(name)) % (2**31))
     if name == "time_freeze":
         n = int(0.85 * SR)
@@ -415,10 +582,43 @@ def _make_sfx(name: str) -> np.ndarray:
     return np.zeros(int(0.1 * SR), dtype=np.float32)
 
 
-def _make_bgm(style: str, total_sec: float) -> np.ndarray:
+def _make_bgm(style: str, total_sec: float, ffmpeg: str = "ffmpeg") -> np.ndarray:
     n = int(math.ceil(total_sec * SR))
     if style == "tat" or n <= 0:
         return np.zeros(n, dtype=np.float32)
+    # Prefer real CC acoustic BGM OGG assets (Covert Affair / Dark Times) for stickman-shorts parity!
+    bgm_map = {
+        "bi_an": "covert_affair.ogg",
+        "nhe": "covert_affair.ogg",
+        "tram": "covert_affair.ogg",
+        "kich_tinh": "dark_times.ogg",
+        "dark_twist": "dark_times.ogg",
+    }
+    ogg_name = bgm_map.get(style)
+    if ogg_name:
+        p = ASSETS_AUDIO_DIR / "bgm" / ogg_name
+        if p.is_file():
+            y = _decode_audio_mono(p, ffmpeg=ffmpeg)
+            if len(y) > SR:
+                # Loop seamlessly with 0.8s crossfade if video exceeds asset length
+                if len(y) < n:
+                    xf = min(int(0.8 * SR), len(y) // 4)
+                    out = np.zeros(n, dtype=np.float32)
+                    pos = 0
+                    while pos < n:
+                        chunk = y.copy()
+                        end = min(n, pos + len(chunk))
+                        take = end - pos
+                        if pos > 0 and xf > 0 and take > xf:
+                            fade_in = np.linspace(0.0, 1.0, xf, dtype=np.float32)
+                            out[pos : pos + xf] *= (1.0 - fade_in)
+                            chunk[:xf] *= fade_in
+                        out[pos:end] += chunk[:take]
+                        pos += max(1, len(chunk) - xf)
+                    y = out
+                else:
+                    y = y[:n]
+                return _normalize_to_lufs(y, target_lufs=-14.0, ceiling=0.891)
     t = np.arange(n, dtype=np.float32) / SR
     if style == "kich_tinh":
         # Pulsing cinematic bass + subtle minor arpeggio
@@ -463,7 +663,7 @@ def mix_full_audio(
             vo[i0:end] += seg
             speech_mask[i0:end] = 1.0
 
-    # Augment explicit sfx_events with subtle auto-SFX for emotions, overhead numbers & time modes
+    # Augment explicit sfx_events with subtle auto-SFX for emotions, props & time modes
     auto_fx: list[dict] = list(sfx_events)
     prev_oh: dict = {}
     prev_mode = "normal"
@@ -471,6 +671,15 @@ def mix_full_audio(
         t0 = float(ev.get("t0", 0.0))
         emo = str(ev.get("emotion") or "")
         tmode = str(ev.get("timeMode") or "normal")
+        pose = str(ev.get("inferredPose") or "")
+        loc = str(ev.get("location") or "")
+        if pose == "swipe_bowl":
+            auto_fx.append({"sfx": "glass_clink", "t": t0 + 0.08, "gain": 0.72})
+            auto_fx.append({"sfx": "candy_scatter", "t": t0 + 0.25, "gain": 0.85})
+        elif pose == "flash_photo":
+            auto_fx.append({"sfx": "camera_shutter", "t": t0 + 0.12, "gain": 0.80})
+        if loc == "cang_bien" and ev.get("index", 0) == 0:
+            auto_fx.append({"sfx": "ocean_waves", "t": t0, "gain": 0.22})
         if emo in ("soc", "hoang"):
             auto_fx.append({"sfx": "pop", "t": t0, "gain": 0.28})
         elif emo == "het":
@@ -488,6 +697,10 @@ def mix_full_audio(
             auto_fx.append({"sfx": "tape_rewind", "t": t0, "gain": 0.34})
         prev_mode = tmode
 
+    # Normalize voice track to -14.0 LUFS broadcast target!
+    if float(np.max(np.abs(vo))) > 1e-5:
+        vo = _normalize_to_lufs(vo, target_lufs=-14.0, ceiling=0.891)
+
     fx = np.zeros(n, dtype=np.float32)
     sfx_cache: dict[str, np.ndarray] = {}
     for s in auto_fx:
@@ -495,31 +708,51 @@ def mix_full_audio(
         if not sname:
             continue
         if sname not in sfx_cache:
-            sfx_cache[sname] = _make_sfx(sname)
+            sfx_cache[sname] = _filter_sfx_harshness(_make_sfx(sname))
         clip = sfx_cache[sname]
         gain = float(s.get("gain", 0.65))
         i0 = max(0, int(s.get("t", 0.0) * SR))
         end = min(n, i0 + len(clip))
         if end > i0:
             fx[i0:end] += clip[: end - i0] * gain
+    # SFX target: ~-12 dB below Voice (-26 LUFS equivalent -> 0.251 linear relative gain!)
+    if float(np.max(np.abs(fx))) > 1e-5:
+        fx = np.clip(fx * 0.26, -0.60, 0.60)
 
     bgm = _make_bgm(music_style, n / SR)[:n]
-    # Smooth voice-activated BGM ducking (0.18s attack / 0.35s release, ducking 42% during speech)
-    smooth_speech = _smooth_envelope(speech_mask, att_sec=0.18, rel_sec=0.35)
-    smooth_freeze = _smooth_envelope(freeze_mask, att_sec=0.12, rel_sec=0.25)
-    duck = 1.0 - 0.42 * smooth_speech
-    silence_freeze = 1.0 - 0.90 * smooth_freeze
-    bgm_gain = max(0.0, min(1.0, music_vol / 100.0)) * 0.36
-    bgm = bgm * duck * silence_freeze * bgm_gain
+    # BGM target: 18–22 dB below Voice (~-34 LUFS when ducked -3.8 dB under speech!) + 0.26s pre-twist mute
+    smooth_speech = _smooth_envelope(speech_mask, att_sec=0.14, rel_sec=0.35)
+    smooth_freeze = _smooth_envelope(freeze_mask, att_sec=0.10, rel_sec=0.22)
+    pre_twist = np.zeros(n, dtype=np.float32)
+    for ev in timeline_events:
+        if ev.get("impact") or ev.get("shockwave"):
+            t0 = float(ev.get("t0", 0.0))
+            m0 = max(0, int((t0 - 0.26) * SR))
+            m1 = min(n, int((t0 + 0.02) * SR))
+            if m1 > m0:
+                pre_twist[m0:m1] = 1.0
+    smooth_twist = _smooth_envelope(pre_twist, att_sec=0.04, rel_sec=0.18)
 
-    # Fade out last 1.2s
-    mix = vo * 1.15 + fx * 0.85 + bgm
+    duck_db = -3.8 * smooth_speech
+    duck = 10.0 ** (duck_db / 20.0)
+    silence_freeze = 1.0 - 0.90 * smooth_freeze
+    twist_mute = 1.0 - 0.85 * smooth_twist
+    vol_scale = max(0.0, min(1.0, music_vol / 100.0))
+    # Nominal music_vol ~ 55 -> ~ -20 dB below voice (0.10x @ 55%)!
+    bgm_gain = vol_scale * 0.19
+    bgm = bgm * duck * silence_freeze * twist_mute * bgm_gain
+
+    # Fade out last 1.2s + master ceiling -1.0 dBTP (0.891)
+    mix = vo + fx + bgm
     fade_n = min(n // 4, int(1.2 * SR))
     if fade_n > 0:
         mix[-fade_n:] *= np.linspace(1.0, 0.0, fade_n)
 
-    mix = np.tanh(mix)
+    # Final true-peak ceiling -1.0 dBTP (0.891)
+    mix = np.tanh(mix / 0.891) * 0.891
     pk = float(np.max(np.abs(mix))) + 1e-9
-    pcm = (mix / pk * 0.92 * 32767.0).astype(np.int16)
+    if pk > 0.891:
+        mix = mix * (0.891 / pk)
+    pcm = (np.clip(mix, -0.891, 0.891) * 32767.0).astype(np.int16)
     wavfile.write(out_wav, SR, pcm)
     return out_wav

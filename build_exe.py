@@ -177,7 +177,7 @@ def run_pyinstaller(ico_path: Path) -> None:
 
 
 def main() -> None:
-    version = os.environ.get("APP_VERSION", "4.0.0").strip().lstrip("v") or "4.0.0"
+    version = os.environ.get("APP_VERSION", "5.0.0").strip().lstrip("v") or "5.0.0"
     print(f"[build] 3D Story Video Studio v{version} (Python {sys.version.split()[0]})", flush=True)
     ico_path = generate_ico()
     clean_playwright_browsers()

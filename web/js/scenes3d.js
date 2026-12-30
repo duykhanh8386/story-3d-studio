@@ -6,6 +6,15 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { createCharacter3D, poseCharacter } from "./characters3d.js";
 import { Studio3DExtensions } from "./custom_extensions.js";
+import {
+  buildPhongBanDo,
+  buildHauTruong,
+  buildBuuDien,
+  buildNganHangCo,
+  buildCangBien,
+  buildNghiVien,
+  buildNhaTu,
+} from "./sets25d_kit.js";
 
 const SCENE_LABELS = {
   vi: {
@@ -2180,7 +2189,14 @@ export function buildEnvironment3D(locationKey, timeOfDay = "sang", lang = "vi")
         obj.material.needsUpdate = true;
       }
     });
-  } else if (locationKey === "hien_nha") extra = buildHienNha(root);
+  } else if (locationKey === "phong_ban_do") extra = buildPhongBanDo(root);
+  else if (locationKey === "hau_truong") extra = buildHauTruong(root);
+  else if (locationKey === "buu_dien") extra = buildBuuDien(root);
+  else if (locationKey === "ngan_hang_co") extra = buildNganHangCo(root);
+  else if (locationKey === "cang_bien") extra = buildCangBien(root);
+  else if (locationKey === "nghi_vien") extra = buildNghiVien(root);
+  else if (locationKey === "nha_tu") extra = buildNhaTu(root);
+  else if (locationKey === "hien_nha") extra = buildHienNha(root);
   else if (locationKey === "phong_gym") extra = buildPhongGym(root);
   else if (locationKey === "toa_thap") extra = buildToaThap(root);
   else if (locationKey === "hai_dang") extra = buildHaiDang(root);

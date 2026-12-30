@@ -14,10 +14,34 @@ import { parseScript, buildTimeline } from "./parser.js";
 import { ScultaPropFactory } from "./sculta_props.js";
 import { createCharacter3D, computePoseState, applyPoseState, applyBlendedPose, poseCharacter } from "./characters3d.js";
 import { createToiCharacter3D, computeToiPoseState, applyToiPoseState, applyToiBlendedPose } from "./toi3d_character.js";
+import { createRicksCharacter3D, computeRicksPoseState, applyRicksPoseState, applyRicksBlendedPose } from "./ricks25d_character.js";
 import { buildEnvironment3D, applyFreestyleToonEdges } from "./scenes3d.js";
+import { buildTabletopPropInsert3D } from "./sets25d_kit.js";
 import { Vector2DEngine } from "./vector2d_engine.js";
 import { Stickman25DEngine } from "./stickman25d_engine.js";
 import { Studio3DExtensions, loadCustomExtensions } from "./custom_extensions.js";
+
+// Exact measured cubic-bezier camera curves from stickman-shorts STYLE_REPORT.md
+function makeCubicBezier(x1, y1, x2, y2) {
+  const bx = (t) => 3 * (1 - t) * (1 - t) * t * x1 + 3 * (1 - t) * t * t * x2 + t * t * t;
+  const by = (t) => 3 * (1 - t) * (1 - t) * t * y1 + 3 * (1 - t) * t * t * y2 + t * t * t;
+  const dbx = (t) => 3 * (1 - t) * (1 - t) * x1 + 6 * (1 - t) * t * (x2 - x1) + 3 * t * t * (1 - x2);
+  return (x) => {
+    const cx = Math.max(0, Math.min(1, x));
+    let t = cx;
+    for (let i = 0; i < 6; i++) {
+      const dx = bx(t) - cx;
+      const d = dbx(t);
+      if (Math.abs(dx) < 1e-4 || Math.abs(d) < 1e-5) break;
+      t = Math.max(0, Math.min(1, t - dx / d));
+    }
+    return by(t);
+  };
+}
+const easeGlide25D = makeCubicBezier(0.365, 0.05, 0.61, 0.953);
+const easePan25D   = makeCubicBezier(0.405, 0.07, 0.61, 0.956);
+const easeZoom25D  = makeCubicBezier(0.30,  0.01, 0.60, 0.93);
+const TABLETOP_PROPS_25D = new Set(["ban_do", "kinh_lup", "bat_keo", "to_bao", "hop_dong", "can_buu_pham", "vach_tau"]);
 
 const VISEME_NAMES = ["closed", "aa", "ee", "oh", "fv", "shout", "puff"];
 const FONT_STACK = `"Segoe UI", system-ui, "Malgun Gothic", "Yu Gothic", "Meiryo", "Microsoft YaHei", sans-serif`;
@@ -518,7 +542,7 @@ export class Studio3DEngine {
   }
 
   _isToiMode() {
-    return this.styleMode === "stickman_25d" || this.styleMode === "toi_3d" || this.styleMode === "paper_cut_25d" || this.styleMode === "clay_stopmo_25d";
+    return this.styleMode === "stickman_25d" || this.styleMode === "ricks_25d" || this.styleMode === "toi_3d" || this.styleMode === "paper_cut_25d" || this.styleMode === "clay_stopmo_25d";
   }
 
   _findPrimaryHeroName() {
@@ -561,6 +585,7 @@ export class Studio3DEngine {
   _rebuildCharactersSync() {
     if (!this.parsed) return;
     const isToi = this._isToiMode();
+    const isRicks = this.styleMode === "ricks_25d";
     this.characters.forEach((c) => this.scene.remove(c.root));
     this.characters.clear();
     this.primaryHeroName = this._findPrimaryHeroName();
@@ -569,23 +594,30 @@ export class Studio3DEngine {
     for (const s of this.parsed.scenes || []) (s.cast || []).forEach((n) => neededChars.add(n));
     for (const cName of neededChars) {
       const roleMeta = (this.parsed.roles && this.parsed.roles[cName]) || {};
-      const c = isToi
-        ? createToiCharacter3D(cName, roleMeta.roleType || "", cName === this.primaryHeroName)
-        : createCharacter3D(cName, roleMeta.roleType || "");
+      const c = isRicks
+        ? createRicksCharacter3D(cName, roleMeta.roleType || "", cName === this.primaryHeroName)
+        : isToi
+          ? createToiCharacter3D(cName, roleMeta.roleType || "", cName === this.primaryHeroName)
+          : createCharacter3D(cName, roleMeta.roleType || "");
       c.setVisualStyle ? c.setVisualStyle(this.styleMode) : (c.setToonMode && c.setToonMode(this.styleMode === "roblox_toon"));
       c.root.visible = false;
       this.scene.add(c.root);
       this.characters.set(cName, c);
     }
     this._builtToiMode = isToi;
+    this._builtRicksMode = isRicks;
   }
 
   setStyleMode(mode) {
-    if (mode === "stickman_25d" || mode === "toi_3d" || mode === "paper_cut_25d" || mode === "clay_stopmo_25d" || mode === "flat_2d_story" || mode === "roblox_toon" || mode === "roblox_pbr") this.styleMode = mode;
+    if (mode === "stickman_25d" || mode === "ricks_25d" || mode === "toi_3d" || mode === "paper_cut_25d" || mode === "clay_stopmo_25d" || mode === "flat_2d_story" || mode === "roblox_toon" || mode === "roblox_pbr") this.styleMode = mode;
     else this.styleMode = "roblox_cinema";
     const toon = this.styleMode === "roblox_toon";
     const isToi = this._isToiMode();
-    if (this.parsed && isToi !== this._builtToiMode) {
+    const isRicks = this.styleMode === "ricks_25d";
+    if (this.renderer) {
+      this.renderer.toneMappingExposure = isRicks ? 0.88 : 0.92;
+    }
+    if (this.parsed && (isToi !== this._builtToiMode || isRicks !== this._builtRicksMode)) {
       this._rebuildCharactersSync();
     } else {
       this.characters.forEach((c) => c.setVisualStyle ? c.setVisualStyle(this.styleMode) : (c.setToonMode && c.setToonMode(toon)));
@@ -597,19 +629,19 @@ export class Studio3DEngine {
       });
     }
     if (this.envGroup) {
-      applyFreestyleToonEdges(this.envGroup, isToi);
+      applyFreestyleToonEdges(this.envGroup, isToi && !isRicks);
     }
     if (this.bokehPass) {
       this.bokehPass.enabled = this.dofEnabled && (this.styleMode === "roblox_cinema" || isToi);
     }
     if (this.bloomPass) {
-      this.bloomPass.strength = isToi ? 0.14 : this.styleMode === "roblox_cinema" ? 0.22 : this.styleMode === "roblox_pbr" ? 0.14 : 0.06;
+      this.bloomPass.strength = isRicks ? 0.16 : isToi ? 0.14 : this.styleMode === "roblox_cinema" ? 0.22 : this.styleMode === "roblox_pbr" ? 0.14 : 0.06;
     }
     if (this.timeline) this.seek(this.curTime);
   }
 
   setSubtitleStyle(style) {
-    this.subtitleStyle = style === "classic" ? "classic" : "kinetic";
+    this.subtitleStyle = (style === "classic" || style === "shorts_locked") ? style : "kinetic";
     if (this.timeline) this.seek(this.curTime);
   }
 
@@ -672,14 +704,17 @@ export class Studio3DEngine {
   async _ensureCharacter(name) {
     const roleMeta = (this.parsed && this.parsed.roles && this.parsed.roles[name]) || {};
     const isToi = this._isToiMode();
-    if (this.characters.has(name) && this._builtToiMode === isToi) {
+    const isRicks = this.styleMode === "ricks_25d";
+    if (this.characters.has(name) && this._builtToiMode === isToi && this._builtRicksMode === isRicks) {
       const existing = this.characters.get(name);
       existing.setVisualStyle ? existing.setVisualStyle(this.styleMode) : (existing.setToonMode && existing.setToonMode(this.styleMode === "roblox_toon"));
       return existing;
     }
-    const c = isToi
-      ? createToiCharacter3D(name, roleMeta.roleType || "", name === this.primaryHeroName)
-      : createCharacter3D(name, roleMeta.roleType || "");
+    const c = isRicks
+      ? createRicksCharacter3D(name, roleMeta.roleType || "", name === this.primaryHeroName)
+      : isToi
+        ? createToiCharacter3D(name, roleMeta.roleType || "", name === this.primaryHeroName)
+        : createCharacter3D(name, roleMeta.roleType || "");
     c.setVisualStyle ? c.setVisualStyle(this.styleMode) : (c.setToonMode && c.setToonMode(this.styleMode === "roblox_toon"));
     c.root.visible = false;
     this.scene.add(c.root);
@@ -698,6 +733,7 @@ export class Studio3DEngine {
     this.characters.clear();
     this.primaryHeroName = this._findPrimaryHeroName();
     this._builtToiMode = this._isToiMode();
+    this._builtRicksMode = (this.styleMode === "ricks_25d");
 
     const neededChars = new Set(Object.keys(this.parsed.roles || {}));
     for (const s of this.parsed.scenes || []) (s.cast || []).forEach((n) => neededChars.add(n));
@@ -705,7 +741,7 @@ export class Studio3DEngine {
 
     const neededProps = new Set(this.propFactory.getRecipeList().map((r) => r.key));
     for (const b of this.parsed.beats) {
-      if (b.prop && b.prop.key) neededProps.add(b.prop.key);
+      if (b.prop && b.prop.key && !TABLETOP_PROPS_25D.has(b.prop.key)) neededProps.add(b.prop.key);
     }
     for (const k of Object.keys(this.parsed.customModels || {})) neededProps.add(k);
     for (const pKey of neededProps) await this._ensureProp(pKey);
@@ -1304,7 +1340,7 @@ export class Studio3DEngine {
 
       const propKey = (ev.prop && ev.prop.key) || ev.autoProp || "";
       const stickmanInlineProps = new Set(["vali", "ban_ve_thap", "hop_banh_dong", "banh_sinh_nhat", "nen_tat", "que_diem", "den_hai_dang", "canh_dieu", "tien_do", "dien_thoai"]);
-      if (propKey && this.props.has(propKey) && !(this._isToiMode() && stickmanInlineProps.has(propKey))) {
+      if (propKey && this.props.has(propKey) && !(this._isToiMode() && (stickmanInlineProps.has(propKey) || TABLETOP_PROPS_25D.has(propKey)))) {
         if (ev.prop && ev.prop.key) {
           addProp(propKey, 0, 1.35, 0.85, 0.18, t * 0.6, 0, propKey === "kiem" ? 1.55 : 2.15);
           camPos.set(0.3, 1.55 + groundY, 2.9); camLook.set(0, 1.32 + groundY, 0.8);
@@ -1556,7 +1592,8 @@ export class Studio3DEngine {
         if (dispMs && dispMs.length) this._drawMilestones(ctx, dispMs, u, labels);
         if (ev.type === "thought") this._drawThoughtBubble(ctx, dispText, res2d.thoughtPos);
         if (this.showSubtitles) {
-          if (this.subtitleStyle === "kinetic") this._drawKineticSubtitle(ctx, ev, dispText, u, isFrozen, isRewind);
+          if (this.subtitleStyle === "shorts_locked") this._drawShortsLockedSubtitle(ctx, ev, dispText, u, isFrozen, isRewind);
+          else if (this.subtitleStyle === "kinetic") this._drawKineticSubtitle(ctx, ev, dispText, u, isFrozen, isRewind);
           else this._drawSubtitle(ctx, ev, dispText, isFrozen, isRewind, labels);
         }
       }
@@ -1616,6 +1653,39 @@ export class Studio3DEngine {
     if (this.envMeta && this.envMeta.updateWallCounter) {
       const cntTxt = ev.counterHud ? `${ev.counterHud}` : "000 $";
       this.envMeta.updateWallCounter(cntTxt.includes("$") ? cntTxt : `${cntTxt} $`);
+    }
+
+    // Stateless animated props & water/ship environment updates (A4!)
+    const evPropKey = (ev.prop && typeof ev.prop === "object") ? (ev.prop.key || "") : (typeof ev.prop === "string" ? ev.prop : "");
+    const evPropRaw = (ev.prop && typeof ev.prop === "object") ? (ev.prop.raw || "") : (ev.propRaw || "");
+    if (this.envMeta && this.envMeta.updateEnv) {
+      this.envMeta.updateEnv(isFrozen ? 1.0 : this.curTime);
+    }
+    if (this.envMeta && this.envMeta.updateSpill) {
+      const isSpillBeat = ev.inferredPose === "swipe_bowl"
+        || evPropKey === "bat_keo"
+        || /bat keo|hat bat|do keo|brown m&m|m&m nau|gat bat/i.test(`${ev.text || ""} ${evPropRaw}`);
+      this.envMeta.updateSpill(isSpillBeat ? clamp((u - 0.14) / 0.55) : 0);
+    }
+
+    // Optional Tabletop 3D Prop Insert Shot for macro close-ups in 2.5D modes!
+    // If beat combines swipe_bowl + bat_keo: 0..62% shows room swipe, 62..100% cuts to macro tabletop bowl insert!
+    const isSwipeAndProp = ev.inferredPose === "swipe_bowl" && evPropKey === "bat_keo";
+    const wantTabletop = this._isToiMode() && Boolean(evPropKey && TABLETOP_PROPS_25D.has(evPropKey)) && (!isSwipeAndProp || u >= 0.62);
+    if (wantTabletop) {
+      const insertKey = `${evPropKey}|${evPropRaw}`;
+      if (!this._tabletopInsert || this._tabletopInsertKey !== insertKey) {
+        if (this._tabletopInsert) this.scene.remove(this._tabletopInsert.group);
+        this._tabletopInsert = buildTabletopPropInsert3D(evPropKey, evPropRaw);
+        this._tabletopInsertKey = insertKey;
+        this.scene.add(this._tabletopInsert.group);
+      }
+      this._tabletopInsert.group.visible = true;
+      if (this.envGroup) this.envGroup.visible = false;
+      if (this._tabletopInsert.updateFn) this._tabletopInsert.updateFn(isSwipeAndProp ? clamp((u - 0.62) / 0.38) * 0.65 + 0.35 : u);
+    } else {
+      if (this._tabletopInsert) this._tabletopInsert.group.visible = false;
+      if (this.envGroup) this.envGroup.visible = true;
     }
 
     // Selective time-freeze lighting (cool icy rim vs vibrant normal room!)
@@ -1712,6 +1782,10 @@ export class Studio3DEngine {
         c.root.visible = false;
         return;
       }
+      if (wantTabletop) {
+        c.root.visible = false;
+        return;
+      }
       c.root.visible = true;
       const charFrozen = Boolean(data.poseOpts.frozen);
       const charHeroActive = isFrozen && !charFrozen;
@@ -1721,6 +1795,11 @@ export class Studio3DEngine {
       const ageSc = (c.isToi3D && c.st && c.st.isChild) ? 1.0 : rawAgeSc;
       c.root.scale.setScalar(ageSc);
 
+      // Strict narrator no-mouth-flap rule for ricks_25d!
+      const isDirectSpeaker = Boolean(ev.type === "dialogue" && ev.speaker === name);
+      const posePayload = { ...data.poseOpts, isSpeakingDirect: isDirectSpeaker };
+      if (c.isRicks25D && !isDirectSpeaker) posePayload.mouthOpen = 0;
+
       const pData = prevState && prevState.chars.get(name);
       if (pData && blend < 0.999) {
         const dx = data.x - pData.x;
@@ -1728,24 +1807,31 @@ export class Studio3DEngine {
         const moveDist = Math.hypot(dx, dz);
         c.root.position.set(lerp(pData.x, data.x, blend), lerp(pData.y, data.y, blend), lerp(pData.z, data.z, blend));
         c.root.rotation.set(0, lerpAngle(pData.rotY, data.rotY, blend), 0);
-        if (c.isToi3D) {
+        if (c.isRicks25D) {
+          const sA = computeRicksPoseState(c, { ...pData.poseOpts, isSpeakingDirect: isDirectSpeaker });
+          const sB = computeRicksPoseState(c, posePayload);
+          applyRicksBlendedPose(c, sA, sB, blend, { ...posePayload, moveSpeed: moveDist / 0.48 });
+        } else if (c.isToi3D) {
           const sA = computeToiPoseState(c, pData.poseOpts);
-          const sB = computeToiPoseState(c, data.poseOpts);
-          applyToiBlendedPose(c, sA, sB, blend, { ...data.poseOpts, moveSpeed: moveDist / 0.48 });
+          const sB = computeToiPoseState(c, posePayload);
+          applyToiBlendedPose(c, sA, sB, blend, { ...posePayload, moveSpeed: moveDist / 0.48 });
         } else {
           const sA = computePoseState(c, pData.poseOpts);
-          const sB = computePoseState(c, data.poseOpts);
-          applyBlendedPose(c, sA, sB, blend, { ...data.poseOpts, moveSpeed: moveDist / 0.48 });
+          const sB = computePoseState(c, posePayload);
+          applyBlendedPose(c, sA, sB, blend, { ...posePayload, moveSpeed: moveDist / 0.48 });
         }
       } else {
         c.root.position.set(data.x, data.y, data.z);
         c.root.rotation.set(0, data.rotY, 0);
-        if (c.isToi3D) {
-          const sB = computeToiPoseState(c, data.poseOpts);
-          applyToiPoseState(c, sB, data.poseOpts);
+        if (c.isRicks25D) {
+          const sB = computeRicksPoseState(c, posePayload);
+          applyRicksPoseState(c, sB, posePayload);
+        } else if (c.isToi3D) {
+          const sB = computeToiPoseState(c, posePayload);
+          applyToiPoseState(c, sB, posePayload);
         } else {
-          const sB = computePoseState(c, data.poseOpts);
-          applyPoseState(c, sB, data.poseOpts);
+          const sB = computePoseState(c, posePayload);
+          applyPoseState(c, sB, posePayload);
         }
       }
     });
@@ -1809,16 +1895,27 @@ export class Studio3DEngine {
       });
     }
 
-    // Apply per-beat steady cinematic push-in + 0.02 subtle organic drift + TOI rungTay micro-float & impact shake
+    // Apply per-beat cinematic push-in with measured stickman-shorts cubic-bezier curves + 1D sway
     const isClay = this.styleMode === "clay_stopmo_25d";
+    const isRicks = this.styleMode === "ricks_25d";
     const qT = isClay ? Math.floor(this.curTime * 12) / 12 : this.curTime;
     const qU = isClay ? Math.floor(u * 12) / 12 : u;
+    const noise1 = (tVal, s = 1.0) => (Math.sin(tVal * 1.13 + s) * 0.55 + Math.sin(tVal * 2.37 + s * 2.1) * 0.30 + Math.sin(tVal * 4.19 + s * 0.7) * 0.15);
     const applyCamMotion = (pos, targetEv, targetU, targetT) => {
       const out = pos.clone();
       if (targetEv.timeMode !== "freeze" && targetEv.cameraHint !== "closeup_prop" && targetEv.location !== "hanh_tinh") {
-        out.x += Math.sin(targetT * 0.48) * 0.055 + Math.sin(targetT * 1.15) * 0.02 + (targetU - 0.5) * 0.06;
-        out.y += Math.cos(targetT * 0.92) * 0.02;
-        out.z -= easeOutCubic(targetU) * 0.16;
+        if (isRicks) {
+          const g = easeGlide25D(targetU);
+          const z = easeZoom25D(targetU);
+          const p = easePan25D(targetU);
+          out.x += (p - 0.5) * 0.14 + noise1(targetT * 0.55, 1.3) * 0.022;
+          out.y += noise1(targetT * 0.48, 3.7) * 0.014;
+          out.z -= lerp(g, z, 0.45) * 0.22;
+        } else {
+          out.x += Math.sin(targetT * 0.48) * 0.055 + Math.sin(targetT * 1.15) * 0.02 + (targetU - 0.5) * 0.06;
+          out.y += Math.cos(targetT * 0.92) * 0.02;
+          out.z -= easeOutCubic(targetU) * 0.16;
+        }
         // TOI rungTay micro-float from youtube-machine phim.js
         if (this._isToiMode()) {
           out.x += Math.sin(targetT * 1.65) * 0.006;
@@ -1850,13 +1947,20 @@ export class Studio3DEngine {
     const camRoll = sameShotBlend ? lerp(prevState.camRoll, curState.camRoll, qBlend) : curState.camRoll;
     const camFov = sameShotBlend ? lerp(prevState.camFov, curState.camFov, qBlend) : curState.camFov;
 
-    if (Math.abs(this.camera.fov - camFov) > 0.05) {
-      this.camera.fov = camFov;
+    if (wantTabletop) {
+      this.camera.position.set(0, 1.85 + Math.sin(this.curTime * 0.5) * 0.03, 1.75 - easeZoom25D(u) * 0.22);
+      this.camera.fov = 34;
       this.camera.updateProjectionMatrix();
+      this.camera.lookAt(0, 0.08, 0);
+    } else {
+      if (Math.abs(this.camera.fov - camFov) > 0.05) {
+        this.camera.fov = camFov;
+        this.camera.updateProjectionMatrix();
+      }
+      this.camera.position.copy(camPos);
+      this.camera.lookAt(camLook);
+      if (Math.abs(camRoll) > 0.0005) this.camera.rotateZ(camRoll);
     }
-    this.camera.position.copy(camPos);
-    this.camera.lookAt(camLook);
-    if (Math.abs(camRoll) > 0.0005) this.camera.rotateZ(camRoll);
 
     // --- TOI 2.5D/3D STYLIZED TOON MODE: Real 3D Outlined Characters + Speaker-Tracked DoF + Projected 2D HUD ---
     if (this._isToiMode()) {
@@ -1953,12 +2057,50 @@ export class Studio3DEngine {
       ctx.drawImage(this.glCanvas, 0, 0, this.width, this.height);
       ctx.filter = "none";
 
-      // Soft warm corner vignette framing the 3D scene
-      const vig = ctx.createRadialGradient(this.width / 2, this.height / 2, this.height * 0.36, this.width / 2, this.height / 2, this.width * 0.74);
+      // Soft warm/plum corner vignette framing the 3D scene (stickman-shorts #291B24 plum in ricks_25d!)
+      const vig = ctx.createRadialGradient(this.width / 2, this.height / 2, this.height * 0.34, this.width / 2, this.height / 2, this.width * 0.74);
       vig.addColorStop(0, "rgba(0,0,0,0)");
-      vig.addColorStop(1, isFrozen ? "rgba(14,116,144,0.34)" : isRewind ? "rgba(38,14,72,0.38)" : "rgba(36,27,75,0.16)");
+      vig.addColorStop(1, isFrozen ? "rgba(14,116,144,0.34)" : isRewind ? "rgba(38,14,72,0.38)" : (isRicks ? "rgba(41,27,36,0.28)" : "rgba(36,27,75,0.16)"));
       ctx.fillStyle = vig;
       ctx.fillRect(0, 0, this.width, this.height);
+
+      // Deterministic beat transitions (dissolveCut 7f, whipGlide 6f smear, actionCut on impact / L005 sign-to-sign!)
+      if (isRicks && prevEv && prevEv.location !== ev.location && !this._inTransitionRender) {
+        const transDur = 0.22;
+        if (localT < transDur) {
+          const signSet = new Set(["phong_ban_do", "hau_truong", "buu_dien", "ngan_hang_co", "nghi_vien"]);
+          const bothSigned = signSet.has(prevEv.location) && signSet.has(ev.location);
+          const isImpact = Boolean(ev.impact || ev.shockwave);
+          const mode = isImpact ? "actionCut" : (bothSigned ? "whipGlide" : "dissolveCut");
+          if (mode === "dissolveCut") {
+            const pAlpha = (1 - clamp(localT / transDur)) * 0.52;
+            if (this._lastFrameCanvas && pAlpha > 0.02) {
+              ctx.save();
+              ctx.globalAlpha = pAlpha;
+              ctx.drawImage(this._lastFrameCanvas, 0, 0, this.width, this.height);
+              ctx.restore();
+            }
+          } else if (mode === "whipGlide") {
+            const wu = 1 - clamp(localT / transDur);
+            ctx.save();
+            ctx.globalAlpha = 0.34 * wu;
+            const shift = (ev.sceneIndex % 2 === 0 ? 1 : -1) * wu * this.width * 0.08;
+            for (let s = -4; s <= 4; s++) {
+              ctx.drawImage(this.glCanvas, shift + s * 6 * wu, 0, this.width, this.height);
+            }
+            ctx.restore();
+          }
+        }
+      }
+      if (isRicks && !this._inTransitionRender) {
+        if (!this._lastFrameCanvas) {
+          this._lastFrameCanvas = document.createElement("canvas");
+          this._lastFrameCanvas.width = 640; this._lastFrameCanvas.height = 360;
+        }
+        const lx = this._lastFrameCanvas.getContext("2d");
+        lx.clearRect(0, 0, 640, 360);
+        lx.drawImage(this.glCanvas, 0, 0, 640, 360);
+      }
 
       if (curState.showSpeedLines && !isFrozen) this._drawSpeedLines(ctx, this.curTime);
 
@@ -1984,7 +2126,8 @@ export class Studio3DEngine {
         if (dispMs && dispMs.length) this._drawMilestones(ctx, dispMs, u, labels);
         if (ev.type === "thought") this._drawThoughtBubble(ctx, dispText, smRes.thoughtPos);
         if (this.showSubtitles) {
-          if (this.subtitleStyle === "kinetic") this._drawKineticSubtitle(ctx, ev, dispText, u, isFrozen, isRewind);
+          if (this.subtitleStyle === "shorts_locked") this._drawShortsLockedSubtitle(ctx, ev, dispText, u, isFrozen, isRewind);
+          else if (this.subtitleStyle === "kinetic") this._drawKineticSubtitle(ctx, ev, dispText, u, isFrozen, isRewind);
           else this._drawSubtitle(ctx, ev, dispText, isFrozen, isRewind, labels);
         }
       }
@@ -2256,6 +2399,53 @@ export class Studio3DEngine {
       ctx.lineTo(cx + Math.cos(ang) * outer, cy + Math.sin(ang) * outer);
       ctx.stroke();
     }
+    ctx.restore();
+  }
+
+  // LOCKED 1-3 WORD STORY SHORTS CAPTIONS (STYLE_REPORT.md: x=0.502 W, y=0.705 H, 20ms early lead-in!)
+  _drawShortsLockedSubtitle(ctx, ev, dispText, u, isFrozen, isRewind) {
+    const raw = String(dispText || "").replace(/\s+/g, " ").trim();
+    if (!raw) return;
+    const words = raw.split(/\s+/).filter(Boolean);
+    if (!words.length) return;
+    const chunks = [];
+    for (let i = 0; i < words.length; ) {
+      const rem = words.length - i;
+      const take = rem === 4 ? 2 : (rem >= 3 && (words[i].length + (words[i + 1]?.length || 0)) <= 10 ? 3 : Math.min(2, rem));
+      chunks.push(words.slice(i, i + take).join(" "));
+      i += take;
+    }
+    // 20ms early lead-in bias
+    const leadU = clamp(u + 0.02 / Math.max(0.4, ev.dur || 2.0));
+    const ci = Math.min(chunks.length - 1, Math.floor(leadU * chunks.length));
+    const localU = clamp(leadU * chunks.length - ci);
+    const pop = localU < 0.14 ? lerp(0.88, 1.0, easeOutBack(localU / 0.14)) : 1.0;
+
+    const isPortrait = this.height > this.width;
+    const baseFs = Math.round((this.width / (isPortrait ? 720 : 1280)) * (isPortrait ? 58 : 54));
+    const cx = this.width * 0.502;
+    const cy = this.height * 0.705; // STRICTLY locked inside 0.69–0.72 H safe band!
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(pop, pop);
+    ctx.font = `900 ${baseFs}px ${FONT_STACK}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+    ctx.miterLimit = 2;
+
+    const label = chunks[ci].replace(/^["']|["']$/g, "");
+    const strokeW = Math.max(8, Math.round(baseFs * 0.22));
+    ctx.shadowColor = "rgba(0,0,0,0.62)";
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 4;
+    ctx.strokeStyle = "#291B24";
+    ctx.lineWidth = strokeW;
+    ctx.strokeText(label, 0, 0);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = isRewind ? "#E9D5FF" : isFrozen ? "#A5F3FC" : (ev.impact ? "#FCD34D" : "#FFFFFF");
+    ctx.fillText(label, 0, 0);
     ctx.restore();
   }
 

@@ -1,0 +1,47 @@
+{
+  "bgm/Covert_Affair.mp3": {
+    "source": "File:Covert Affair (ISRC USUAN1100795).mp3",
+    "license": "CC BY 3.0",
+    "bytes": 7769896
+  },
+  "sfx/glass_clink.wav": {
+    "source": "File:Flick a glass (Gravity Sound).wav",
+    "license": "CC BY 4.0",
+    "bytes": 266036
+  },
+  "sfx/truck_engine.ogg": {
+    "source": "File:WWS CityBusMANSG220engine.ogg",
+    "license": "CC BY 4.0",
+    "bytes": 837608
+  },
+  "sfx/glass_crash.wav": {
+    "source": "File:Glass breaking (Gravity Sound).wav",
+    "license": "CC BY 4.0",
+    "bytes": 394304
+  },
+  "sfx/candy_scatter.wav": {
+    "source": "File:Pill bottle rattle (Gravity Sound).wav",
+    "license": "CC BY 4.0",
+    "bytes": 663468
+  },
+  "sfx/camera_shutter.ogg": {
+    "source": "File:Canon T50 shutter noise.ogg",
+    "license": "CC BY-SA 3.0",
+    "bytes": 169160
+  },
+  "sfx/stamp_thud.wav": {
+    "source": "File:Deep hit (Gravity Sound).wav",
+    "license": "CC BY 4.0",
+    "bytes": 530988
+  },
+  "sfx/wood_creak.ogg": {
+    "source": "File:Creaky wooden casket.ogg",
+    "license": "Public domain",
+    "bytes": 31616
+  },
+  "sfx/wood_crack.wav": {
+    "source": "File:Hollow crunch (Gravity Sound).wav",
+    "license": "CC BY 4.0",
+    "bytes": 166694
+  }
+}
