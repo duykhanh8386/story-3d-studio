@@ -279,7 +279,7 @@ def main() -> None:
             )
             assert ff_proc.stdin is not None
 
-            batch = 6
+            batch = 16
             for i in range(0, total_frames, batch):
                 check_control()
                 n_b = min(batch, total_frames - i)

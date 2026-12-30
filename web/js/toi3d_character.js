@@ -71,7 +71,7 @@ const OUTER_INK = 5.4;
 const INNER_INK = 3.0;
 const PAPER_CREAM = "#f6eedd";
 
-const SIDE_ARCHETYPE_RE = /\b(cho|cun|dog|puppy|meo|cat|vit|duck|xe do|xe xanh|xe dua|red car|blue car|thuy quai|quai vat bien|kraken|thuyen|tau nho|boat|ao vang|toc xoan|curly|dau gau|bully|dau troc|bald|hoodie|ao khoac xanh|ban nu|tai nghe|headphone|me|ba|mom|mother|grandma|co giao|giao vien|teacher|bo|cha|dad|cuop|trom|trum|mafia|giam doc|ceo|tong tai|vest|hai tac|cuop bien|pirate|thuy thu|sailor|bac si|khoa hoc|doctor|canh sat|bao ve|police|em be|toddler|baby|be|be gai|be trai|be leo|be na|be bo|cau be yem|ao yem|overalls|chi|co|braid|toc tet|rock|ca si|van halen|david|singer|guitar|eddie|ngoi sao|dau bep|chef|cook|nha bep|ngan hang|banker|coltharp|buu dien|postal|thu thu|clerk|chu tau|shipowner|ty phu|mu chop|top hat|bates|nghi si|plimsoll|chinh tri|luat su|dai bieu|ban do|cartograph|linberg|agloe|cua hang|shopkeep|tap hoa|flannel|caro|ky thuat|stage crew|hivis|bao tri|cong nhan|phong vien|reporter|nha bao|press|tham phan|judge|chu toa|toa an|sheriff|cao boi|tham tu|detective|dieu tra)\b/;
+const SIDE_ARCHETYPE_RE = /\b(cho|cun|dog|puppy|meo|cat|vit|duck|xe do|xe xanh|xe dua|red car|blue car|thuy quai|quai vat bien|kraken|thuyen|tau nho|boat|ao vang|toc xoan|curly|dau gau|bully|dau troc|bald|hoodie|ao khoac xanh|ban nu|tai nghe|headphone|me|ba|mom|mother|grandma|co giao|thay giao|thay|chu nhiem|the duc|cao thu|vo thuat|vo dich|hoc sinh moi|chuyen truong|long|giao vien|teacher|bo|cha|dad|cuop|trom|trum|mafia|giam doc|ceo|tong tai|vest|hai tac|cuop bien|pirate|thuy thu|sailor|bac si|khoa hoc|doctor|canh sat|bao ve|police|em be|toddler|baby|be|be gai|be trai|be leo|be na|be bo|cau be yem|ao yem|overalls|chi|co|braid|toc tet|rock|ca si|van halen|david|singer|guitar|eddie|ngoi sao|dau bep|chef|cook|nha bep|ngan hang|banker|coltharp|buu dien|postal|thu thu|clerk|chu tau|shipowner|ty phu|mu chop|top hat|bates|nghi si|plimsoll|chinh tri|luat su|dai bieu|ban do|cartograph|linberg|agloe|cua hang|shopkeep|tap hoa|flannel|caro|ky thuat|stage crew|hivis|bao tri|cong nhan|phong vien|reporter|nha bao|press|tham phan|judge|chu toa|toa an|sheriff|cao boi|tham tu|detective|dieu tra)\b/;
 const HERO_EXPLICIT_RE = /\b(narutoi|nhan vat chinh|main hero|main|co bap|toc vang gai|ao ba lo|spiky|muscle|muscular)\b/;
 const HERO_NAME_KEYS = new Set(["bi", "nam", "minh", "hero", "main", "narutoi"]);
 
@@ -117,6 +117,8 @@ export const TOI_ARCHETYPE_LABELS = [
   { key: "cau be ao yem", label: "Cậu Bé Áo Yếm Tai To (Ảnh 6)" },
   { key: "chi toc tet", label: "Chị Tóc Tết Cam Váy Xanh (Ảnh 6)" },
   { key: "co giao", label: "Cô Giáo Kính Tròn Vest" },
+  { key: "thay giao", label: "Thầy Giáo Thể Dục (Còi & Kính)" },
+  { key: "cao thu chuyen truong", label: "Long — Cao Thủ Võ Thuật Chuyển Trường" },
   { key: "ao vang toc xoan", label: "Bạn Áo Vàng Tóc Xoăn" },
   { key: "dau gau", label: "Đầu Gấu Áo Đỏ Sọc" },
   { key: "ban nu", label: "Bạn Nữ Mũ Len" },
@@ -292,10 +294,12 @@ function resolveToiOutfit(name, roleType = "", isPrimaryHero = false) {
   const isCookieBaby = /\b(an banh|yem xanh|be leo|cookie baby)\b/.test(combo) || (k === "leo" && /\b(em be|baby|toddler|be)\b/.test(combo));
   const isPigtailGirl = /\b(be gai|hai chum|pigtails|be na)\b/.test(combo);
   const isOverallsKid = /\b(ao yem|cau be yem|overalls|be ti)\b/.test(combo);
-  const isTeacher = /\b(co giao|giao vien|teacher)\b/.test(combo);
+  const isTeacherMale = /\b(thay|thay giao|thay chu nhiem|giao vien the duc)\b/.test(combo);
+  const isProdigy = k === "long" || /\b(cao thu|vo thuat|vo dich|hoc sinh moi|chuyen truong)\b/.test(combo);
+  const isTeacher = !isTeacherMale && /\b(co giao|giao vien|teacher)\b/.test(combo);
   const isToddler = isCookieBaby || isPigtailGirl || /\b(em be|toddler|baby|be)\b/.test(combo) || k === "be" || /\b(be trai|be bo)\b/.test(combo);
   const isHoodieBald = /\b(dau troc|bald|hoodie xanh|ao hoodie xanh|ao khoac xanh|anh ao xanh)\b/.test(combo) || (combo.includes("hoodie") && !combo.includes("vang"));
-  const isHero = !isToddler && !isOverallsKid && !isTeacher && !isHoodieBald && (
+  const isHero = !isToddler && !isOverallsKid && !isTeacher && !isTeacherMale && !isProdigy && !isHoodieBald && (
     HERO_EXPLICIT_RE.test(combo)
     || isPrimaryHero
     || (!SIDE_ARCHETYPE_RE.test(combo) && (r.includes("dau trang") || r.includes("stickman") || r.includes("ban nam") || r.includes("ao xanh") || HERO_NAME_KEYS.has(k) || k === "leo"))
@@ -370,6 +374,30 @@ function resolveToiOutfit(name, roleType = "", isPrimaryHero = false) {
       pants: "#ee8a3e", pantsShade: "#c96420",
       shoe: "#dc6d26", shoeAcc: "#b85517",
       headScale: 1.02, height: 0.65, isChild: true, muscular: false,
+    };
+  }
+  if (isTeacherMale) {
+    // Dedicated TOI Male PE / Homeroom Teacher: short dark hair, rectangular glasses, navy polo/shirt & silver whistle lanyard!
+    return {
+      archetype: "teacher_male",
+      hairStyle: "short_dark",
+      hair: "#2d2838", hairShade: "#1c1824", hairHi: "#4e465e",
+      shirt: "#1d4e89", shirtShade: "#143761", shirtHi: "#3169ad", shirtTrim: "#f8fafc",
+      pants: "#1e293b", pantsShade: "#0f172a", shoe: "#2a201c", shoeAcc: "#64748b",
+      glasses: true, glassesColor: "#1f2937", whistleLanyard: true,
+      headScale: 0.98, height: 1.04, isChild: false, isFemale: false, muscular: false, noBlush: true,
+    };
+  }
+  if (isProdigy) {
+    // Dedicated TOI Tall Martial Arts Prodigy Rival ("Long"): 1.08 height, sharp dark bangs, crisp navy blazer w/ rolled sleeves!
+    return {
+      archetype: "martial_prodigy",
+      hairStyle: "sharp_prodigy",
+      hair: "#171928", hairShade: "#0c0e18", hairHi: "#3b476e",
+      shirt: "#1e2642", shirtShade: "#12172b", shirtHi: "#34416b", shirtInner: "#f8fafc", shirtTrim: "#e11d48",
+      pants: "#1e2230", pantsShade: "#11131d", pantsStripe: "#475569", shoe: "#f1f5f9", shoeAcc: "#e11d48",
+      suit: true, muscularForearms: true, sharpEyes: true,
+      headScale: 0.97, height: 1.08, isChild: false, isFemale: false, muscular: false, noBlush: true,
     };
   }
   if (isTeacher) {
@@ -1135,6 +1163,22 @@ function drawToiHand(ctx, x, y, ang, type, tone, sideSign = 1) {
     return;
   }
 
+  if (type === "hold_mic") {
+    ctx.save();
+    ctx.rotate(-0.4);
+    roundRectPath(ctx, -6, -42, 14, 58, 5);
+    ctx.fillStyle = "#1e293b"; ctx.fill(); ctx.strokeStyle = inkC; ctx.lineWidth = 4.4; ctx.stroke();
+    ctx.beginPath(); ctx.arc(1, -48, 16, 0, Math.PI * 2);
+    ctx.fillStyle = "#94a3b8"; ctx.fill(); ctx.strokeStyle = inkC; ctx.lineWidth = 4.4; ctx.stroke();
+    ctx.strokeStyle = "#334155"; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(-12, -48); ctx.lineTo(14, -48); ctx.moveTo(1, -62); ctx.lineTo(1, -34); ctx.stroke();
+    ctx.restore();
+    roundRectPath(ctx, -12, -16, 36, 34, 13);
+    ctx.fillStyle = tone.skinLit; ctx.fill(); ctx.strokeStyle = inkC; ctx.lineWidth = 5.0; ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
   if (type === "fist") {
     // Cohesive curled 5-fingered cartoon fist (modeled on Ảnh 2 NaruTOI knuckle style!)
     roundRectPath(ctx, -10, -24, 48, 48, 16);
@@ -1890,6 +1934,40 @@ function drawHeadAssembly(ctx, st, hx, hy, view, tone, face, mouthOpen, mouthWid
       }
     }
     ctx.restore();
+  } else if (st.hairStyle === "sharp_prodigy") {
+    // Tall Martial Arts Prodigy ("Long"): sharp layered blue-black anime bangs & swept crown!
+    ctx.save();
+    ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.fillStyle = st.hair; ctx.strokeStyle = inkC; ctx.lineWidth = OUTER_INK * 1.08;
+    ctx.beginPath();
+    ctx.moveTo(hx - rx * 1.02, hy + 18);
+    ctx.lineTo(hx - rx * 1.12, hy - 36);
+    ctx.lineTo(hx - rx * 0.86, hy - ry * 0.96);
+    ctx.lineTo(hx - rx * 0.24, hy - ry * 1.16);
+    ctx.lineTo(hx + rx * 0.22, hy - ry * 1.12);
+    ctx.lineTo(hx + rx * 0.86, hy - ry * 0.92);
+    ctx.lineTo(hx + rx * 1.14, hy - 32);
+    ctx.lineTo(hx + rx * 1.02, hy + 18);
+    if (isBack) {
+      ctx.quadraticCurveTo(hx, hy + ry * 0.78, hx - rx * 1.02, hy + 18);
+    } else {
+      ctx.lineTo(hx + rx * 0.78, hy - 14);
+      ctx.lineTo(hx + rx * 0.56, hy + 2);
+      ctx.lineTo(hx + rx * 0.36, hy - 42);
+      ctx.lineTo(hx + rx * 0.08, hy + 12);
+      ctx.lineTo(hx - rx * 0.16, hy - 44);
+      ctx.lineTo(hx - rx * 0.42, hy + 4);
+      ctx.lineTo(hx - rx * 0.64, hy - 34);
+      ctx.lineTo(hx - rx * 0.82, hy - 6);
+      ctx.lineTo(hx - rx * 1.02, hy + 18);
+    }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = st.hairHi || "#3b476e"; ctx.lineWidth = 4.6;
+    ctx.beginPath();
+    ctx.moveTo(hx - rx * 0.58, hy - ry * 0.66);
+    ctx.quadraticCurveTo(hx, hy - ry * 0.96, hx + rx * 0.64, hy - ry * 0.62);
+    ctx.stroke();
+    ctx.restore();
   } else if (st.hairStyle === "double_sprout") {
     // Ảnh 6 foreground baby golden-brown double-leaf sprout hair tuft!
     ctx.save();
@@ -2468,6 +2546,15 @@ function drawTorso(ctx, st, tx, topY, botY, view, tone, isChairSit) {
     ctx.fillStyle = st.shirtTrim;
     ctx.beginPath(); ctx.moveTo(tx - 8, topY + 12); ctx.lineTo(tx + 8, topY + 12); ctx.lineTo(tx, topY + 80); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
+  if (st.whistleLanyard && !isBack) {
+    // Red neck lanyard + gleaming silver PE whistle on Teacher's chest!
+    ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 7.0; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(tx - 32, topY + 4); ctx.lineTo(tx, topY + 96); ctx.lineTo(tx + 32, topY + 4); ctx.stroke();
+    ctx.fillStyle = "#e2e8f0"; ctx.strokeStyle = INK; ctx.lineWidth = 4.0;
+    ctx.beginPath(); ctx.arc(tx, topY + 106, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    roundRectPath(ctx, tx - 4, topY + 92, 22, 11, 4); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#475569"; ctx.beginPath(); ctx.arc(tx, topY + 106, 5, 0, Math.PI * 2); ctx.fill();
+  }
   ctx.restore();
 }
 
@@ -2536,13 +2623,18 @@ function drawCradledBabyInArms(ctx, bx, by, tone, opts = {}) {
 }
 
 function renderToiPuppet(ctx, st, view, flipX, poseName, opts, tone) {
-  const { t = 0, u = 0, emotion = "binh_thuong", prevEmotion = emotion, emoBlend = 1.0, mouthOpen = 0, mouthWidth = 1.0, blink = false, seed = 0, cradleBaby = false, visualStyle = "stickman_25d", lookX = 0, lookY = 0 } = opts;
+  const {
+    t = 0, u = 0, emotion = "binh_thuong", prevEmotion = emotion, emoBlend = 1.0,
+    mouthOpen = 0, mouthWidth = 1.0, blink = false, seed = 0, cradleBaby = false,
+    visualStyle = "stickman_25d", lookX = 0, lookY = 0,
+    duckBoxers = false, mudFace = false, goldenAura = false,
+  } = opts;
   ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
 
   const isPaper = visualStyle === "paper_cut_25d";
   const isChild = Boolean(st.isChild);
   const isPhone = poseName === "use_phone" || poseName === "phone";
-  const isFloorSit = poseName === "sit_floor";
+  const isFloorSit = poseName === "sit_floor" || poseName === "kneel_smile" || poseName === "fake_belly_roll";
   const isChairSit = poseName === "sit" || isPhone || poseName === "cradle_baby";
   const isCradling = poseName === "cradle_baby" && st.archetype === "mom_cardigan" && cradleBaby;
   const idle = computeIdleLayer(seed, t, mouthOpen, poseName === "talk" || mouthOpen > 0.08, false);
@@ -2557,16 +2649,63 @@ function renderToiPuppet(ctx, st, view, flipX, poseName, opts, tone) {
   d.save();
   d.translate(CENTER_X, GROUND_Y);
 
+  // Radiant golden ki aura glow behind Bi during VÔ CỰC awakening!
+  if (goldenAura) {
+    d.save();
+    const gr = d.createRadialGradient(0, -340, 40, 0, -340, 390);
+    gr.addColorStop(0, "rgba(254, 240, 138, 0.72)");
+    gr.addColorStop(0.5, "rgba(250, 204, 21, 0.34)");
+    gr.addColorStop(1, "rgba(250, 204, 21, 0)");
+    d.fillStyle = gr;
+    d.beginPath(); d.arc(0, -340, 390, 0, Math.PI * 2); d.fill();
+    d.strokeStyle = "rgba(254, 249, 195, 0.85)";
+    d.lineWidth = 6.5; d.lineCap = "round";
+    for (let si = 0; si < 8; si++) {
+      const ang = (si / 8) * Math.PI * 2 + t * 2.1;
+      const r0 = 215 + Math.sin(t * 7 + si) * 20;
+      const r1 = r0 + 70 + (si % 2) * 35;
+      d.beginPath();
+      d.moveTo(Math.cos(ang) * r0, -340 + Math.sin(ang) * r0 * 1.15);
+      d.lineTo(Math.cos(ang) * r1, -340 + Math.sin(ang) * r1 * 1.15);
+      d.stroke();
+    }
+    d.restore();
+  }
+
   let bodyRot = 0;
   let bodyYOff = 0;
   if (poseName === "slip_trash") {
     if (u < 0.20) { const k = clamp01(u / 0.20); bodyRot = -0.68 * k * k; bodyYOff = -36 * k; }
     else if (u < 0.46) { const k = clamp01((u - 0.20) / 0.26); bodyRot = lerp(-0.68, 1.38, smoothstep(0, 1, k)); bodyYOff = lerp(-36, -64, k); }
     else { const p = clamp01((u - 0.46) / 0.54); bodyRot = 1.44 + Math.exp(-p * 5) * Math.sin(p * 24) * 0.12; bodyYOff = -58; }
-  } else if (poseName === "fall") {
-    const k = snappyOvershoot(clamp01(u * 2.0));
-    bodyRot = 1.38 * clamp01(k);
-    bodyYOff = -48 * clamp01(k);
+  } else if (poseName === "fall" || poseName === "ko_flat") {
+    const k = poseName === "ko_flat" ? 1.0 : snappyOvershoot(clamp01(u * 2.0));
+    bodyRot = 1.44 * clamp01(k);
+    bodyYOff = -54 * clamp01(k);
+  } else if (poseName === "faceplant_mud") {
+    bodyRot = 1.46;
+    bodyYOff = -46;
+  } else if (poseName === "pushup_collapse") {
+    const rep = u < 0.72 ? Math.abs(Math.sin(u * Math.PI * 3.0)) : 0;
+    bodyRot = 1.24 + (1 - rep) * 0.18;
+    bodyYOff = -52 - rep * 48;
+  } else if (poseName === "fake_belly_roll") {
+    bodyRot = Math.sin(t * 7.5) * 0.34;
+    bodyYOff = -24;
+  } else if (poseName === "dodge_roll") {
+    bodyRot = Math.sin(u * Math.PI) * 1.15;
+    bodyYOff = -Math.sin(u * Math.PI) * 90;
+  } else if (poseName === "sprint_arrow") {
+    bodyRot = 0.28;
+  } else if (poseName === "jog_heavy") {
+    bodyRot = 0.16 + Math.sin(t * 5.2 + seed) * 0.04;
+    bodyYOff = Math.abs(Math.sin(t * 5.2 + seed)) * -18;
+  } else if (poseName === "ground_press" || poseName === "kneel_pant") {
+    bodyRot = 0.26;
+    bodyYOff = poseName === "ground_press" ? 42 : 28;
+  } else if (poseName === "bow_90") {
+    bodyRot = 0.85 * clamp01(smoothstep(0, 0.35, u));
+    bodyYOff = 38 * clamp01(smoothstep(0, 0.35, u));
   }
   d.translate(0, bodyYOff);
   d.rotate(bodyRot);
@@ -2583,7 +2722,9 @@ function renderToiPuppet(ctx, st, view, flipX, poseName, opts, tone) {
   const topY = hipY - torsoH;
   const hunchDrop = (isPhone && st.archetype === "blue_hoodie_bald") ? 26 : 0;
   const headY = topY - (isChild ? 116 : 122) + hunchDrop + idle.headBobPitch * 32;
-  const walkS = poseName === "walk" ? Math.sin(t * 7.8 + seed) : poseName === "run" ? Math.sin(t * 13 + seed) : 0;
+  const walkS = (poseName === "walk" || poseName === "walk_out") ? Math.sin(t * 7.8 + seed)
+    : (poseName === "run" || poseName === "sprint_arrow") ? Math.sin(t * 15 + seed)
+    : poseName === "jog_heavy" ? Math.sin(t * 5.2 + seed) * 0.72 : 0;
 
   // --- 1. LEGS & SHOES ---
   const legSpread = isChild ? 44 : 48;
@@ -2630,10 +2771,49 @@ function renderToiPuppet(ctx, st, view, flipX, poseName, opts, tone) {
   // --- 3. TORSO ---
   drawTorso(d, st, 0, topY, hipY, view, tone, isChairSit);
 
+  // Bright yellow rubber-ducky boxers peaking above torn gym track pants (Stadium comeback!)
+  if (duckBoxers && !isChild) {
+    d.save();
+    roundRectPath(d, -82, hipY - 12, 164, 96, 16);
+    d.fillStyle = "#facc15"; d.fill();
+    d.strokeStyle = INK; d.lineWidth = OUTER_INK; d.stroke();
+    // Waistband stripe
+    d.fillStyle = "#ca8a04"; d.fillRect(-80, hipY - 10, 160, 18);
+    // Cute tiny yellow-orange duck motifs printed on boxers
+    for (const [dx, dy] of [[-46, hipY + 34], [6, hipY + 26], [48, hipY + 42], [-18, hipY + 58]]) {
+      d.fillStyle = "#fef08a"; d.strokeStyle = "#854d0e"; d.lineWidth = 3.2;
+      d.beginPath(); d.ellipse(dx, dy, 13, 10, 0, 0, Math.PI * 2); d.fill(); d.stroke();
+      d.beginPath(); d.arc(dx + 8, dy - 8, 7.5, 0, Math.PI * 2); d.fill(); d.stroke();
+      d.fillStyle = "#f97316";
+      d.beginPath(); d.moveTo(dx + 14, dy - 8); d.lineTo(dx + 22, dy - 5); d.lineTo(dx + 14, dy - 3); d.closePath(); d.fill();
+    }
+    // Jagged torn gym-pant edges underneath boxers
+    d.fillStyle = st.pants || "#171d34";
+    d.strokeStyle = INK; d.lineWidth = 4.6;
+    d.beginPath();
+    d.moveTo(-84, hipY + 76);
+    for (let zx = -60; zx <= 84; zx += 24) d.lineTo(zx, hipY + (Math.abs(zx / 24) % 2 === 1 ? 94 : 74));
+    d.lineTo(84, hipY + 108); d.lineTo(-84, hipY + 108); d.closePath();
+    d.fill(); d.stroke();
+    d.restore();
+  }
+
   // --- 4. HEAD ---
   drawHeadAssembly(d, st, 0, headY, view, tone, face, mouthOpen, mouthWidth, blink, {
     isPhonePose: isPhone, lookX, lookY, t, emotion, sunglassesOff: Boolean(opts.sunglassesOff),
   });
+
+  // Trackside black mud splatter across cheeks/forehead rim (keeping eyes crystal clear!)
+  if (mudFace) {
+    d.save();
+    d.fillStyle = "#4b321e";
+    d.strokeStyle = "#2b1b0f";
+    d.lineWidth = 3.2;
+    for (const [mx, my, mrx, mry] of [[-92, headY + 34, 24, 14], [88, headY + 42, 20, 12], [-38, headY + 96, 20, 10], [54, headY + 88, 16, 9]]) {
+      d.beginPath(); d.ellipse(mx, my, mrx, mry, 0.25, 0, Math.PI * 2); d.fill(); d.stroke();
+    }
+    d.restore();
+  }
 
   // --- 5. ARMS & HANDS ---
   const shY = topY + (isChild ? 34 : (st.muscular ? 38 : 40));
@@ -2726,9 +2906,46 @@ function renderToiPuppet(ctx, st, view, flipX, poseName, opts, tone) {
     } else if (poseName === "hold_head" || poseName === "cover_mouth") {
       armL = [-54, headY + 28, "clasp", [-shX - 64, shY + 28]];
       armR = [54, headY + 28, "clasp", [shX + 64, shY + 28]];
-    } else if (poseName === "walk" || poseName === "run") {
-      armL = [-shX - 28 + walkS * 54, shY + 182, "relaxed", [-shX - 36, shY + 92]];
-      armR = [shX + 28 - walkS * 54, shY + 182, "relaxed", [shX + 36, shY + 92]];
+    } else if (poseName === "walk" || poseName === "run" || poseName === "jog_heavy" || poseName === "sprint_arrow" || poseName === "walk_out") {
+      armL = [-shX - 28 + walkS * 58, shY + 178, poseName === "sprint_arrow" ? "fist" : "relaxed", [-shX - 38, shY + 92]];
+      armR = [shX + 28 - walkS * 58, shY + 178, poseName === "sprint_arrow" ? "fist" : "relaxed", [shX + 38, shY + 92]];
+    } else if (poseName === "one_finger_block") {
+      // Iconic calm VÔ CỰC block: left hand relaxed on hip, right arm straight horizontal extending ONE index finger!
+      armL = [-shX - 34, shY + 172, "fist", [-shX - 78, shY + 96]];
+      armR = [shX + 188, shY + 14, "point", [shX + 94, shY + 26]];
+    } else if (poseName === "forehead_flick") {
+      const flickK = clamp01((u - 0.18) / 0.35);
+      armL = [-shX - 28, shY + 178, "relaxed", [-shX - 58, shY + 96]];
+      armR = [shX + lerp(110, 192, flickK), shY - 12 + Math.sin(flickK * Math.PI) * -18, "point", [shX + 96, shY + 38]];
+    } else if (poseName === "hold_mic") {
+      armR = [shX + 76, shY + 46 + Math.sin(t * 3.0) * 6, "hold_mic", [shX + 78, shY + 100]];
+      armL = [-shX - 24, shY + 182, "relaxed", [-shX - 40, shY + 96]];
+    } else if (poseName === "snap_fingers") {
+      armR = [shX + 132, shY - 46, "point", [shX + 104, shY + 46]];
+      armL = [-shX - 28, shY + 180, "relaxed", [-shX - 42, shY + 96]];
+    } else if (poseName === "kungfu_pose") {
+      armL = [-shX - 118, shY - 72, "splay_open", [-shX - 104, shY + 16]];
+      armR = [shX + 118, shY - 72, "splay_open", [shX + 104, shY + 16]];
+    } else if (poseName === "ground_press" || poseName === "desk_slam") {
+      const press = poseName === "desk_slam" ? snappyOvershoot(clamp01(u * 2.5)) : 1;
+      armR = [shX + 68, shY + 186 * press, "splay_open", [shX + 86, shY + 92]];
+      armL = [-shX - 26, shY + 184, "relaxed", [-shX - 42, shY + 96]];
+    } else if (poseName === "snap_pencil" || poseName === "crush_jar") {
+      armL = [-34, shY + 108, "write_map", [-shX - 54, shY + 102]];
+      armR = [38, shY + 108, "clasp", [shX + 54, shY + 102]];
+    } else if (poseName === "write_board") {
+      const wr = Math.sin(t * 7.5) * 18;
+      armR = [shX + 128 + wr, shY - 22 + Math.cos(t * 6.0) * 10, "write_map", [shX + 94, shY + 44]];
+      armL = [-shX - 24, shY + 180, "relaxed", [-shX - 38, shY + 96]];
+    } else if (poseName === "sweep_kick") {
+      armL = [-shX - 96, shY + 44, "fist", [-shX - 66, shY + 76]];
+      armR = [shX + 118, shY + 34, "fist", [shX + 74, shY + 62]];
+    } else if (poseName === "fake_belly_roll") {
+      armL = [-18, shY + 148, "clasp", [-shX - 52, shY + 104]];
+      armR = [18, shY + 148, "clasp", [shX + 52, shY + 104]];
+    } else if (poseName === "bow_90") {
+      armL = [-shX - 22, shY + 190, "relaxed", [-shX - 32, shY + 96]];
+      armR = [shX + 22, shY + 190, "relaxed", [shX + 32, shY + 96]];
     } else if (poseName === "punch") {
       const ext = snappyOvershoot(clamp01(u * 2.2));
       armR = [shX + 178 * ext, shY + 12, "fist", [shX + 82, shY + 26]];
@@ -2923,7 +3140,12 @@ export function createToiCharacter3D(name, roleType = "", isPrimaryHero = false)
     puppetTex: tex,
     contactAO,
     visualStyle: "stickman_25d",
-    lastPoseOpts: { pose: "idle", emotion: "binh_thuong", prevEmotion: "binh_thuong", emoBlend: 1.0, mouthOpen: 0, mouthWidth: 1.0, blink: false, t: 0, u: 0, frozen: false, cradleBaby: false, babyEmotion: "binh_thuong", babyMouthOpen: 0, babyBlink: false, lookX: 0, lookY: 0 },
+    lastPoseOpts: {
+      pose: "idle", emotion: "binh_thuong", prevEmotion: "binh_thuong", emoBlend: 1.0,
+      mouthOpen: 0, mouthWidth: 1.0, blink: false, t: 0, u: 0, frozen: false,
+      cradleBaby: false, babyEmotion: "binh_thuong", babyMouthOpen: 0, babyBlink: false,
+      lookX: 0, lookY: 0, duckBoxers: false, mudFace: false, goldenAura: false,
+    },
     curView: "front",
     curFlipX: 1,
     curTone: "warm_indoor",
@@ -2986,7 +3208,7 @@ export function createToiCharacter3D(name, roleType = "", isPrimaryHero = false)
       const mQ = Math.round(clamp01(o.mouthOpen || 0) * 8);
       const mwQ = Math.round((o.mouthWidth || 1.0) * 5);
       const bmQ = Math.round(clamp01(o.babyMouthOpen || 0) * 8);
-      const key = `${ch.visualStyle}|${ch.curView}|${ch.curFlipX}|${ch.curTone}|${o.pose}|${o.motionMode || ""}|${o.emotion}|${o.prevEmotion}|${Math.round((o.emoBlend ?? 1) * 5)}|${mQ}|${mwQ}|${o.blink ? 1 : 0}|${o.cradleBaby ? 1 : 0}|${o.babyEmotion || ""}|${bmQ}|${o.babyBlink ? 1 : 0}|${o.sunglassesOff ? 1 : 0}|${Math.round((o.lookX || 0) * 3)}|${Math.round((o.lookY || 0) * 3)}|${tQ}|${uQ}`;
+      const key = `${ch.visualStyle}|${ch.curView}|${ch.curFlipX}|${ch.curTone}|${o.pose}|${o.motionMode || ""}|${o.emotion}|${o.prevEmotion}|${Math.round((o.emoBlend ?? 1) * 5)}|${mQ}|${mwQ}|${o.blink ? 1 : 0}|${o.cradleBaby ? 1 : 0}|${o.babyEmotion || ""}|${bmQ}|${o.babyBlink ? 1 : 0}|${o.sunglassesOff ? 1 : 0}|${o.duckBoxers ? 1 : 0}|${o.mudFace ? 1 : 0}|${o.goldenAura ? 1 : 0}|${Math.round((o.lookX || 0) * 3)}|${Math.round((o.lookY || 0) * 3)}|${tQ}|${uQ}`;
       if (key === ch.lastDrawKey) return;
       ch.lastDrawKey = key;
       const tUse = isClay ? (tQ / 12) : (o.t || 0);
@@ -3045,6 +3267,9 @@ export function applyToiPoseState(c, st, opts = {}) {
     babyBlink: Boolean(st.babyBlink),
     lookX: opts.lookX !== undefined ? opts.lookX : (st.lookX || 0),
     lookY: opts.lookY !== undefined ? opts.lookY : (st.lookY || 0),
+    duckBoxers: Boolean(opts.duckBoxers || st.duckBoxers),
+    mudFace: Boolean(opts.mudFace || st.mudFace),
+    goldenAura: Boolean(opts.goldenAura || st.goldenAura),
   };
   c._redrawIfNeeded();
 }

@@ -19,7 +19,16 @@ function slugKey(raw) {
 export function normalizeLocationInfo(raw) {
   const s = stripNorm(raw);
   if (!s) return { key: "lop_hoc", matched: true, custom: false };
-  // Native v6.0.0 authentic @engine/kit 2.5D sets take priority over dynamic custom extensions
+  // Native v8.0.0 authentic @engine/kit & TOI 2.5D/3D sets ALWAYS take priority over dynamic custom extensions
+  if (s.includes("san van dong") || s.includes("khan dai") || s.includes("stadium")) return { key: "san_van_dong", matched: true, custom: false, context: "school_stadium" };
+  if (s.includes("nha tre") || s.includes("mam non") || s.includes("mau giao") || s.includes("lop mam") || s.includes("phong tre") || s.includes("phong choi") || s.includes("nursery") || s.includes("kindergarten") || s.includes("daycare") || s.includes("playroom")) return { key: "nha_tre", matched: true, custom: false, context: "nursery_playroom" };
+  if (s.includes("san truong") || s.includes("ngoai san") || s.includes("duong chay") || s.includes("cong truong")) return { key: "san_truong", matched: true, custom: false, context: "school_track" };
+  if (s.includes("lop hoc") || s.includes("phong hoc") || s.includes("truong hoc")) return { key: "lop_hoc", matched: true, custom: false, context: "classroom" };
+  if (s.includes("phong ngu") || s.includes("nha rieng") || s.includes("phong tro")) return { key: "phong_ngu", matched: true, custom: false, context: "bedroom" };
+  if (s.includes("phong khach") || s.includes("nha khach") || s.includes("trong nha")) return { key: "phong_khach", matched: true, custom: false, context: "living_room" };
+  if (s.includes("cong vien") || s.includes("park")) return { key: "cong_vien", matched: true, custom: false, context: "park" };
+  if (s.includes("hanh lang") || s.includes("tu do") || s.includes("locker") || s.includes("hallway")) return { key: "hanh_lang", matched: true, custom: false, context: "hallway" };
+  if (s.includes("cang tin") || s.includes("nha an") || s.includes("quan an")) return { key: "cang_tin", matched: true, custom: false, context: "canteen" };
   if (s.includes("nga tu agloe") || s.includes("cua hang agloe") || s.includes("agloe general") || s.includes("tram xang agloe") || s.includes("crossroads")) return { key: "nga_tu_agloe", matched: true, custom: false, context: "country_crossroads" };
   if (s.includes("sieu thi dien may") || s.includes("cua hang dien may") || s.includes("may hut bui") || s.includes("hoover") || s.includes("appliance store")) return { key: "sieu_thi_dien_may", matched: true, custom: false, context: "appliance_store" };
   if (s.includes("phong ban do") || s.includes("ban ve") || s.includes("drafting") || s.includes("agloe")) return { key: "phong_ban_do", matched: true, custom: false, context: "drafting_office" };
@@ -78,6 +87,13 @@ export function normalizePropInfo(raw) {
   if (/^(?:con\s+)?so\b|so\s+tren\s+dau|trao\s+doi\s+so|hoan\s+doi\s+so/.test(s)) {
     return { key: "overhead_number_focus", matched: true, custom: false };
   }
+  // Native v8.0.0 diegetic hologram system panels & macro finger contact take priority over custom extensions!
+  if (s.includes("bang thong bao")) {
+    if (s.includes("do") || s.includes("canh bao")) return { key: "bang_thong_bao_do", matched: true, custom: false };
+    if (s.includes("tim") || s.includes("cap do")) return { key: "bang_thong_bao_tim", matched: true, custom: false };
+    return { key: "bang_thong_bao_vang", matched: true, custom: false };
+  }
+  if (s.includes("ngon tay") || s.includes("mot ngon")) return { key: "ngon_tay", matched: true, custom: false };
   // Native v5.0.0 tabletop macro props take priority over dynamic custom extensions
   if (s.includes("ban do") || s.includes("road map") || s.includes("tam ban do") || s.includes("agloe")) return { key: "ban_do", matched: true, custom: false };
   if (s.includes("kinh lup") || s.includes("magnif")) return { key: "kinh_lup", matched: true, custom: false };
@@ -135,7 +151,7 @@ export function normalizeEmotion(raw) {
   if (s.includes("cuoi lon") || s.includes("haha") || s.includes("pha len") || s.includes("laugh")) return "haha";
   if (s.includes("cuoi khay") || s.includes("khinh") || s.includes("smug")) return "khinh";
   if (s.includes("nua mieng") || s.includes("nhech mep") || s.includes("nghi ngo") || s.includes("nua")) return "nua";
-  if (s.includes("lanh lung") || s.includes("vo cam") || s.includes("lanh") || s.includes("do mat")) return "lanh";
+  if (s.includes("lanh lung") || s.includes("vo cam") || s.includes("lanh") || s.includes("do mat") || s.includes("nghiem")) return "lanh";
   if (s.includes("chet lang") || s.includes("choang") || s.includes("soc") || s.includes("shock")) return "soc";
   if (s.includes("hoang loan") || s.includes("hoang") || s.includes("run ray") || s.includes("kinh hai") || s.includes("so hai")) return "hoang";
   if (s.includes("gao") || s.includes("het") || s.includes("shout")) return "het";
@@ -155,6 +171,17 @@ export function normalizeEmotion(raw) {
 export function normalizeActionInfo(raw) {
   const s = stripNorm(raw);
   if (!s) return { key: "", matched: true, custom: false };
+  // Native v8.0.0 realistic physical human poses take priority over dynamic extensions!
+  if (s.includes("chay bo")) return { key: "jog_heavy", matched: true, custom: false };
+  if (s.includes("tho doc") || s.includes("kiet suc")) return { key: "kneel_pant", matched: true, custom: false };
+  if (s.includes("cam but") || s.includes("be gay but")) return { key: "snap_pencil", matched: true, custom: false };
+  if (s.includes("cam lo") || s.includes("mo nap")) return { key: "crush_jar", matched: true, custom: false };
+  if (s.includes("tap luyen")) return { key: "park_train", matched: true, custom: false };
+  if (s.includes("nhin bi") || s.includes("khoa chat")) return { key: "glare_lock", matched: true, custom: false };
+  if (s.includes("cam micro")) return { key: "hold_mic", matched: true, custom: false };
+  if (s.includes("ne don")) return { key: "dodge_roll", matched: true, custom: false };
+  if (s.includes("dung day")) return { key: "hero_rise", matched: true, custom: false };
+  if (s.includes("di ra")) return { key: "walk_out", matched: true, custom: false };
   const extKey = Studio3DExtensions.matchAction2D(s);
   if (extKey) return { key: extKey, matched: true, custom: true };
   if (s.includes("gio ngon cai") || s.includes("ngon cai") || s.includes("like") || s.includes("thumbs_up") || s.includes("thumbs up") || s.includes("tu tin")) return { key: "thumbs_up", matched: true, custom: false };
@@ -328,6 +355,7 @@ export function parseScript(scriptText) {
   let pendingActions = [];
   let pendingProp = null;
   let pendingMilestones = null;
+  let pendingTableMeta = null;
   let pendingCounter = null;
   let pendingTagUpdate = null;
   let pendingAgeUpdate = null;
@@ -362,6 +390,7 @@ export function parseScript(scriptText) {
       actions: pendingActions.length ? [...pendingActions] : [],
       prop: pendingProp ? { ...pendingProp } : null,
       milestones: pendingMilestones ? [...pendingMilestones] : null,
+      tableMeta: pendingTableMeta ? { ...pendingTableMeta } : null,
       counterRaw: pendingCounter !== null ? pendingCounter : "",
       tagUpdate: pendingTagUpdate ? { ...pendingTagUpdate } : null,
       ageUpdate: pendingAgeUpdate ? { ...pendingAgeUpdate } : null,
@@ -374,6 +403,7 @@ export function parseScript(scriptText) {
     pendingActions = [];
     pendingProp = null;
     pendingMilestones = null;
+    pendingTableMeta = null;
     pendingCounter = null;
     pendingTagUpdate = null;
     pendingAgeUpdate = null;
@@ -421,6 +451,14 @@ export function parseScript(scriptText) {
 
     if (!line) {
       inMilestones = false;
+      continue;
+    }
+
+    // Skip decorative separator banners (====, ----, ****) and GIAI ĐOẠN headers so TTS never reads them aloud
+    if (/^[=\-*_~]{4,}$/.test(line)) {
+      continue;
+    }
+    if (/^GIAI\s*(?:ĐOẠN|DOAN)\s*\d*\s*[:–-]\s*(.+)$/i.test(line)) {
       continue;
     }
 
@@ -580,7 +618,20 @@ export function parseScript(scriptText) {
       continue;
     }
 
-    // Milestones block
+    // Milestones & Table blocks (MỐC: and BẢNG: <title> | ghi chú: <note>)
+    if ((m = line.match(/^BẢNG\s*:\s*(.+)$/i))) {
+      const segs = m[1].split("|").map((x) => x.trim()).filter(Boolean);
+      const tTitle = segs[0] || "Bảng";
+      let tNote = "";
+      for (let si = 1; si < segs.length; si++) {
+        const nm = segs[si].match(/^ghi\s*ch[uú]\s*:\s*(.+)$/i);
+        tNote = nm ? nm[1].trim() : segs[si];
+      }
+      inMilestones = true;
+      pendingMilestones = pendingMilestones || [];
+      pendingTableMeta = { title: tTitle, note: tNote };
+      continue;
+    }
     if (/^MỐC\s*:?\s*$/i.test(line)) {
       inMilestones = true;
       pendingMilestones = pendingMilestones || [];
@@ -591,7 +642,12 @@ export function parseScript(scriptText) {
       if (bm) {
         inMilestones = true;
         pendingMilestones = pendingMilestones || [];
-        pendingMilestones.push({ label: bm[1].trim(), value: bm[2].trim() });
+        let lbl = bm[1].trim();
+        let val = bm[2].trim();
+        const isHi = lbl.startsWith("*") || val.startsWith("*");
+        lbl = lbl.replace(/^\*+|\*+$/g, "").trim();
+        val = val.replace(/^\*+|\*+$/g, "").trim();
+        pendingMilestones.push({ label: lbl, value: val, hi: isHi });
         continue;
       }
     }
@@ -969,12 +1025,12 @@ function annotateBeats(parsed) {
   );
   const isMoneyStory = /\$|do la|trieu do|tien|buoc chan|step/i.test(fullStoryNorm);
 
-  // Automatic glowing overhead number / word-quota detection
+  // Automatic glowing overhead number / word-quota detection (strict: require "tren dau" or "tu moi ngay"!)
   const primaryHero = findPrimaryHeroInRoles(parsed);
   const hasExplicitOverhead = (parsed.beats || []).some((x) => x.overheadUpdates && x.overheadUpdates.length > 0);
   const isOverheadNumberStory =
     hasExplicitOverhead ||
-    /(?:con so|chu so|so|bo dem|dong ho)[^.\n]{0,45}(?:phat sang|lo lung|hien|nhap nhay)?[^.\n]{0,25}tren dau/.test(fullStoryNorm) ||
+    /(?:con so|chu so|bo dem|dong ho)[^.\n]{0,45}(?:phat sang|lo lung|hien|nhap nhay)?[^.\n]{0,25}tren dau/.test(fullStoryNorm) ||
     /chi co\s+[0-9][0-9.,]*\s+(?:tu|chu)\s+moi ngay/.test(fullStoryNorm);
   const isWordQuotaStory =
     /[0-9]+\s*(?:tu|chu)\s+moi ngay/.test(fullStoryNorm) ||
@@ -999,6 +1055,17 @@ function annotateBeats(parsed) {
     runningOverhead[primaryHero] = initialHeroNum;
   }
 
+  // State flags for the NaruTOI "Sức mạnh ×2" story choreography (stateless per beat)
+  const isX2Story = fullStoryNorm.includes("coi thuong") && fullStoryNorm.includes("chia doi");
+  let x2InMathClass = false;
+  let x2MathSceneIdx = -1;
+  let x2PowerLabel = "×1";
+  let x2MudFace = false;
+  let x2DuckBoxers = false;
+  let x2GoldenAura = false;
+  let x2StadiumStage = "";
+  let x2PrevScene = -1;
+
   for (const b of parsed.beats) {
     const rawText = String(b.text || "");
     const rawLow = rawText.toLowerCase();
@@ -1006,6 +1073,10 @@ function annotateBeats(parsed) {
     const prevMode = timeMode;
     b.sfx = [];
     b.choreo = "";
+    b.sysPanel = null;
+    b.mudFace = false;
+    b.duckBoxers = false;
+    b.goldenAura = false;
     b.cameraHint = "medium";
     b.breathHud = "";
     b.shockwave = false;
@@ -1015,6 +1086,11 @@ function annotateBeats(parsed) {
     b.scoreBadge = "";
     b.timeTransition = "";
     b.overheadSwap = null;
+
+    if (b.sceneIndex !== x2PrevScene) {
+      x2PrevScene = b.sceneIndex;
+      if (b.sceneIndex !== x2MathSceneIdx) x2InMathClass = false;
+    }
 
     if (b.ageUpdate && b.ageUpdate.who) {
       runningAges[b.ageUpdate.who] = b.ageUpdate.ageScale;
@@ -1220,8 +1296,210 @@ function annotateBeats(parsed) {
 
     b.timeMode = timeMode;
 
-    // Choreographies & dramatic SFX
-    if (low.includes("nem cuc tay")) {
+    // --- NaruTOI "Sức mạnh ×2 mỗi khi bị coi thường" deterministic 3D choreography ---
+    if (isX2Story && b.type !== "chapter" && b.type !== "ending") {
+      const propKey = b.prop ? b.prop.key : "";
+      const hasAct = (k) => (b.actions || []).some((a) => a.action === k);
+
+      // Day 2 Scene 3 auto-cut from school gate into classroom for "1 + 1 = 3" chalkboard beats!
+      if (b.location === "san_truong" && low.includes("vao den tiet toan")) {
+        x2InMathClass = true;
+        x2MathSceneIdx = b.sceneIndex;
+      }
+      if (x2InMathClass && b.sceneIndex === x2MathSceneIdx) {
+        b.location = "lop_hoc";
+        b.locationRaw = "lớp học (tiết toán)";
+      }
+
+      // Golden / Red / Purple Diegetic System Notification Panels
+      if (propKey === "bang_thong_bao_vang" || low.includes("bang thong bao mau vang") || (low.includes("ting") && (low.includes("nhan doi") || low.includes("nhan bon") || low.includes("nhan tam") || low.includes("muoi sau") || low.includes("ba muoi hai") || low.includes("vo cuc")))) {
+        let badge = "×2";
+        let body = "Bạn vừa bị coi thường. Sức mạnh hiện tại: ×2!";
+        if (low.includes("vo cuc") || low.includes("1.000 nguoi")) {
+          badge = "VÔ CỰC!";
+          body = "1.000 người coi thường cùng lúc! HỆ THỐNG QUÁ TẢI!";
+          x2PowerLabel = "∞";
+          b.shockwave = true;
+        } else if (low.includes("ba muoi hai")) {
+          badge = "×32"; body = "Sức mạnh hiện tại: ×32!"; x2PowerLabel = "×32";
+        } else if (low.includes("muoi sau")) {
+          badge = "×16"; body = "Sức mạnh hiện tại: ×16!"; x2PowerLabel = "×16";
+        } else if (low.includes("nhan tam")) {
+          badge = "×8"; body = "Sức mạnh hiện tại: ×8!"; x2PowerLabel = "×8";
+        } else if (low.includes("nhan bon")) {
+          badge = "×4"; body = "Sức mạnh hiện tại: ×4!"; x2PowerLabel = "×4";
+        } else {
+          badge = "×2"; body = "Bạn vừa bị coi thường. Sức mạnh hiện tại: ×2!"; x2PowerLabel = "×2";
+        }
+        b.sysPanel = { theme: "gold", title: "⚡ HỆ THỐNG THỨC TỈNH", body, badge };
+        b.sfx.push("ting");
+      } else if (propKey === "bang_thong_bao_do" || low.includes("bang canh bao mau do") || (low.includes("bip") && (low.includes("512") || low.includes("256") || low.includes("64") || low.includes("chia doi")))) {
+        let badge = "CHIA ĐÔI";
+        let body = "Khen ngợi & Tôn trọng chân thành → CHIA ĐÔI!";
+        if (low.includes("512") && low.includes("256")) { badge = "512 → 256"; x2PowerLabel = "×256"; }
+        else if (low.includes("1.024") || low.includes("512")) { badge = "1.024 → 512"; x2PowerLabel = "×512"; }
+        else if (b.location === "san_van_dong" || low.includes("rut sach") || low.includes("xuong dung 1")) { badge = "SỨC MẠNH: 1"; body = "256 → 64 → 8 → 1! Năng lượng rút sạch!"; x2PowerLabel = "×1"; }
+        b.sysPanel = { theme: "red", title: "⚠ CẢNH BÁO LUẬT ẨN", body, badge };
+        b.sfx.push("alarm_beep");
+      } else if (propKey === "bang_thong_bao_tim" || low.includes("bang thong bao mau tim") || low.includes("chuc mung ban da pha vo gioi han")) {
+        b.sysPanel = {
+          theme: "purple",
+          title: "✦ PHÁ VỠ GIỚI HẠN — CẤP ĐỘ 2",
+          body: "Mỗi khi ai đó GHÉT BẠN → Mở khóa 1 SIÊU NĂNG LỰC MỚI!",
+          badge: "LV.2 MỞ KHÓA",
+        };
+        b.sfx.push("ting", "chot_hit");
+      }
+
+      if (b.location === "san_truong") {
+        if (low.includes("chong day dung hai cai")) {
+          b.choreo = "pe_pushup_collapse"; b.cameraHint = "low_angle_power"; b.sfx.push("fall_crash");
+        } else if (low.includes("con kien bo") || low.includes("cuoi o len") || low.includes("dau gau khet tieng")) {
+          b.choreo = "pe_mock_laugh"; b.cameraHint = "diagonal_two_shot"; b.sfx.push("crowd_laugh");
+        } else if (propKey === "bang_thong_bao_vang" || low.includes("bang thong bao mau vang")) {
+          b.choreo = "sys_panel_gold"; b.cameraHint = "closeup_panel";
+        } else if (low.includes("lun sau xuong nen dat cung")) {
+          b.choreo = "pe_ground_sink"; b.cameraHint = "low_angle_power"; b.sfx.push("stamp");
+        } else if (low.includes("lao vut di nhu mot mui ten") || low.includes("thoi bay ca chiec mu") || low.includes("chay nuoc rut kieu gi") || low.includes("vua bay qua mat tao")) {
+          b.choreo = "pe_supersonic_sprint"; b.cameraHint = "action_track"; b.sfx.push("whoosh"); b.shockwave = true;
+        } else if (low.includes("buoc hut chan") || low.includes("vap vao chinh day giay") || hasAct("fall") || low.includes("sach vo trong cap bay tung toe") || low.includes("tu nga dap mat") || low.includes("dat bang") || low.includes("nam duoi dat") || low.includes("dua vo dung")) {
+          b.choreo = "gate_fake_trip"; b.cameraHint = low.includes("tu nga") ? "diagonal_two_shot" : "action_track";
+          if (hasAct("fall") || low.includes("sach vo")) b.sfx.push("fall_crash");
+          if (low.includes("ha ha ha") || low.includes("vo dung")) b.sfx.push("crowd_laugh");
+        } else if (b.sceneIndex === 0) {
+          b.choreo = "pe_exhausted_jog";
+        } else {
+          b.choreo = "gate_walk";
+        }
+      } else if (b.location === "lop_hoc") {
+        if (x2InMathClass && b.sceneIndex === x2MathSceneIdx) {
+          b.choreo = "class_math_board";
+          if (low.includes("cuoi o len") || low.includes("dot the")) b.sfx.push("crowd_laugh");
+          if (low.includes("ting! ting! ting!")) b.sfx.push("ting");
+        } else if (low.includes("dap manh tay xuong mat ban") || low.includes("an gian di duong tat")) {
+          b.choreo = "class_desk_slam"; b.sfx.push("stamp");
+        } else if (hasAct("snap_pencil") || low.includes("be gay ca but") || low.includes("cay but gay lam doi") || low.includes("cay but nay bi muc") || low.includes("giau hai ban tay")) {
+          b.choreo = "class_snap_pencil";
+          if (low.includes("rac!") || low.includes("gay lam doi")) b.sfx.push("crack");
+        } else if (low.includes("nha vo dich vo thuat") && (low.includes("cuoi gap nguoi") || low.includes("chin muoi do"))) {
+          b.choreo = "class_bow_90";
+        } else if (low.includes("xin chao tien boi")) {
+          b.choreo = "class_bow_90";
+        } else if (propKey === "bang_thong_bao_do" || low.includes("bang canh bao mau do") || (low.includes("1.024") && low.includes("512")) || low.includes("khen ngoi thi bi chia doi")) {
+          b.choreo = "sys_panel_red"; b.cameraHint = "closeup_panel";
+        } else if (low.includes("thay chu nhiem dan vao lop") || low.includes("hoc sinh moi chuyen truong") || low.includes("ban long") || low.includes("cao gan mot met tam") || low.includes("rut co lai")) {
+          b.choreo = "class_transfer_intro";
+        } else if (hasAct("glare_lock") || low.includes("khoa chat vao toi") || low.includes("manh thu dang rinh rap") || low.includes("sai buoc tien thang toi ban toi")) {
+          b.choreo = "class_transfer_glare";
+        } else if (b.sceneIndex === 1 && !b.sysPanel) {
+          b.choreo = "class_noon_sit";
+        }
+      } else if (b.location === "phong_ngu") {
+        if (low.includes("dap tay xuong ban") || low.includes("nut toac lam doi") || low.includes("cai ban hoc cua minh")) {
+          b.choreo = "bedroom_desk_split"; b.sfx.push("stamp", "wood_crack");
+        } else if (low.includes("bang dinh dan tam")) {
+          b.choreo = "bedroom_desk_tape";
+        } else if (low.includes("muoi hai gio dem") || low.includes("bang thong bao mau tim") || propKey === "bang_thong_bao_tim" || low.includes("mo khoa cap do hai") || low.includes("co bao nhieu dua dang ghet") || low.includes("sieu nang luc moi a")) {
+          b.choreo = "bedroom_midnight_purple";
+          if (propKey === "bang_thong_bao_tim") b.cameraHint = "closeup_panel";
+        } else if (low.includes("nam dai tren giuong") || low.includes("cuoc song binh yen") || low.includes("nham mat chuan bi ngu") || low.includes("chi can song khiem ton")) {
+          b.choreo = "bedroom_rest_bed";
+        } else {
+          b.choreo = "bedroom_calc_desk";
+        }
+      } else if (b.location === "phong_khach") {
+        if (hasAct("crush_jar") || low.includes("vo vun thanh bot min") || low.includes("cai lo nay bi nut") || low.includes("lo thuy tinh dom")) {
+          b.choreo = "living_jar_shatter";
+          if (low.includes("rac!") || low.includes("vo vun")) b.sfx.push("glass_shatter");
+        } else if (low.includes("tay nam cua phong ngu") || low.includes("bat tung khoi ban le") || low.includes("dong dat a") || low.includes("ban le bi moi an") || low.includes("sap luon cai nha")) {
+          b.choreo = "living_door_rip";
+          if (low.includes("ram!") || low.includes("bat tung")) b.sfx.push("stamp", "wood_crack");
+        } else {
+          b.choreo = "living_jar_handover";
+        }
+      } else if (b.location === "cong_vien") {
+        if (low.includes("nhay nhe mot cai") || low.includes("ngang ngon cay co thu")) {
+          b.choreo = "park_super_jump"; b.cameraHint = "action_track"; b.sfx.push("whoosh");
+        } else if (low.includes("dam gio mot cai") || low.includes("ap suat khong khi") || low.includes("vong tron sach bong")) {
+          b.choreo = "park_air_punch"; b.cameraHint = "low_angle_power"; b.sfx.push("boom"); b.shockwave = true;
+        } else if (low.includes("canh cay cao cach do nam muoi met") || low.includes("bong den dang cam dien thoai")) {
+          b.choreo = "park_tree_spy"; b.cameraHint = "high_angle_drama";
+        } else {
+          b.choreo = "park_leaf_control";
+        }
+      } else if (b.location === "hanh_lang") {
+        if (low.includes("gio chiec dien thoai") || low.includes("chieu doan video") || low.includes("mot nghin hoc sinh")) {
+          b.choreo = "hallway_show_phone";
+        } else if (hasAct("walk_out")) {
+          b.choreo = "hallway_walk_out";
+        } else {
+          b.choreo = "hallway_pull_confront";
+        }
+      } else if (b.location === "san_van_dong") {
+        if (low.includes("bung tay mot cai") || low.includes("man hinh led khong lo")) {
+          b.choreo = "stadium_led_video"; b.sfx.push("pop"); x2StadiumStage = "led_replay";
+        } else if (low.includes("bip! bip! bip!") || low.includes("hang nghin hoc sinh dong loat dung bat day") || low.includes("sieu nhan bi") || low.includes("bay duoc that kia") || low.includes("dinh qua bi oi") || low.includes("rut sach khong con mot giot") || low.includes("tro ve lam thang bi yeu ot") || b.milestones) {
+          b.choreo = "stadium_crowd_praise_drain"; b.sfx.push("crowd_cheer");
+        } else if (low.includes("cu dam cua long giang truot") || low.includes("ho sau hoam") || hasAct("dodge_roll") || low.includes("lan sang mot ben") || low.includes("lao toi voi toc do kinh hoang")) {
+          b.choreo = "stadium_crater_dodge"; b.sfx.push("boom"); x2StadiumStage = "crater";
+        } else if (low.includes("da quet cuc manh") || low.includes("hat vang ra xa nam met") || low.includes("nam tho hon hen") || low.includes("khong the thang noi muoi nghin")) {
+          b.choreo = "stadium_sweep_tumble"; b.sfx.push("punch", "fall_crash");
+        } else if (low.includes("vo anh cuoc") || low.includes("tao dang vo su") || low.includes("can than")) {
+          b.choreo = "stadium_kungfu_pose";
+        } else if (low.includes("ngang manh vao chan phai") || low.includes("up mat thang xuong vung bun") || low.includes("rach toac mot duong dai") || low.includes("quan dui hinh con vit") || low.includes("che lang dung mot giay") || hasAct("fall")) {
+          b.choreo = "stadium_self_trip_mud_ducks";
+          x2MudFace = true;
+          x2DuckBoxers = true;
+          if (low.includes("bich!") || hasAct("fall")) b.sfx.push("fall_crash");
+        } else if (low.includes("cuoi pha len") || low.includes("do lua dao") || low.includes("om bung cuoi") || propKey === "bang_thong_bao_vang" || low.includes("1.000 nguoi coi thuong")) {
+          b.choreo = "stadium_crowd_mock_overload";
+          b.sfx.push(propKey === "bang_thong_bao_vang" ? "ting" : "crowd_laugh");
+          if (low.includes("1.000 nguoi")) x2GoldenAura = true;
+        } else if (low.includes("khi ap mau vang kim") || low.includes("thoi bay sach toan bo bun dat") || low.includes("phanh gap lai") || low.includes("mat cat khong con mot giot mau") || low.includes("co tinh tu lam nhuc") || low.includes("tap hop du mot nghin khan gia")) {
+          b.choreo = "stadium_golden_awakening";
+          x2MudFace = false;
+          x2DuckBoxers = true;
+          x2GoldenAura = true;
+          if (low.includes("bung phat")) { b.sfx.push("boom", "ting"); b.shockwave = true; }
+        } else if (low.includes("gio dung mot ngon tay tro") || propKey === "ngon_tay" || low.includes("cham thang vao dau ngon tay toi") || low.includes("xung kich khong lo") || low.includes("chan dung muoi nghin lan") || low.includes("lan bui tan di")) {
+          b.choreo = "stadium_one_finger_block";
+          x2DuckBoxers = true;
+          x2GoldenAura = true;
+          b.cameraHint = propKey === "ngon_tay" ? "closeup_finger" : "low_angle_power";
+          if (low.includes("bum!")) { b.sfx.push("boom"); b.shockwave = true; }
+        } else if (low.includes("bung nhe vao tran long") || low.includes("coc!") || low.includes("ngat lim") || low.includes("bao tai bong") || (b.sceneIndex >= 10 && hasAct("fall") && (b.actions || []).some((a) => a.who === "Long"))) {
+          b.choreo = "stadium_forehead_flick";
+          x2DuckBoxers = true;
+          x2GoldenAura = true;
+          if (low.includes("coc!")) b.sfx.push("coc");
+        } else if (low.includes("om chat lay bung") || low.includes("dau bung qua") || low.includes("say nang tu ngat")) {
+          b.choreo = "stadium_fake_bellyache";
+          x2DuckBoxers = true;
+        } else if (low.includes("linh chay voi tu khan dai") || low.includes("quy xuong ben canh") || low.includes("thay het roi day nhe") || low.includes("suyt! noi nho thoi") || low.includes("do ngoc mac quan dui con vit") || low.includes("vui den the")) {
+          b.choreo = "stadium_linh_kneel";
+          x2DuckBoxers = true;
+          if (low.includes("ting!")) b.sfx.push("ting");
+        } else if (low.includes("cham rai buoc toi") || low.includes("vi than thuc su") || low.includes("chieu manh nhat cua tao") || low.includes("nghe nay long")) {
+          b.choreo = "stadium_god_walk";
+          x2DuckBoxers = true;
+          x2GoldenAura = true;
+        } else if (low.includes("con kien the nao") || hasAct("rush_in") || low.includes("don nhan suc manh muoi nghin")) {
+          b.choreo = "stadium_crater_dodge";
+          b.sfx.push("whoosh");
+        } else {
+          b.choreo = "stadium_mic_intro";
+        }
+        b.mudFace = x2MudFace;
+        b.duckBoxers = x2DuckBoxers;
+        b.goldenAura = x2GoldenAura;
+        b.stadiumStage = x2StadiumStage;
+      }
+    }
+
+    // Choreographies & dramatic SFX (skip legacy breath story rules if already mapped by x2 story)
+    if (b.choreo) {
+      // Keep explicit x2 choreography
+    } else if (low.includes("nem cuc tay")) {
       b.choreo = "throw_eraser";
       b.cameraHint = "wide";
       b.sfx.push("throw");
@@ -1454,15 +1732,30 @@ function assignCinematicCameras(parsed) {
       lastCam = b.cameraHint;
       continue;
     }
-    if (b.choreo || (b.prop && b.prop.key && b.prop.key !== "overhead_number_focus")) {
-      lastCam = b.cameraHint;
-      continue;
-    }
-    if (b.prop && b.prop.key === "overhead_number_focus") {
-      b.cameraHint = "closeup_emotion";
-      lastCam = b.cameraHint;
-      continue;
-    }
+      if (b.prop && b.prop.key === "overhead_number_focus") {
+        b.cameraHint = "closeup_emotion";
+        lastCam = b.cameraHint;
+        continue;
+      }
+      if (b.choreo === "stadium_one_finger_block" && b.prop && b.prop.key === "ngon_tay") {
+        b.cameraHint = "closeup_finger";
+        lastCam = b.cameraHint;
+        continue;
+      }
+      if (b.choreo === "sys_panel_gold" || b.choreo === "sys_panel_red" || (b.sysPanel && b.prop && b.prop.key && b.prop.key.startsWith("bang_thong_bao"))) {
+        b.cameraHint = "closeup_panel";
+        lastCam = b.cameraHint;
+        continue;
+      }
+      // Rotate camera framing continuously even on choreographed beats (except macro lock-offs!)
+      if (b.choreo && !b.choreo.startsWith("pe_") && !b.choreo.startsWith("class_") && !b.choreo.startsWith("bedroom_") && !b.choreo.startsWith("gate_") && !b.choreo.startsWith("living_") && !b.choreo.startsWith("park_") && !b.choreo.startsWith("hallway_") && !b.choreo.startsWith("stadium_")) {
+        lastCam = b.cameraHint;
+        continue;
+      }
+      if (b.prop && b.prop.key && b.prop.key !== "overhead_number_focus" && !b.prop.key.startsWith("bang_thong_bao") && b.prop.key !== "ngon_tay") {
+        lastCam = b.cameraHint;
+        continue;
+      }
 
     let pick = "";
     const low = stripNorm(b.text);
@@ -1703,7 +1996,13 @@ function inferGenericBeat(b, parsed) {
     else b.cameraHint = cycle[b.id % cycle.length];
   }
 
-  b.activeActor = actor;
+    const isX2Beat = b.choreo && /^(pe_|class_|bedroom_|gate_|living_|park_|hallway_|stadium_|sys_panel_)/.test(b.choreo);
+    if (isX2Beat) {
+      // Avoid bogus auto-prop spawning inside NaruTOI x2 story when props are rendered natively in 3D sets
+      if (b.prop && b.prop.key) autoProp = b.prop.key;
+      else autoProp = "";
+    }
+    b.activeActor = actor;
   b.targetActor = target;
   b.inferredPose = pose;
   b.motionTrack = motionTrack;

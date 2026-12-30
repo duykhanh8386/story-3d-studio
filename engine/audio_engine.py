@@ -8,6 +8,7 @@ import os
 import subprocess
 import sys
 import wave
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Callable
 
@@ -244,16 +245,20 @@ def _default_voice_for_speaker(speaker: str, preset: str, cast_map: dict[str, st
         return (fem_v if is_female else male_v), 1.0
     if preset.startswith("capcut:vi") or preset == "vi_default" or not preset:
         if is_female:
-            return "capcut:vi:BV074_streaming", 1.0
+            return ("capcut:vi:BV074_streaming", 0.94 if any(k in s_low for k in ("mẹ", "me", "bà", "cô")) else 1.02)
+        if any(k in s_low for k in ("thầy", "thay")):
+            return "capcut:vi:BV075_streaming", 0.88
+        if any(k in s_low for k in ("long",)):
+            return "capcut:vi:BV075_streaming", 0.92
         if any(k in s_low for k in ("bố", "bo", "cha")):
-            return "capcut:vi:BV075_streaming", 0.90
+            return "capcut:vi:BV075_streaming", 0.86
         if any(k in s_low for k in ("cướp", "cuop", "trộm")):
-            return "capcut:vi:BV075_streaming", 0.85
+            return "capcut:vi:BV075_streaming", 0.84
         if any(k in s_low for k in ("hùng", "hung", "khôi", "khoi")):
             return "capcut:vi:BV075_streaming", 0.95
         if speaker == "Người kể":
             return "capcut:vi:BV075_streaming", 1.0
-        return "capcut:vi:BV075_streaming", 1.05
+        return "capcut:vi:BV075_streaming", 1.06
     return preset, 1.0
 
 
@@ -332,8 +337,8 @@ def synthesize_event_voices(
     work_dir.mkdir(parents=True, exist_ok=True)
     cache_dir.mkdir(parents=True, exist_ok=True)
 
-    durations: list[float] = []
-    lip_syncs: list[list[float]] = []
+    durations: list[float] = [0.0] * len(events)
+    lip_syncs: list[list[float]] = [[] for _ in events]
     audio_map: dict[int, np.ndarray] = {}
 
     spoken_indices = [i for i, e in enumerate(events) if e.get("type") in ("narrate", "dialogue", "thought")]
@@ -341,19 +346,16 @@ def synthesize_event_voices(
     done_spoken = 0
 
     for i, ev in enumerate(events):
-        if check_control is not None:
-            check_control()
         etype = ev.get("type")
         if etype == "silent":
             s_dur = float(ev.get("silentDur") or ev.get("dur") or 2.6)
-            durations.append(round(max(0.8, min(12.0, s_dur)), 3))
-            lip_syncs.append([])
-            continue
-        if etype not in ("narrate", "dialogue", "thought"):
-            durations.append(2.4 if etype == "chapter" else 4.6)
-            lip_syncs.append([])
-            continue
+            durations[i] = round(max(0.8, min(12.0, s_dur)), 3)
+        elif etype not in ("narrate", "dialogue", "thought"):
+            durations[i] = 2.4 if etype == "chapter" else 4.6
 
+    def _synth_one(i: int) -> tuple[int, str, np.ndarray, float, list[list]]:
+        ev = events[i]
+        etype = ev.get("type")
         text = str(ev.get("displayText") or ev.get("text") or "").strip()
         speaker = str(ev.get("speaker") or "Người kể").strip()
         voice_id, pitch = _default_voice_for_speaker(speaker, voice_preset, cast_voices or {}, target_lang=target_lang)
@@ -379,26 +381,28 @@ def synthesize_event_voices(
             if len(y) == 0:
                 raise RuntimeError("Empty WAV")
         except Exception as exc:
-            # Graceful fallback tone/silence so one transient TTS failure never aborts a 10-min render
             print(f"[audio] TTS warn ev {i} ({speaker}): {exc}", flush=True)
             dur_est = max(1.6, len(text.split()) * 0.30)
             y = np.zeros(int(dur_est * SR), dtype=np.float32)
 
-        # Trim leading/trailing TTS silence + Active-speech RMS norm (-19 dBFS) + soft limiter
         y = _trim_tts_silence(y, top_db=45.0, pre_ms=40.0, post_ms=60.0, fade_ms=12.0)
         y = _normalize_active_speech(y, -19.0)
-        # Subtle indoor early-reflection on indoor character dialogue only (skip Người kể & outdoor)
         if etype == "dialogue" and speaker != "Người kể" and str(ev.get("location") or "") in INDOOR_LOCS:
             y = _apply_indoor_early_reflection(y)
+        return i, speaker, y, round(len(y) / SR, 3), _extract_lip_sync(y)
 
-        audio_map[i] = y
-        durations.append(round(len(y) / SR, 3))
-        lip_syncs.append(_extract_lip_sync(y))
-
-        done_spoken += 1
-        if on_progress:
-            pct = 5 + int((done_spoken / total_spoken) * 40)
-            on_progress(pct, f"Tạo giọng ({done_spoken}/{total_spoken}): {speaker}")
+    # Bounded parallel TTS synthesis (4x faster on long 150-200 beat screenplays!)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for i, speaker, y, dur_s, lip_s in pool.map(_synth_one, spoken_indices):
+            if check_control is not None:
+                check_control()
+            audio_map[i] = y
+            durations[i] = dur_s
+            lip_syncs[i] = lip_s
+            done_spoken += 1
+            if on_progress and (done_spoken % 4 == 0 or done_spoken == total_spoken):
+                pct = 5 + int((done_spoken / total_spoken) * 40)
+                on_progress(pct, f"Tạo giọng ({done_spoken}/{total_spoken}): {speaker}")
 
     return durations, lip_syncs, audio_map
 
@@ -418,6 +422,7 @@ REAL_SFX_FILES = {
     "candy_scatter": "candy_scatter.ogg",
     "glass_clink": "glass_clink.ogg",
     "glass_crash": "glass_crash.ogg",
+    "glass_shatter": "glass_crash.ogg",
     "howling_wind": "howling_wind.ogg",
     "ocean_waves": "ocean_waves.ogg",
     "stamp": "stamp_thud.ogg",
@@ -425,6 +430,7 @@ REAL_SFX_FILES = {
     "car_engine": "truck_engine.ogg",
     "truck_engine": "truck_engine.ogg",
     "wood_crack": "wood_crack.ogg",
+    "crack": "wood_crack.ogg",
     "wood_creak": "wood_creak.ogg",
 }
 
@@ -579,6 +585,38 @@ def _make_sfx(name: str, ffmpeg: str = "ffmpeg") -> np.ndarray:
         c2 = rng.standard_normal(n).astype(np.float32) * np.exp(-((t - 0.095) ** 2) / 0.00025) * 0.50
         ring = np.sin(2 * np.pi * 1850 * t) * np.exp(-((t - 0.03) ** 2) / 0.0008) * 0.16
         return (c1 + c2 + ring).astype(np.float32)
+    # --- v8.0.0 System Panel & Action SFX (ting, alarm_beep, boom, coc, crowd_laugh, crowd_cheer) ---
+    if name == "ting":
+        n = int(0.55 * SR)
+        t = np.arange(n) / SR
+        c1 = np.sin(2 * np.pi * 1568 * t) * np.exp(-t * 6.5) * 0.45
+        c2 = np.sin(2 * np.pi * 2349 * t) * np.exp(-t * 8.0) * 0.32
+        c3 = np.sin(2 * np.pi * 3136 * t) * np.exp(-t * 11.0) * 0.16
+        return ((c1 + c2 + c3) * _env(n, 0.004, 0.12)).astype(np.float32)
+    if name == "alarm_beep":
+        n = int(0.42 * SR)
+        t = np.arange(n) / SR
+        pulse = ((t < 0.15) | (t > 0.22)).astype(np.float32)
+        sig = (np.sin(2 * np.pi * 880 * t) * 0.48 + np.sin(2 * np.pi * 660 * t) * 0.24) * pulse
+        return (sig * _env(n, 0.006, 0.04)).astype(np.float32)
+    if name == "boom":
+        n = int(0.75 * SR)
+        t = np.arange(n) / SR
+        sub = np.sin(2 * np.pi * np.cumsum(115 * np.exp(-t * 4.5) + 32) / SR) * np.exp(-t * 3.2) * 0.85
+        air = np.convolve(rng.standard_normal(n).astype(np.float32), np.ones(14) / 14, mode="same") * np.exp(-t * 4.5) * 0.55
+        return ((sub + air) * _env(n, 0.004, 0.20)).astype(np.float32)
+    if name == "coc":
+        n = int(0.14 * SR)
+        t = np.arange(n) / SR
+        knock = np.sin(2 * np.pi * np.cumsum(480 * np.exp(-t * 32) + 180) / SR) * np.exp(-t * 28) * 0.72
+        return knock.astype(np.float32)
+    if name in ("crowd_laugh", "crowd_cheer"):
+        n = int(1.6 * SR)
+        t = np.arange(n) / SR
+        burst = np.convolve(rng.standard_normal(n).astype(np.float32), np.ones(10) / 10, mode="same")
+        mod_f = 6.5 if name == "crowd_laugh" else 4.2
+        mod = 0.35 + 0.65 * np.abs(np.sin(2 * np.pi * mod_f * t))
+        return (burst * mod * _env(n, 0.12, 0.4) * 0.26).astype(np.float32)
     return np.zeros(int(0.1 * SR), dtype=np.float32)
 
 

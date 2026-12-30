@@ -1,162 +1,310 @@
-TÊN: Sẽ ra sao nếu tôi có thể ngưng đọng thời gian nhưng chỉ khi nín thở
+TÊN: Sẽ ra sao nếu mỗi khi ai đó coi thường tôi sức mạnh của tôi lại tăng gấp đôi
 NHẠC: kịch tính
 GIỌNG KỂ: Quốc Tuấn
 VAI: Bi = bạn nam, giọng Quốc Tuấn
 VAI: Hùng = đầu gấu
 VAI: Linh = bạn nữ
+VAI: Thầy = thầy giáo
+VAI: Mẹ = mẹ
 VAI: Bố = bố
-VAI: Cướp = tên cướp, giọng Thanh Bình
+VAI: Long = cao thủ chuyển trường, giọng Thanh Bình
 
-PHẦN: Mười tám giây đứng yên
-CẢNH: lớp học, sáng | Bi, Hùng
+============================================================
+GIAI ĐOẠN 1: PHÁT HIỆN SỨC MẠNH & CHIẾN DỊCH CÀY CẤP (PHÚT 0 - 7)
+============================================================
+
+PHẦN: Con số kỳ lạ trong giờ thể dục
+CẢNH: sân trường, sáng | Bi, Hùng, Thầy
+[Bi: chạy bộ]
+KỂ: Tôi tên Bi. Nếu trường tôi có giải thưởng cho học sinh *yếu ớt nhất lịch sử*, tôi chắc chắn sẽ giữ cúp vô địch suốt ba năm cấp ba mà không có đối thủ.
+KỂ: Cao một mét sáu, nặng chưa tới bốn lăm ký. Chạy bền một vòng sân đã thở không ra hơi, chống đẩy đúng hai cái là tay run bần bật rồi úp mặt xuống đất.
+KỂ: Sáng thứ hai hôm đó là tiết thể dục kiểm tra chạy bốn trăm mét. Trời nắng như đổ lửa. Mới chạy được nửa vòng, hai chân tôi đã nặng như đeo hai tảng đá.
+Thầy (nghiêm): Em Bi! Đừng có đi bộ nữa! Cố chạy nốt nửa vòng cuối đi, cả lớp đang đợi em đấy!
+[Bi: thở dốc]
+KỂ: Tôi cắn răng lê từng bước một. Đứng ở vạch đích, đám con trai trong lớp đã chạy xong từ đời nào, đang đứng khoanh tay nhìn tôi cười cợt.
+KỂ: Nổi bật nhất là thằng Hùng — đầu gấu khét tiếng của khối, cao to gấp đôi tôi và luôn coi tôi là bao cát giải trí mỗi ngày.
+Hùng (cười): Thầy ơi, tha cho nó đi! Nhìn nó chạy cứ như con kiến bò ấy, gió thổi nhẹ chắc cũng bay mất xác sang trường bên cạnh luôn rồi!
+KỂ: Cả lớp cười ồ lên. Mặt tôi đỏ bừng vì xấu hổ, chỉ muốn có cái lỗ nào dưới đất để chui xuống ngay lập tức.
+KỂ: Nhưng đúng giây phút thằng Hùng vừa dứt lời chê bai, một tiếng *ting* trong trẻo nhưng chói tai bỗng vang lên ngay trong đầu tôi.
+CẬN: bảng thông báo
+KỂ: Trước mắt tôi đột nhiên hiện ra một bảng thông báo màu vàng phát sáng lơ lửng giữa không trung: *"Bạn vừa bị coi thường. Sức mạnh hiện tại: nhân đôi!"*
+NGHĨ (Bi): Cái quái gì thế này? Mình chạy nắng quá nên bị sốc nhiệt sinh ra ảo giác à?
+KỂ: Tôi lắc mạnh đầu, chống tay xuống nền đất định đứng thẳng dậy. Nhưng tôi vừa dùng một chút lực, bàn tay tôi đột nhiên *lún sâu xuống nền đất cứng* như chạm vào bùn mềm!
+Bi (ngạc nhiên): Ơ... sao tự nhiên người mình nhẹ bẫng thế này?! Mệt mỏi đâu hết rồi?!
+KỂ: Tôi thử nhấc chân bước một bước về phía trước. Cả cơ thể tôi lập tức lao vút đi như một mũi tên bắn ra từ cung, lướt qua vạch đích nhanh đến mức thổi bay cả chiếc mũ lưỡi trai trên đầu thằng Hùng!
+Thầy (ngạc nhiên): Ối giời ơi! Em Bi! Em vừa chạy nước rút kiểu gì mà nhanh hơn cả vận động viên thế kia?!
+Hùng (ngạc nhiên): Cái gì vừa bay qua mặt tao thế?!
+
+CẢNH: lớp học, trưa | Bi, Hùng, Linh
 [Bi: ngồi]
-KỂ: Tôi tên Bi. Cả trường gọi tôi là *thằng yếu ớt nhất khối*.
-KỂ: Cho đến sáng hôm đó, khi thằng Hùng đầu gấu ném cục tẩy thẳng vào đầu tôi.
-[Hùng: ném đồ]
-Hùng (cười): Tránh ra xem nào, đồ rùa bò!
-KỂ: Tôi giật mình, hít một hơi thật sâu để hét lên. Và rồi *cả thế giới tắt tiếng*.
-CẬN: cục tẩy
-KỂ: Cục tẩy lơ lửng cách mũi tôi đúng một phân. Cả lớp hóa *trắng đen*.
-NGHĨ (Bi): Chuyện gì thế này? Mọi người đóng băng hết rồi à?
-KỂ: Tôi vừa thở hắt ra một cái, cục tẩy lập tức bay sượt qua tai.
-NGHĨ (Bi): Khoan đã. Mỗi khi mình *nín thở*, thời gian sẽ dừng lại!
+KỂ: Tôi ngồi bệt xuống ghế trong lớp, tim vẫn đập thình thịch. Tôi vẫn nghĩ lúc nãy mình chỉ gặp may hoặc cơ thể tiết ra chất gì đó khi quá mệt.
+KỂ: Cho đến giờ nghỉ trưa, thằng Hùng nghênh ngang bước tới bàn tôi, đập mạnh tay xuống mặt bàn.
+Hùng (cười): Ê Bi, lúc nãy mày ăn gian đi đường tắt phải không? Thứ yếu nhớt như mày mà chạy nhanh thế được á? Nằm mơ đi con!
+KỂ: *Ting!* Bảng thông báo màu vàng lại hiện ra ngay trước mắt tôi: *"Bạn vừa bị coi thường. Sức mạnh hiện tại: nhân bốn!"*
+KỂ: Ngay lúc đó, thằng đàn em đi theo Hùng cũng chỉ vào cánh tay tôi cười khẩy.
+Hùng (cười): Nhìn cái tay bé như que tăm kia kìa, xách cái cặp sách còn không nổi mà bày đặt chạy nhanh!
+KỂ: *Ting!* *"Sức mạnh hiện tại: nhân tám!"*
+[Bi: cầm bút]
+KỂ: Một luồng nhiệt ấm áp chạy dọc khắp cơ bắp tôi. Tôi giật mình bóp nhẹ cây bút chì gỗ đang cầm trên tay. *Rắc!* Cây bút gãy làm đôi, vụn gỗ rơi lả tả xuống vở như thể nó làm bằng bánh quy.
+Linh (ngạc nhiên): Bi ơi, cậu làm gì mà bẻ gãy cả bút thế? Cậu đang bực mình chuyện thằng Hùng à?
+Bi (cười): À... không có gì đâu Linh, tại cây bút này bị mục sẵn ấy mà!
+KỂ: Linh là lớp trưởng, cũng là người duy nhất trong lớp hay bênh vực tôi. Tôi cố gắng giấu hai bàn tay đang run lên vì phấn khích xuống dưới gầm bàn.
+NGHĨ (Bi): Không phải ảo giác! Không hề là ảo giác! Cứ mỗi lần có ai đó chê bai hay coi thường mình, sức mạnh của mình lập tức *tăng gấp đôi*!
 
+PHẦN: Kế hoạch cày cấp điên rồ
 CẢNH: phòng ngủ, tối | Bi
 [Bi: ngồi]
-KỂ: Tôi có siêu năng lực. Nhưng có một vấn đề rất lớn.
-KỂ: Thể lực tôi quá tệ. Tôi chỉ nín thở được đúng *mười tám giây*.
-NGHĨ (Bi): Mười tám giây thì làm được gì? Phải luyện phổi thôi!
-KỂ: Suốt một tháng trời, tôi tập bơi, thổi bóng bay, ngâm mặt vào chậu nước.
+KỂ: Tan học về đến nhà, tôi khóa trái cửa phòng, lấy ngay cuốn vở nháp ra ngồi tính toán.
+KỂ: Tôi vốn dốt toán, nhưng hôm nay đầu óc tôi bỗng minh mẫn lạ thường. Tôi viết ra con số một tượng trưng cho sức mạnh bình thường của tôi lúc sáng.
+BẢNG: Bảng nhân đôi sức mạnh của Bi | ghi chú: Mỗi lần bị coi thường = x2
++ Lần 1 = Sức mạnh x2 (Chạy nhanh gấp đôi người thường)
++ Lần 3 = Sức mạnh x8 (Bẻ gãy bút chì bằng hai ngón tay)
++ Lần 5 = Sức mạnh x32 (Nhấc bổng chiếc xe máy dễ dàng)
++ Lần 10 = Sức mạnh x1.024 (Nâng được cả một chiếc xe tải)
++ *Lần 20 = Sức mạnh x1.048.576 (Ngang ngửa siêu nhân)
+NGHĨ (Bi): Trời ơi! Cấp số nhân! Chỉ cần bị chê đúng mười lần, mình đã mạnh gấp hơn một nghìn lần người thường! Còn hai mươi lần thì... mình có thể đấm vỡ cả thiên thạch luôn mất!
+KỂ: Tôi phấn khích đến mức suýt nhảy cẫng lên, nhưng rồi tôi chợt khựng lại. Một vấn đề cực kỳ nghiêm trọng vừa hiện ra trong đầu tôi.
+NGHĨ (Bi): Khoan đã. Nếu mình ra ngoài thể hiện sức mạnh, đánh bại thằng Hùng, mọi người sẽ sợ mình, sẽ nể phục mình. Mà một khi họ nể mình thì họ sẽ *ngừng coi thường mình*!
+KỂ: Tôi đập tay xuống bàn một cái... *Rầm!* Mặt bàn gỗ dày ba phân lập tức nứt toác làm đôi!
+Bi (lo): Ối giời ơi! Cái bàn học của mình! Chết rồi, mẹ mà thấy là ăn đòn chắc!
+KỂ: Tôi vội vàng lấy băng dính dán tạm cái bàn lại, mồ hôi túa ra như tắm. Từ giây phút đó, tôi đề ra một chiến lược sống còn.
+NGHĨ (Bi): Mình phải tiếp tục giả vờ yếu ớt! Thậm chí phải diễn cho thật hậu đậu, thật ngốc nghếch để cả trường liên tục coi thường mình. Đó là cách duy nhất để "cày cấp"!
+
+CẢNH: sân trường, sáng | Bi, Hùng, Linh
+[Bi: đi bộ]
+KỂ: Sáng hôm sau, tôi chính thức bắt đầu chiến dịch *"xin lời chê"*.
+KỂ: Vừa bước qua cổng trường, thấy nhóm thằng Hùng đang đứng tụ tập, tôi lập tức cố tình bước hụt chân, vấp vào chính dây giày của mình rồi ngã lăn quay ra sân gạch.
+[Bi: ngã]
+KỂ: Sách vở trong cặp bay tung tóe khắp nơi. Thằng Hùng thấy thế thì mừng như bắt được vàng.
+Hùng (cười): Ha ha ha! Nhìn thằng ngốc kìa! Đi trên đường bằng phẳng mà cũng tự ngã đập mặt xuống đất được!
+KỂ: *Ting! Sức mạnh hiện tại: nhân mười sáu!*
+NGHĨ (Bi): Ngon! Tiếp đi Hùng ơi, chửi mạnh lên nữa đi!
+Hùng (cười): Thật sự không hiểu sao trên đời lại có đứa vô dụng, tay chân lóng ngóng như mày! Chắc ở nhà mẹ mày vẫn phải đút cơm cho ăn quá!
+KỂ: *Ting! Sức mạnh hiện tại: nhân ba mươi hai!*
+KỂ: Tôi nằm dưới đất, mặt cúi gầm xuống giả vờ đau khổ, nhưng thực ra trong lòng đang cười khoái chí.
+KỂ: Vào đến tiết toán, thầy giáo viết một bài phương trình cực dễ lên bảng. Tôi xung phong giơ tay lên giải, rồi cố tình viết đáp án một cộng một bằng... ba!
+Thầy (ngạc nhiên): Em Bi! Em học lớp mười rồi mà tính kiểu gì ra kết quả này thế hả?
+KỂ: Cả lớp lập tức xì xào cười ồ lên: *"Dốt thế!"*, *"Đầu óc có vấn đề à?"*, *"Hết thuốc chữa rồi!"*.
+KỂ: Tiếng *Ting! Ting! Ting!* vang lên liên hoàn trong đầu tôi nghe êm tai như tiếng nhạc giao hưởng.
 MỐC:
++ 8 giờ sáng = Sức mạnh x64
++ 9 giờ sáng = Sức mạnh x256
++ 11 giờ trưa = Sức mạnh x1.024
+KỂ: Chỉ trong đúng một buổi sáng diễn sâu, sức mạnh của tôi đã chính thức vượt mốc *một nghìn lần* người thường!
+Linh (lo): Bi ơi, sao hôm nay cậu lạ thế? Lúc nãy ngã đau lắm à, sao lên bảng lại tính nhầm cả phép cộng đơn giản thế kia?
+Bi (cười): À... tại tối qua tớ ngủ muộn nên đầu óc hơi quay cuồng chút thôi Linh ạ, không sao đâu!
+NGHĨ (Bi): Xin lỗi Linh nhé, tớ cũng không muốn mất hình tượng trước mặt cậu đâu, nhưng vì đại nghiệp siêu nhân nên phải chịu khó một chút!
 
-* Tuần thứ nhất = nín thở được ba mươi giây
-* Tuần thứ hai = nín thở được hai phút
-* Tuần thứ tư = nín thở được ba phút ba mươi giây
-KỂ: Ba phút rưỡi trong thế giới đứng yên. Giờ thì *tôi là vị thần*.
+PHẦN: Tai nạn dở khóc dở cười ở nhà
+CẢNH: phòng khách, tối | Bi, Mẹ, Bố
+[Bi: đi vào]
+KỂ: Sức mạnh tăng lên một nghìn lần chỉ sau một đêm mang lại một rắc rối mà tôi không hề lường trước: tôi *hoàn toàn không kiểm soát được lực tay của mình*.
+KỂ: Tối hôm đó vừa bước vào nhà, mẹ tôi đã từ trong bếp đi ra, trên tay cầm một lọ thủy tinh đựng dưa muối.
+Mẹ (cười): Bi về rồi à con? Mở hộ mẹ cái nắp lọ này với, mẹ vặn mãi mà nó chặt cứng không ra.
+Bi (bình thường): Dạ, để con mở cho mẹ.
+[Bi: cầm lọ]
+KỂ: Tôi tự nhủ phải hết sức nhẹ nhàng. Tôi dùng lực nhỏ nhất có thể, nhẹ như đang chạm vào cánh một con bướm.
+KỂ: *RẮC!* Không có tiếng mở nắp nào cả. Toàn bộ cái lọ thủy tinh bỗng vỡ vụn thành bột mịn ngay trên lòng bàn tay tôi, chỉ còn lại cục dưa muối nằm gọn lỏn.
+Mẹ (ngạc nhiên): Trời đất ơi! Cái lọ này bị nứt từ trước à?! Tay con có bị đứt chỗ nào không?!
+Bi (lo): Dạ không, con không sao mẹ ạ! Chắc lọ thủy tinh dởm đấy, để con đi lấy chổi quét ngay!
+KỂ: Tôi hoảng hốt quay người chạy vào phòng lấy chổi, tiện tay nắm lấy tay nắm cửa phòng ngủ kéo nhẹ ra.
+KỂ: *RẦM!* Cả cánh cửa gỗ lim nặng cả tạ bật tung khỏi bản lề, bay thẳng vào tường làm rơi cả bức tranh treo phòng khách!
+Bố (ngạc nhiên): Cái quái gì thế?! Nhà mình có động đất à?! Sao cánh cửa lại nằm dưới đất thế kia Bi?!
+Bi (lo): Dạ... hình như bản lề bị mối ăn hết rồi bố ạ! Con xin lỗi!
+NGHĨ (Bi): Nguy to rồi! Nếu không tập kiểm soát sức mạnh ngay đêm nay, chắc sáng mai mình làm sập luôn cái nhà này mất!
 
-PHẦN: Vị thần của trường học
-CẢNH: lớp học, sáng | Bi
-[Bi: đi lại]
-KỂ: Hôm thi cuối kỳ, tôi hít một hơi sâu, đứng dậy đi dạo một vòng xem bài lớp trưởng.
-KỂ: Quay về chỗ ngồi, thở phào. Kết quả: *mười điểm tuyệt đối*.
+============================================================
+GIAI ĐOẠN 2: CAO TRÀO & KẺ CHUYỂN TRƯỜNG BÍ ẨN (PHÚT 7 - 14)
+============================================================
 
-CẢNH: căng tin, trưa | Bi, Hùng
-[Hùng: đi tới]
-Hùng (cười): Đi đứng kiểu gì đấy? Muốn ăn đòn à?
-KỂ: Nó định ngáng chân tôi. Tôi lập tức *nín thở*.
-CẬN: dây giày
-KỂ: Tôi thản nhiên đổi khay canh sang tay nó, buộc hai dây giày của nó vào nhau, rồi lùi lại thở ra.
-[Hùng: ngã]
-Hùng (giận): Á! Cái quái gì thế này?!
-KỂ: Cả căng tin cười ồ lên. Cảm giác trả đũa thật sự *rất đã*.
+CẢNH: công viên, đêm | Bi
+[Bi: tập luyện]
+KỂ: Đêm đó, đợi bố mẹ ngủ say, tôi lẻn ra công viên vắng vẻ phía sau khu phố để tập điều khiển cơ thể.
+KỂ: Tôi thử hít sâu rồi nhún chân nhảy nhẹ một cái. *Vút!* Cơ thể tôi bay thẳng lên không trung, cao ngang ngọn cây cổ thụ mười mấy mét, rồi đáp xuống bãi cỏ êm ru không một tiếng động.
+KỂ: Tôi thử vung tay đấm gió một cái. Một luồng áp suất không khí mạnh kinh khủng bắn ra, thổi bay toàn bộ lá khô và rác trong bán kính hai mươi mét thành một vòng tròn sạch bong!
+Bi (cười): Quá đỉnh! Hóa ra cảm giác làm siêu nhân là như thế này!
+KỂ: Tôi tập nâng một chiếc lá rơi mà không làm rách nó, tập cầm một cành cây khô mà không làm gãy. Đến gần sáng, tôi đã có thể kiểm soát lực tay ở mức an toàn.
+KỂ: Tôi cứ ngỡ mình đã nắm trong tay lỗ hổng hoàn hảo nhất của vũ trụ, chuẩn bị bước vào thời kỳ hoàng kim của cuộc đời.
+KỂ: Nhưng tôi không hề biết rằng, ngay trên cành cây cao cách đó năm mươi mét, có một bóng đen đang cầm điện thoại *quay lại toàn bộ cảnh tôi nhảy lên không trung*.
 
-CẢNH: sân trường, chiều | Bi, Linh
-[Linh: đi bộ]
-KỂ: Đỉnh cao là chiều hôm ấy. Một chậu hoa rơi từ tầng ba thẳng xuống đầu Linh, người tôi thích.
-KỂ: Tôi nín thở, chạy hết tốc lực, bế Linh sang một bên rồi giả vờ như mình có phản xạ siêu nhân.
-Linh (ngạc nhiên): Cậu nhanh quá! Cảm ơn cậu nhiều lắm, Bi!
-Bi (cười): Có gì đâu, chuyện nhỏ ấy mà.
-KỂ: Tôi cứ nghĩ không ai chạm vào mình được nữa. Cho đến *chủ nhật tuần đó*.
+PHẦN: Học sinh mới với ánh mắt đáng sợ
+CẢNH: lớp học, sáng | Bi, Thầy, Long
+[Thầy: đi vào]
+KỂ: Sáng thứ hai tuần sau, vừa vào tiết sinh hoạt đầu tuần, thầy chủ nhiệm dẫn vào lớp một học sinh mới chuyển trường.
+Thầy (cười): Cả lớp trật tự! Đây là bạn Long, mới chuyển từ thành phố khác về. Bạn Long là nhà vô địch võ thuật trẻ cấp thành phố đấy, các em học hỏi bạn nhé!
+KỂ: Cả lớp lập tức ồ lên trầm trồ. Long cao gần một mét tám, gương mặt điển trai lạnh lùng, bắp tay cuồn cuộn sau lớp áo đồng phục.
+KỂ: Ngay cả thằng Hùng đầu gấu ngồi cuối lớp cũng phải rụt cổ lại, không dám ho he một tiếng nào khi thấy khí chất áp đảo của Long.
+[Long: nhìn Bi]
+KỂ: Nhưng điều khiến sống lưng tôi lạnh toát không phải là vẻ ngoài của cậu ta.
+KỂ: Ngay khi vừa bước qua cửa lớp, Long không thèm nhìn ai khác. Ánh mắt sắc lạnh như dao của cậu ta lập tức *khóa chặt vào tôi*.
+KỂ: Suốt hai tiết học đầu, tôi luôn có cảm giác như có một con mãnh thú đang rình rập phía sau lưng.
+KỂ: Vừa hết tiết hai, tiếng trống ra chơi vừa điểm, Long lập tức đứng dậy. Cậu ta không đi kết bạn với mấy đứa con gái đang vây quanh, mà sải bước tiến thẳng tới bàn tôi.
+KỂ: Trước sự ngỡ ngàng đến rơi cả cằm của cả lớp, nhà vô địch võ thuật cúi gập người chín mươi độ trước mặt tôi, cất giọng vang dội.
+Long (nghiêm): Xin chào tiền bối! Em đã nghe danh anh từ lâu. Anh thực sự là người mạnh nhất, tài giỏi nhất ngôi trường này!
+[Bi: ngạc nhiên]
+KỂ: Cả lớp chết lặng như tờ. Thằng Hùng trợn tròn mắt như vừa thấy người ngoài hành tinh.
+KỂ: Còn tôi thì *đứng hình hoàn toàn* khi nghe một tiếng *BÍP!* trầm đục, chói tai vang lên ngay trong đầu.
+CẬN: bảng thông báo màu đỏ
+KỂ: Trước mắt tôi không phải là bảng màu vàng nữa, mà là một bảng cảnh báo màu *đỏ rực*: *"Cảnh báo! Bạn vừa nhận được sự Khen ngợi và Tôn trọng chân thành. Sức mạnh hiện tại: CHIA ĐÔI!"*
+KỂ: Con số sức mạnh của tôi lập tức tụt cái rụp từ *1.024* xuống còn *512*!
+NGHĨ (Bi): Cái quái gì thế này?! Bị coi thường thì nhân đôi... còn được *khen ngợi* thì bị *chia đôi* à?!
 
-PHẦN: Kẻ lạ trong thế giới tĩnh lặng
-CẢNH: trung tâm thương mại, chiều | Bi, Linh, Cướp
-[Cướp: đi vào]
-KỂ: Tôi đang đi cùng Linh thì một băng cướp đeo mặt nạ xông vào.
-Cướp (giận): Nằm hết xuống! Ai cử động tao bắn!
-KỂ: Một tên chĩa thẳng súng vào Linh. Tôi lập tức hít một hơi thật sâu, *nín thở*.
-KỂ: Cả tòa nhà đóng băng. Khói từ nòng súng đứng yên giữa không trung.
-[Bi: chạy tới]
-KỂ: Tôi lao tới định giật khẩu súng. Nhưng ngay khi tay tôi vừa chạm vào nòng súng...
-CẬN: mặt nạ
-KỂ: Một tên cướp áo đen ở góc phòng *từ từ quay đầu lại*.
-NGHĨ (Bi): Không thể nào! Sao hắn cử động được?!
-[Cướp: cười]
-KỂ: Hắn tháo mặt nạ, giơ ngón tay lên miệng ra hiệu im lặng. Hắn *cũng đang nín thở*.
-[Cướp: lao tới]
-KỂ: Một trận đánh nhau không tiếng động nổ ra giữa thế giới trắng đen.
-KỂ: Hắn có võ, tôi thì không. Phổi tôi bắt đầu *cháy rát*.
-NGHĨ (Bi): Ba phút mười giây rồi. Không chịu nổi nữa!
-KỂ: Tôi buộc phải thở ra để không ngất. Thời gian chạy lại.
-Cướp (cười, chốt): Nhóc con, hết hơi rồi à?
-[Cướp: bóp cò]
+CẢNH: hành lang, trưa | Bi, Long
+[Long: đi tới]
+KỂ: Tôi hốt hoảng kéo tay Long chạy ra dãy hành lang vắng vẻ phía sau khu nhà học để hỏi cho ra lẽ.
+Bi (giận): Cậu là ai? Sao cậu lại làm thế? Cậu biết về năng lực của tôi đúng không?!
+Long (cười): Bình tĩnh nào, tiền bối Bi. Anh thực sự quá thông minh và nhạy bén, đoán ra nhanh thật đấy!
+KỂ: *BÍP!* Bảng đỏ lại hiện lên nhấp nháy! Sức mạnh của tôi lập tức tụt từ *512* xuống còn *256*!
+Bi (lo): Im ngay! Cấm cậu khen tôi thêm một câu nào nữa!
+KỂ: Long bật cười khẩy, nụ cười giả tạo trên môi biến mất hoàn toàn, thay vào đó là vẻ ngạo mạn đáng sợ.
+Long (nghiêm): Thấy sự lợi hại của luật ẩn chưa? Tôi cũng sở hữu năng lực giống hệt anh. Nhưng tôi đã thức tỉnh từ *ba năm trước*.
+Long (cười): Ba năm qua, tôi đi khắp các trường học, cố tình tạo ra những màn thua cuộc nhục nhã ở các giải đấu nhỏ để tích lũy sức mạnh. Hiện tại, sức mạnh của tôi đang ở mức *mười nghìn lần* người thường!
+NGHĨ (Bi): Mười nghìn lần?! Gấp bốn mươi lần mình hiện tại!
+Long (nghiêm, chốt): Và tôi không chấp nhận có kẻ thứ hai sở hữu sức mạnh này ở thành phố này. Luật ẩn của nó rất đơn giản: Nếu bị khen ngợi liên tục cho đến khi sức mạnh chạm về *một*, anh sẽ mất sạch lợi thế.
+KỂ: Long giơ chiếc điện thoại lên, mở đoạn video quay lén tôi nhảy cao ngang ngọn cây trong công viên đêm qua.
+Long (cười): Chiều nay, tôi sẽ tổ chức một buổi giao lưu võ thuật công khai giữa tôi và anh tại sân vận động trường. Và trước khi trận đấu bắt đầu, tôi sẽ chiếu đoạn video này cho *một nghìn học sinh* xem!
+Bi (lo): Không! Đừng làm thế!
+Long (cười): Chuẩn bị tận hưởng tiếng vỗ tay đi, siêu nhân Bi! Khi cả trường tung hô anh như thần tượng, anh sẽ trở lại làm một con kiến yếu ớt dưới chân tôi!
+[Long: đi ra]
 
-PHẦN: Bí mật của người bố cầm chổi
-CẢNH: trung tâm thương mại, chiều | Bi, Cướp, Bố
-KỂ: Viên đạn vừa bay khỏi nòng hướng thẳng vào tôi. Thì đột nhiên... *thời gian lại đóng băng*.
-NGHĨ (Bi): Khoan đã! Mình đang thở hổn hển cơ mà. Ai vừa dừng thời gian?!
-[Bố: đi vào]
-KỂ: Từ sau quầy thu ngân, một người đàn ông mặc tạp dề cũ, tay cầm cây chổi lau nhà bước ra.
-KỂ: Ông ung dung dùng tay *gạt viên đạn* sang một bên, rồi tung một cú đấm hạ gục tên cướp.
-CẬN: cây chổi
-KỂ: Người đàn ông quay lại, mỉm cười hiền hậu rồi thở phào. Thời gian chạy lại, tên cướp ngã lăn bất tỉnh.
-Bi (ngạc nhiên): Bố?! Sao bố lại ở đây?!
-Bố (bình thường): Bố làm bảo vệ kiêm tạp vụ ở đây mà. Con quên rồi à?
-Bi (ngạc nhiên): Nhưng... bố cũng có năng lực dừng thời gian á?!
-Bố (cười): Con tưởng năng lực đó tự nhiên rơi xuống đầu con à? *Di truyền* đấy con trai.
-NGHĨ (Bi): Hóa ra ông bố lù đù suốt ngày lau nhà của mình lại là cao thủ!
-Bố (cười): Mà tiện thể, lần chậu hoa rơi ở trường, con chạy chậm quá sắp hết hơi, bố phải lén đẩy lệch chậu hoa đấy.
-Bi (ngạc nhiên): Thế còn bài thi mười điểm của con?
-Bố (cười, chốt): Con chép nhầm mã đề. Bố phải nín thở vào sửa lại cho con khỏi bị không điểm.
-KỂ: Tôi chưa kịp hoàn hồn thì tên cướp dưới sàn cười khẩy, bấm một cái nút đỏ trên tay.
-CẬN: đồng hồ bom
-KỂ: Dưới sàn phát ra tiếng bíp dồn dập. Một quả bom hẹn giờ. Chỉ còn *ba giây*.
+PHẦN: Cái bẫy của những lời tung hô
+CẢNH: sân vận động, chiều | Bi, Long, Linh, Hùng
+[Long: cầm micro]
+KỂ: Chiều hôm đó, cả sân vận động trường chật kín không còn một chỗ trống. Hơn một nghìn học sinh đứng ngồi chật ních trên khán đài.
+KỂ: Tôi vốn định trốn về nhà, nhưng Long đã nhắn tin đe dọa sẽ tung đoạn video lên mạng xã hội toàn quốc nếu tôi không xuất hiện. Nếu chuyện đó xảy ra, hàng triệu người khen ngợi sẽ khiến sức mạnh của tôi biến mất vĩnh viễn.
+KỂ: Tôi buộc phải bước ra giữa bãi cỏ sân vận động. Long đứng đối diện tôi, tay cầm micro, mỉm cười đắc thắng.
+Long (cười): Thưa toàn thể thầy cô và các bạn học sinh! Hôm nay, tôi muốn giới thiệu với mọi người một thiên tài võ thuật thực sự đang ẩn mình trong trường chúng ta — bạn Bi!
+KỂ: Long búng tay một cái. Màn hình LED khổng lồ trên sân vận động lập tức bật sáng, phát đi phát lại cảnh tôi nhảy vút lên ngọn cây cổ thụ và đấm bay lá khô trong công viên!
+KỂ: Cả sân vận động im phăng phắc đúng hai giây. Rồi ngay lập tức, một cơn bão âm thanh bùng nổ!
+Hùng (ngạc nhiên): Trời đất ơi! Thằng Bi bay được thật kìa! Nó giả vờ yếu suốt thời gian qua để giấu nghề à?! Đỉnh thật sự!
+Linh (cười): Bi ơi! Hóa ra cậu giỏi đến thế sao?! Cố lên Bi ơi! Cậu là tuyệt nhất!
+KỂ: Hàng trăm, rồi hàng nghìn học sinh đồng loạt đứng bật dậy vỗ tay rần rần, hò reo vang dội cả một góc trời: *"Siêu nhân Bi!"*, *"Thiên tài Bi!"*, *"Đỉnh quá Bi ơi!"*.
+KỂ: Tiếng *BÍP! BÍP! BÍP!* vang lên điên cuồng trong đầu tôi như tiếng còi báo động cháy nhà!
+MỐC:
++ 5 giây đầu = Sức mạnh tụt từ 256 xuống 64
++ 15 giây sau = Sức mạnh tụt từ 64 xuống 8
++ 25 giây sau = Sức mạnh tụt từ 8 xuống đúng 1!
+CẬN: bảng thông báo màu đỏ
+KỂ: Toàn bộ luồng năng lượng ấm áp trong cơ thể tôi rút sạch không còn một giọt. Chân tay tôi đột nhiên nặng trĩu như đeo chì, hai đầu gối run rẩy muốn khuỵu xuống.
+KỂ: Tôi đã chính thức trở về làm thằng Bi yếu ớt, chạy một vòng sân cũng thở không ra hơi như tuần trước!
+Long (cười, chốt): Cảm giác trở lại làm con kiến thế nào hả Bi? Trận giao lưu bắt đầu rồi đấy. Đón nhận sức mạnh *mười nghìn lần* của tao đi!
+[Long: lao tới]
 
-PHẦN: Phổi rỗng và cú lội ngược dòng
-CẢNH: trung tâm thương mại, chiều | Bi, Bố
-[Bi: chạy tới]
-KỂ: Hai bố con lập tức hít hơi dừng thời gian. Nhưng quả bom bị khóa trong hộp kính chống đạn.
-Bố (lo): Chân bố bị trật lúc đánh nhau rồi. Con chạy đi, nhanh lên!
-Bi (khóc): Không! Con không bỏ bố lại đâu!
-KỂ: Cả hai cùng hết hơi. Đồng hồ nhảy về *một giây*.
-KỂ: Quả bom phát nổ một tia sáng chói lòa.
-[Bi: hét lên]
-KỂ: Trong cơn tuyệt vọng, tôi không hít vào nữa. Tôi *thở hắt toàn bộ không khí trong phổi ra ngoài* đến cạn kiệt.
-NGHĨ (Bi): Làm ơn! Dừng lại đi!
-CẬN: tia lửa
-KỂ: Kỳ tích xảy ra. Tia lửa từ vụ nổ đột nhiên *chạy ngược lại vào trong quả bom*.
-KỂ: Khói thu về. Đồng hồ nhảy ngược: một giây, năm giây, mười lăm giây, một phút!
-NGHĨ (Bi): Hít đầy phổi là dừng thời gian. Còn *thở cạn phổi* là tua ngược thời gian!
-KỂ: Phổi rỗng đau như bị xé, tôi chỉ chịu được hai mươi giây. Nhưng thế là quá đủ.
-KỂ: Tôi tua ngược về đúng lúc băng cướp vừa bước qua cửa.
+============================================================
+GIAI ĐOẠN 3: TRẬN CHIẾN SINH TỬ, CÚ LẬT KÈO & KẾT PHIM (PHÚT 14 - 20)
+============================================================
 
-CẢNH: trung tâm thương mại, chiều | Bi, Bố, Linh, Cướp
-KỂ: Thời gian chạy lại bình thường. Tôi và bố nhìn nhau gật đầu.
-Bi (cười): Sẵn sàng chưa bố?
-Bố (cười): Lên thôi con trai.
-KỂ: Hai bố con cùng hít một hơi thật sâu. Khi thời gian chạy lại, cả băng cướp đã bị trói gọn thành một đống.
+PHẦN: Đường cùng giữa sân vận động
+CẢNH: sân vận động, chiều | Bi, Long, Linh
+[Bi: né đòn]
+KỂ: Long lao tới với tốc độ kinh hoàng, thân hình cậu ta gần như biến thành một vệt mờ.
+KỂ: Cậu ta vung nắm đấm thẳng vào mặt tôi. Theo bản năng sinh tồn, tôi ném mình lăn sang một bên.
+KỂ: *RẦM!* Cú đấm của Long giáng trượt xuống mặt sân cỏ, tạo ra một cái hố sâu hoắm, đất đá bắn tung tóe khắp nơi!
+KỂ: Khán đài lại càng hò reo dữ dội hơn vì tưởng hai đứa tôi đang biểu diễn võ thuật điện ảnh.
+Hùng (cười): Ghê quá! Thằng Bi né nhanh như chớp luôn! Đúng là cao thủ ẩn danh!
+NGHĨ (Bi): Thôi xong rồi! Đừng có khen tao nữa Hùng ơi! Sức mạnh tao về một rồi, trúng một đấm của hắn là nằm viện nửa năm mất!
+Long (cười): Sao thế siêu nhân? Chỉ biết lăn lộn dưới đất như con sâu thôi à? Đứng lên đánh trả đi chứ! Mọi người ơi, vỗ tay cổ vũ cho anh hùng Bi nào!
+KỂ: Khán giả lại vỗ tay rào rào. Sức mạnh của tôi bị ghim chặt ở mức một, không thể nhích lên nổi.
+KỂ: Long lại lao tới, tung một cú đá quét cực mạnh. Tôi cố nhảy lên né nhưng chân quá yếu, bị luồng gió từ cú đá hất văng ra xa năm mét, lăn lông lốc trên cỏ.
+Linh (lo): Bi ơi! Cậu có sao không?! Long, dừng lại đi, cậu đánh thật đấy à?!
+KỂ: Tôi nằm thở hổn hển trên bãi cỏ, vai đau nhức, miệng nếm thấy vị mặn của mồ hôi và bụi đất. Long thong thả bước tới, giơ nắm đấm lên chuẩn bị tung đòn kết liễu.
+NGHĨ (Bi): Hết cách rồi sao? Mình không thể thắng nổi mười nghìn lần sức mạnh bằng cơ bắp bình thường...
+NGHĨ (Bi): Khoan đã! Hãy bình tĩnh lại! Quy tắc của năng lực này là gì?
+NGHĨ (Bi): Lời khen của một nghìn người khiến mình tụt từ hai trăm năm mươi sáu về một chỉ trong hai mươi lăm giây... Vậy thì điều gì sẽ xảy ra nếu *cả một nghìn người này đồng loạt cười nhạo và coi thường mình cùng một lúc*?!
+KỂ: Một ý tưởng điên rồ, liều lĩnh và... mất mặt nhất lịch sử loài người bỗng lóe lên trong đầu tôi!
+
+PHẦN: Màn tự hủy để lật kèo
+CẢNH: sân vận động, chiều | Bi, Long, Linh, Hùng
+[Bi: đứng dậy]
+KỂ: Tôi cắn răng đứng bật dậy. Long thấy tôi đứng lên thì cười khẩy, dồn toàn bộ sức mạnh vào chân rồi lao thẳng tới như một chiếc xe tăng.
+KỂ: Khi Long chỉ còn cách tôi khoảng sáu mét, tôi bất ngờ không né nữa. Tôi đứng hiên ngang giữa sân, giơ hai tay lên trời tạo dáng võ sư cực kỳ oai phong, rồi hét thật to vào chiếc micro cài áo vẫn đang bật.
+Bi (cười): Mọi người nhìn cho kỹ đây! Tuyệt chiêu tối thượng của ta — *Vô Ảnh Cước!*
+KỂ: Cả sân vận động nín thở chờ đợi một pha ra đòn long trời lở đất. Ngay cả Long cũng hơi khựng lại một nhịp vì cảnh giác.
+KỂ: Tôi lấy đà chạy vút lên phía trước... rồi cố tình tự lấy chân trái *ngáng mạnh vào chân phải của mình*!
+[Bi: ngã]
+KỂ: *BỊCH!* Tôi lao thẳng đầu về phía trước, trượt dài ba mét rồi *ngã úp mặt thẳng xuống vũng bùn đen* ngay bên cạnh đường chạy!
+KỂ: Chưa dừng lại ở đó, chiếc quần thể dục của tôi móc vào một cành cây khô, *rách toạc một đường dài*, để lộ nguyên chiếc quần đùi hình con vịt vàng chói lọi trước mặt hơn một nghìn học sinh!
+KỂ: Toàn bộ sân vận động chết lặng đúng một giây. Tiếng nhạc tắt ngấm.
+KỂ: Và rồi, từ góc khán đài, tiếng cười phá lên của thằng Hùng vang vọng khắp nơi.
+Hùng (cười): Ha ha ha ha ha! Siêu nhân cái quái gì! Mặc quần đùi con vịt kìa mọi người ơi! Đoạn video lúc nãy chắc chắn là đồ cắt ghép lừa đảo rồi!
+KỂ: Như một hiệu ứng domino, cả hơn một nghìn học sinh trên khán đài ôm bụng cười ngặt nghẽo, chỉ trỏ xuống sân và đồng loạt la ó:
+KỂ: *"Đồ lừa đảo!"*, *"Nhục quá đi mất!"*, *"Đúng là thằng Bi yếu nhớt muôn đời!"*, *"Diễn sâu mà cũng ngã sấp mặt!"*.
+CẬN: bảng thông báo màu vàng
+KỂ: Ngay giây phút đó, hàng nghìn tiếng *TING! TING! TING!* nổ tung cùng một lúc trong đầu tôi như hàng vạn quả pháo hoa!
+KỂ: Bảng thông báo màu vàng phát sáng rực rỡ đến chói mắt, các con số chạy loạn xạ không kịp đếm: *"Bạn vừa bị 1.000 người coi thường cùng lúc! Hệ thống quá tải! Sức mạnh hiện tại: VÔ CỰC!"*
+[Bi: đứng dậy]
+KỂ: Một luồng khí áp màu vàng kim đột ngột bùng phát từ cơ thể tôi, thổi bay sạch toàn bộ bùn đất trên mặt và quần áo.
+KỂ: Long đang lao tới bỗng phanh gấp lại giữa bãi cỏ, mặt cắt không còn một giọt máu.
+Long (lo): Không... không thể nào! Mày vừa cố tình tự làm nhục mình trước cả nghìn người để kích hoạt nhân đôi sức mạnh à?! Mày điên thật rồi!
+Bi (cười, chốt): Quá khen rồi. Nhưng mà... cảm ơn cậu rất nhiều vì đã mất công tập hợp đủ một nghìn khán giả cho tôi nhé!
+
+PHẦN: Cú búng tay kết thúc
+CẢNH: sân vận động, chiều | Bi, Long, Linh
+[Bi: đi tới]
+KỂ: Tôi chậm rãi bước tới trước mặt Long. Dù vẫn đang mặc chiếc quần rách ống, nhưng lúc này trong mắt Long, tôi chẳng khác gì một vị thần thực sự.
+Long (giận): Đừng có đắc ý! Dù mày có mạnh lên bao nhiêu, tao cũng là nhà vô địch võ thuật! Đỡ lấy chiêu mạnh nhất của tao đi!
+KỂ: Long gầm lên một tiếng, dồn toàn bộ sức mạnh mười nghìn lần vào nắm đấm phải, tung ra một cú đấm xé gió thẳng vào giữa mặt tôi.
+KỂ: Tôi không hề né tránh. Tôi chỉ thong thả giơ đúng *một ngón tay trỏ* ra phía trước.
+CẬN: ngón tay
+KỂ: *BÙM!* Nắm đấm của Long chạm thẳng vào đầu ngón tay tôi. Một vòng sóng xung kích khổng lồ tỏa ra thổi bay cỏ và bụi mù mịt quanh sân, khiến khán giả phía trên phải che mắt lại.
+KỂ: Khi làn bụi tan đi, cả sân không ai thấy rõ chuyện gì vừa xảy ra bên trong. Chỉ có Long là trợn tròn mắt kinh hoàng: cơ thể tôi không hề nhúc nhích lấy một milimet!
+Long (ngạc nhiên): Cái... cái quái gì thế này?! Một ngón tay... mày chặn đứng mười nghìn lần sức mạnh chỉ bằng một ngón tay?!
+Bi (bình thường): Nghe này Long. Sức mạnh này sinh ra không phải để cậu đi bắt nạt người khác.
+KỂ: Tôi khẽ co ngón tay lại, búng nhẹ vào trán Long một cái thật khẽ. *Cốc!*
+[Long: ngã]
+KỂ: Long lập tức trợn mắt ngất lịm, ngã êm ru xuống bãi cỏ như một bao tải bông.
+KỂ: Đột nhiên, tôi sực nhớ ra một chuyện cực kỳ quan trọng: nếu khán giả thấy tôi đánh bại Long, họ lại quay sang khen tôi mất!
+KỂ: Nghĩ là làm, tôi lập tức ôm chặt lấy bụng, lăn lộn trên bãi cỏ kêu la thảm thiết.
+Bi (lo): Á! Đau bụng quá! Hắn mạnh quá tôi chịu không nổi rồi! Thầy ơi gọi y tế giúp em với!
+KỂ: Cả trường lại được phen ngơ ngác, tưởng Long bị say nắng tự ngất, còn tôi thì đau bụng lăn lộn. Tiếng cười chê lại vang lên râm ran, giúp sức mạnh của tôi giữ nguyên ở trạng thái an toàn.
 [Linh: chạy tới]
-Linh (cười): Bi ơi, cậu đỉnh quá!
-KỂ: Mọi người vỗ tay rần rần. Bố tôi lặng lẽ cầm cây chổi đi ra ngoài.
-Bố (cười, chốt): Tối nay về nhà, bố sẽ huấn luyện con thật sự.
-KỂ: Hóa ra tôi không phải người duy nhất có siêu năng lực. Và cuộc đời tôi mới chỉ *bắt đầu*.
+KỂ: Linh chạy vội từ khán đài xuống, quỳ xuống bên cạnh tôi, nhưng đôi mắt cô ấy lại ánh lên vẻ tinh nghịch.
+Linh (cười): Này, tớ đứng gần nên thấy hết rồi đấy nhé. Cậu vừa dùng một ngón tay đỡ cú đấm của cậu ta đúng không?
+Bi (lo): Suỵt! Nói nhỏ thôi Linh ơi, làm ơn đừng khen tớ, tớ mà mất sức mạnh là toi đấy!
+Linh (cười): Ừ, không khen đâu. Cậu đúng là đồ ngốc mặc quần đùi con vịt ngớ ngẩn nhất thế giới!
+KỂ: *Ting!* Tôi bật cười thành tiếng. Lần đầu tiên trong cuộc đời, bị người mình thích mắng là đồ ngốc mà trong lòng lại thấy *vui đến thế*.
 
-KẾT: Đừng bao giờ đánh giá thấp | người im lặng bên cạnh bạn. | Nếu có năng lực tua ngược thời gian 20 giây, bạn sẽ sửa lại khoảnh khắc nào?
+PHẦN: Quy tắc mới lúc nửa đêm
+CẢNH: phòng ngủ, đêm | Bi
+[Bi: ngồi]
+KỂ: Đêm hôm đó, sau khi Long tỉnh dậy, cậu ta đã lặng lẽ làm đơn xin chuyển trường ngay trong chiều, không dám quay lại nhìn mặt tôi thêm lần nào nữa.
+KỂ: Tôi nằm dài trên giường, thở phào nhẹ nhõm vì cuối cùng cuộc sống bình yên cũng đã quay trở lại.
+NGHĨ (Bi): Từ mai mình chỉ cần sống khiêm tốn, thi thoảng để thằng Hùng chê vài câu giữ phong độ là ổn rồi.
+KỂ: Đúng lúc tôi vừa nhắm mắt chuẩn bị ngủ, đồng hồ treo tường điểm đúng *mười hai giờ đêm*.
+KỂ: Không có tiếng *ting* màu vàng quen thuộc. Thay vào đó, một bảng thông báo màu *tím rực rỡ* bỗng hiện ra chói lòa cả căn phòng tối.
+CẬN: bảng thông báo màu tím
+KỂ: Trên bảng hiện lên một dòng chữ lớn: *"Chúc mừng bạn đã phá vỡ giới hạn Sức mạnh. Mở khóa Cấp độ Hai kể từ ngày mai: Mỗi khi có ai đó GHÉT BẠN, bạn sẽ mở khóa ngẫu nhiên một SIÊU NĂNG LỰC MỚI!"*
+[Bi: ngạc nhiên]
+Bi (lo): Khoan đã... Mỗi khi có ai đó *ghét mình*, mình lại có thêm một siêu năng lực mới á?!
+NGHĨ (Bi): Chết rồi! Sau vụ làm trò con bò chiều nay, cộng thêm vụ thằng Hùng... cả trường này có bao nhiêu đứa đang ghét mình nhỉ? Sáng mai đi học chắc loạn mất thôi!
 
-CHỮ BÌA: Nín thở = Dừng thời gian | Bí mật của người bố
+KẾT: Đừng bao giờ sợ ánh nhìn coi thường của người khác, | vì đôi khi chính điều đó | lại là bàn đạp biến bạn thành phiên bản mạnh nhất. | Nếu sức mạnh của bạn tăng gấp đôi mỗi khi bị chê, bạn sẽ làm gì đầu tiên?
+
+CHỮ BÌA: Bị coi thường = Sức mạnh x2! | Lật kèo trước 1000 người
 
 BÀI FACEBOOK:
-Sẽ ra sao nếu bạn có thể ngưng đọng thời gian... nhưng chỉ khi nín thở?
+Sẽ ra sao nếu mỗi khi có ai đó coi thường bạn, sức mạnh của bạn lại tăng gấp đôi?
 
-Tôi cứ tưởng mình là vị thần duy nhất của trường học. Chép bài, trả đũa đầu gấu, ghi điểm với crush. Cho đến ngày gặp một tên cướp cũng cử động được trong thế giới đứng yên.
+Tôi là đứa yếu ớt nhất trường, nhưng nhờ cố tình diễn sâu giả vờ hậu đậu để "cày" lời chê, tôi đã nâng sức mạnh lên gấp 1.000 lần. Ai ngờ một nhà vô địch võ thuật chuyển trường xuất hiện và tiết lộ luật ẩn kinh hoàng: nếu bị KHEN NGỢI, sức mạnh sẽ lập tức bị CHIA ĐÔI!
 
-Và cú sốc lớn nhất lại đến từ ông bố suốt ngày cầm chổi lau nhà của tôi...
+Bị hắn gài bẫy chiếu video trước 1.000 học sinh khiến sức mạnh tụt về đúng con số 1... tôi đã dùng màn tự hủy điên rồ nhất lịch sử để lật kèo!
 
-Nếu có năng lực tua ngược thời gian 20 giây, bạn sẽ sửa lại khoảnh khắc nào?
+Nếu sức mạnh của bạn tăng gấp đôi mỗi khi bị chê, bạn sẽ làm gì đầu tiên?
 
-#hoathinh #sieuNangLuc #dungthoigian #plottwist #truyenngan
+#NaruTOI #WhatIf #hoathinh #sieunangluc #plottwist
 
 BÀI TIKTOK:
-Tưởng chỉ mình có năng lực nín thở dừng thời gian, ai ngờ gặp ngay tên cướp và bí mật của bố... #hoathinh #sieunangluc #plottwist #dungthoigian
+Bị coi thường = Sức mạnh x2, nhưng bị khen = Chia đôi! Và màn tự làm nhục mặc quần đùi con vịt trước 1.000 người để lật kèo... #NaruTOI #whatif #plottwist #hoathinh
 
 BÀI YOUTUBE:
-TIÊU ĐỀ: Sẽ ra sao nếu BẠN có thể NGƯNG ĐỌNG THỜI GIAN... nhưng chỉ khi NÍN THỞ?
+TIÊU ĐỀ: What If Every Time Someone UNDERESTIMATED You, Your Strength DOUBLED? | Animated Story
 
-Từ cậu học sinh yếu ớt chỉ nín thở được 18 giây đến cuộc đối đầu sinh tử trong thế giới đứng yên. Ba cú twist liên hoàn về năng lực thực sự của việc nín thở và danh tính thật của người bố.
+Bi is the weakest kid in school—until he discovers a crazy rule: every time someone mocks or underestimates him, his strength DOUBLES. He secretly farms power by pretending to be clumsy, reaching 1,000x human strength! Everything changes when a mysterious martial arts prodigy transfers to his school and reveals the terrifying hidden rule: every time someone PRAISES you, your strength gets CUT IN HALF! Trapped in front of 1,000 cheering students with his strength dropping back to 1, Bi pulls off the most insane comeback ever!
 
-Câu chuyện hoàn toàn hư cấu mang tính giải trí.
+Disclaimer: This story is completely fictional and created for entertainment purposes only.
 
-#hoathinh #sieunangluc #dungthoigian #serasao #plottwist
+#NaruTOI #WhatIf #AnimatedStory
 
-BÌNH LUẬN GHIM: Bạn có thể nín thở tối đa bao nhiêu giây? Thử ngay rồi bình luận bên dưới nhé!
+BÌNH LUẬN GHIM: If your strength DOUBLED every time someone underestimated you, what's the first thing you would do? Comment below! 👇
 
-NGUỒN: Kịch bản hư cấu giải trí. Không khuyến khích nín thở quá sức ngoài đời thực.
+NGUỒN: Kịch bản hư cấu giải trí độc quyền cho kênh NaruTOI.

@@ -505,7 +505,37 @@ function buildLopHoc(root, labels) {
   ];
   const clock = makeClock(4.2, 3.25, -4.42);
   root.add(clock.group);
-  return { clock, extras };
+
+  // Stateless Teacher Podium + Chalkboard "1 + 1 = 3" swap + Snapping Yellow Pencil (v8.0.0!)
+  const mathBoardTex = makeLabelTexture("TOÁN LỚP 10\n1 + 1 = 3  ???", "#1b4332", "#fef08a", 768, 256, 54);
+  const podium = makeRoundedBox(1.25, 0.96, 0.68, 0x8b5a2b, -3.55, 0.48, -3.15, 0.55, 0.04);
+  root.add(podium);
+  const pencilGrp = new THREE.Group();
+  pencilGrp.position.set(0.0, 0.85, 0.62);
+  const penMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35 });
+  const pHalfL = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.24, 8), penMat);
+  pHalfL.rotation.z = Math.PI / 2;
+  const pHalfR = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.24, 8), penMat);
+  pHalfR.rotation.z = Math.PI / 2;
+  pencilGrp.add(pHalfL, pHalfR);
+  pencilGrp.visible = false;
+  root.add(pencilGrp);
+
+  const updateState = ({ u, ev }) => {
+    const isMath = ev && ev.choreo === "class_math_board";
+    board.material.map = isMath ? mathBoardTex : boardTex;
+    board.material.needsUpdate = true;
+    const isSnap = ev && ev.choreo === "class_snap_pencil";
+    pencilGrp.visible = Boolean(isSnap);
+    if (isSnap) {
+      const k = Math.max(0, Math.min(1, (u - 0.15) / 0.5));
+      pHalfL.position.set(-0.12 - k * 0.08, -k * 0.02, 0);
+      pHalfL.rotation.z = Math.PI / 2 + k * 0.48;
+      pHalfR.position.set(0.12 + k * 0.08, -k * 0.02, 0);
+      pHalfR.rotation.z = Math.PI / 2 - k * 0.48;
+    }
+  };
+  return { clock, extras, updateState };
 }
 
 // --- TOI Cozy 3/4 Stylized Room Helpers (v3.0.0 — matching irlvsHaVVl4 / Ảnh 2!) ---
@@ -825,10 +855,38 @@ function buildPhongNgu(root, timeOfDay = "sang") {
   mirrorGroup.add(makeRoundedBox(0.92, 0.09, 0.54, 0x6f4726, 0, 0.045, -0.05, 0.6, 0.02));
   root.add(mirrorGroup);
 
-  // Study desk + terracotta indoor plant
-  root.add(makeRoundedBox(1.85, 0.10, 0.88, 0xc99664, 3.35, 0.78, -2.65, 0.52, 0.03));
-  root.add(makeRoundedBox(0.12, 0.78, 0.78, 0x785032, 2.52, 0.39, -2.65, 0.6, 0.02));
-  root.add(makeRoundedBox(0.12, 0.78, 0.78, 0x785032, 4.18, 0.39, -2.65, 0.6, 0.02));
+  // Study desk + terracotta indoor plant (v8.0.0: splittable desk + duct-tape strips + midnight violet light!)
+  const deskIntact = new THREE.Group();
+  deskIntact.add(makeRoundedBox(1.85, 0.10, 0.88, 0xc99664, 3.35, 0.78, -2.65, 0.52, 0.03));
+  deskIntact.add(makeRoundedBox(0.12, 0.78, 0.78, 0x785032, 2.52, 0.39, -2.65, 0.6, 0.02));
+  deskIntact.add(makeRoundedBox(0.12, 0.78, 0.78, 0x785032, 4.18, 0.39, -2.65, 0.6, 0.02));
+  const notebook = new THREE.Mesh(
+    new THREE.BoxGeometry(0.46, 0.025, 0.34),
+    new THREE.MeshStandardMaterial({ color: 0xfefce8, roughness: 0.75 })
+  );
+  notebook.position.set(3.15, 0.85, -2.58);
+  deskIntact.add(notebook);
+  root.add(deskIntact);
+
+  const deskCracked = new THREE.Group();
+  const halfL = makeRoundedBox(0.92, 0.10, 0.88, 0xc99664, 2.88, 0.72, -2.65, 0.52, 0.03);
+  halfL.rotation.z = -0.26;
+  const halfR = makeRoundedBox(0.92, 0.10, 0.88, 0xc99664, 3.82, 0.72, -2.65, 0.52, 0.03);
+  halfR.rotation.z = 0.26;
+  deskCracked.add(halfL, halfR);
+  deskCracked.add(makeRoundedBox(0.12, 0.78, 0.78, 0x785032, 2.52, 0.39, -2.65, 0.6, 0.02));
+  deskCracked.add(makeRoundedBox(0.12, 0.78, 0.78, 0x785032, 4.18, 0.39, -2.65, 0.6, 0.02));
+  const tapeMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.32, metalness: 0.25 });
+  const tapeGrp = new THREE.Group();
+  for (const tz of [-2.92, -2.65, -2.38]) {
+    const tp = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.018, 0.10), tapeMat);
+    tp.position.set(3.35, 0.67, tz);
+    tapeGrp.add(tp);
+  }
+  deskCracked.add(tapeGrp);
+  deskCracked.visible = false;
+  root.add(deskCracked);
+
   const lampShade = new THREE.Mesh(
     new THREE.ConeGeometry(0.26, 0.34, 20),
     new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfde047, emissiveIntensity: isNight ? 1.5 : 0.28, roughness: 0.3 })
@@ -836,6 +894,10 @@ function buildPhongNgu(root, timeOfDay = "sang") {
   lampShade.position.set(3.65, 1.32, -2.65);
   root.add(lampShade);
   root.add(makePottedPlant(4.35, 0, -1.75, 1.15));
+
+  const purpleGlow = new THREE.PointLight(0xa855f7, 0.0, 9.5, 1.4);
+  purpleGlow.position.set(0.2, 1.85, -0.35);
+  root.add(purpleGlow);
 
   // Optional water basin (hidden unless beat uses dunk_face / chậu nước)
   const basinGroup = new THREE.Group();
@@ -857,7 +919,30 @@ function buildPhongNgu(root, timeOfDay = "sang") {
 
   const clock = makeClock(0.05, 3.05, -3.65);
   root.add(clock.group);
-  return { clock, waterDisc, basinGroup, mirrorGroup, basinPos: new THREE.Vector3(0.2, 0.82, 0.98) };
+
+  const updateState = ({ t, ev, idx, events }) => {
+    let split = false;
+    let taped = false;
+    if (ev && events && Array.isArray(events)) {
+      for (let i = 0; i <= idx && i < events.length; i++) {
+        const pe = events[i];
+        if (!pe || pe.sceneIndex !== ev.sceneIndex) continue;
+        if (pe.choreo === "bedroom_desk_split") split = true;
+        if (pe.choreo === "bedroom_desk_tape") { split = true; taped = true; }
+      }
+    }
+    deskIntact.visible = !split;
+    deskCracked.visible = split;
+    tapeGrp.visible = taped;
+
+    const isPurple = Boolean(ev && (ev.choreo === "bedroom_midnight_purple" || (ev.sysPanel && ev.sysPanel.theme === "purple")));
+    purpleGlow.intensity = isPurple ? 2.6 + Math.sin(t * 4.5) * 0.45 : 0.0;
+    if (isPurple) {
+      clock.minHand.rotation.z = 0;
+      clock.hourHand.rotation.z = 0;
+    }
+  };
+  return { clock, waterDisc, basinGroup, mirrorGroup, basinPos: new THREE.Vector3(0.2, 0.82, 0.98), updateState };
 }
 
 function buildCangTin(root, labels) {
@@ -889,36 +974,128 @@ function buildCangTin(root, labels) {
 function buildSanTruong(root) {
   const tile = makeTileTexture("#cbd5e1", "#bcc8d8", 12, 512, 4);
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(30, 24),
+    new THREE.PlaneGeometry(34, 26),
     new THREE.MeshStandardMaterial({ map: tile.map, bumpMap: tile.bumpMap, bumpScale: 0.015, roughness: 0.82 })
   );
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
   root.add(ground);
-  const sky = new THREE.Mesh(new THREE.PlaneGeometry(42, 22), new THREE.MeshBasicMaterial({ map: makeSkyTexture("#4f9cf9", "#a3d3ff", "#fef2d4") }));
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(46, 22), new THREE.MeshBasicMaterial({ map: makeSkyTexture("#4f9cf9", "#a3d3ff", "#fef2d4") }));
   sky.position.set(0, 9.5, -12.5);
   root.add(sky);
 
-  root.add(makeRoundedBox(30, 0.1, 3.2, 0x22c55e, 0, 0.05, -5.2, 0.92, 0.03));
-  root.add(makeRoundedBox(16, 7.6, 2.6, 0xfef3c7, 0, 3.8, -7.2, 0.78, 0.06));
-  root.add(makeRoundedBox(16.4, 0.40, 3.2, 0xd97706, 0, 7.72, -7.2, 0.7, 0.05));
-  root.add(makeRoundedBox(12, 0.26, 1.1, 0xe2e8f0, 0, 5.2, -5.5, 0.65, 0.04));
-  root.add(makeBox(12, 0.6, 0.12, 0x475569, 0, 5.6, -5.0, 0.55));
+  // 4-Lane Terracotta 400m Running Track (v8.0.0!)
+  const track = new THREE.Mesh(
+    new THREE.PlaneGeometry(24, 5.4),
+    new THREE.MeshStandardMaterial({ color: 0xc8553d, roughness: 0.86 })
+  );
+  track.rotation.x = -Math.PI / 2; track.position.set(0, 0.016, 0.35); track.receiveShadow = true;
+  root.add(track);
+  const lineMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+  for (const lz of [-2.2, -0.95, 0.35, 1.65, 2.9]) {
+    const ln = new THREE.Mesh(new THREE.PlaneGeometry(23.8, 0.08), lineMat);
+    ln.rotation.x = -Math.PI / 2; ln.position.set(0, 0.022, lz);
+    root.add(ln);
+  }
+  // White Finish Line Posts + Dynamic Red Finish Tape
+  for (const fz of [-2.15, 2.85]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 1.65, 10), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 }));
+    post.position.set(2.35, 0.82, fz); post.castShadow = true; root.add(post);
+  }
+  const finishTapeL = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 2.52), new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.5 }));
+  finishTapeL.position.set(2.35, 1.08, -0.89);
+  const finishTapeR = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 2.52), new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.5 }));
+  finishTapeR.position.set(2.35, 1.08, 1.59);
+  root.add(finishTapeL, finishTapeR);
+
+  // School Gate ("TRƯỜNG THPT") at far left (for Day 2 tripping scene!)
+  const gateG = new THREE.Group();
+  gateG.position.set(-5.8, 0, -2.5);
+  gateG.add(makeRoundedBox(0.55, 3.4, 0.55, 0xfef3c7, -1.6, 1.7, 0, 0.72, 0.04));
+  gateG.add(makeRoundedBox(0.55, 3.4, 0.55, 0xfef3c7, 1.6, 1.7, 0, 0.72, 0.04));
+  const gateSign = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.6, 0.65),
+    new THREE.MeshBasicMaterial({ map: makeLabelTexture("TRƯỜNG THPT", "#1e3a8a", "#fde047", 512, 96, 40) })
+  );
+  gateSign.position.set(0, 3.35, 0.30);
+  gateG.add(gateSign);
+  root.add(gateG);
+
+  // Grass border + 3-story school building facade + flagpole
+  root.add(makeRoundedBox(34, 0.1, 3.2, 0x22c55e, 0, 0.05, -4.6, 0.92, 0.03));
+  root.add(makeRoundedBox(16, 7.6, 2.6, 0xfef3c7, 0.8, 3.8, -7.2, 0.78, 0.06));
+  root.add(makeRoundedBox(16.4, 0.40, 3.2, 0xd97706, 0.8, 7.72, -7.2, 0.7, 0.05));
+  root.add(makeRoundedBox(12, 0.26, 1.1, 0xe2e8f0, 0.8, 5.2, -5.5, 0.65, 0.04));
+  root.add(makeBox(12, 0.6, 0.12, 0x475569, 0.8, 5.6, -5.0, 0.55));
   for (let floor = 0; floor < 3; floor++) {
-    for (let x = -5.5; x <= 5.5; x += 2.2) {
+    for (let x = -4.7; x <= 6.3; x += 2.2) {
       const w = new THREE.Mesh(new THREE.PlaneGeometry(1.32, 1.28), new THREE.MeshBasicMaterial({ color: 0x7dd3fc }));
       w.position.set(x, 1.5 + floor * 2.3, -5.88);
       root.add(w);
     }
   }
-  for (const tx of [-8.2, 8.2]) {
-    root.add(new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 2.8, 12), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 })).translateX(tx).translateY(1.4).translateZ(-2.5));
+  for (const tx of [-9.4, 9.2]) {
+    root.add(new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 2.8, 12), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 })).translateX(tx).translateY(1.4).translateZ(-2.9));
     const c1 = new THREE.Mesh(new THREE.SphereGeometry(1.45, 16, 12), new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.78 }));
-    c1.position.set(tx, 3.6, -2.5); c1.castShadow = true;
+    c1.position.set(tx, 3.6, -2.9); c1.castShadow = true;
     const c2 = new THREE.Mesh(new THREE.SphereGeometry(1.05, 14, 12), new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.75 }));
-    c2.position.set(tx + 0.6, 4.2, -2.2); c2.castShadow = true;
+    c2.position.set(tx + 0.6, 4.2, -2.6); c2.castShadow = true;
     root.add(c1, c2);
   }
-  return { clock: null };
+
+  // Stateless Interactive Props: Sunken handprint crater, Flying Red Cap, Scattered Books
+  const handCrater = new THREE.Mesh(
+    new THREE.RingGeometry(0.14, 0.48, 14),
+    new THREE.MeshStandardMaterial({ color: 0x5c2b1e, roughness: 0.95, side: THREE.DoubleSide })
+  );
+  handCrater.rotation.x = -Math.PI / 2; handCrater.position.set(-0.35, 0.032, 0.35);
+  handCrater.visible = false;
+  root.add(handCrater);
+
+  const flyingCap = new THREE.Group();
+  const capDome = new THREE.Mesh(new THREE.SphereGeometry(0.20, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.55 }));
+  const capBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.03, 12, 1, false, -0.8, 1.6), new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.55 }));
+  capBrim.position.set(0.14, 0.01, 0);
+  flyingCap.add(capDome, capBrim);
+  flyingCap.visible = false;
+  root.add(flyingCap);
+
+  const scatteredBooks = new THREE.Group();
+  const bCols = [0x3b82f6, 0xef4444, 0xfacc15, 0x10b981, 0xf8fafc, 0x8b5cf6];
+  bCols.forEach((col, i) => {
+    const bk = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.04, 0.36), new THREE.MeshStandardMaterial({ color: col, roughness: 0.72 }));
+    bk.position.set(-0.8 + i * 0.48, 0.04, 0.55 + (i % 2 === 0 ? 0.35 : -0.3));
+    bk.rotation.y = i * 0.7;
+    scatteredBooks.add(bk);
+  });
+  scatteredBooks.visible = false;
+  root.add(scatteredBooks);
+
+  const updateState = ({ u, ev }) => {
+    const ch = (ev && ev.choreo) || "";
+    const isSprint = ch === "pe_supersonic_sprint";
+    const isSink = ch === "pe_ground_sink";
+    const isTrip = ch === "gate_fake_trip";
+    handCrater.visible = isSink;
+    scatteredBooks.visible = isTrip;
+    if (isTrip) {
+      scatteredBooks.children.forEach((bk, i) => {
+        const k = Math.min(1, u * 1.4);
+        bk.position.y = 0.04 + Math.sin(k * Math.PI) * (0.65 + (i % 3) * 0.25);
+        bk.rotation.x = Math.sin(k * Math.PI) * 1.2;
+      });
+    }
+    flyingCap.visible = isSprint;
+    if (isSprint) {
+      flyingCap.position.set(1.4 + u * 3.8, 1.9 + Math.sin(u * Math.PI) * 1.2, 0.05);
+      flyingCap.rotation.set(u * 4.5, u * 6.0, u * 3.2);
+      finishTapeL.rotation.y = 0.85 * Math.min(1, u * 2.2);
+      finishTapeR.rotation.y = -0.85 * Math.min(1, u * 2.2);
+    } else {
+      finishTapeL.rotation.y = 0;
+      finishTapeR.rotation.y = 0;
+    }
+  };
+  return { clock: null, updateState };
 }
 
 function buildMall(root, labels) {
@@ -1524,7 +1701,68 @@ function buildPhongKhach(root) {
   shelfG.add(makePottedPlant(-0.02, 2.06, -0.06, 0.42));
   root.add(shelfG);
 
-  return { clock: null, sofaSeatZ: -1.86, sofaSeatY: 0.0 };
+  // Stateless Living Room Door-Rip & Shattering Glass Pickle Jar (v8.0.0 — hidden on v7.0.0 sofa shots!)
+  const limDoor = makeRoundedBox(1.48, 2.52, 0.14, 0x6b3a1f, -3.25, 1.26, -3.72, 0.62, 0.03);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 10), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.6, roughness: 0.25 }));
+  knob.position.set(0.55, -0.05, 0.12);
+  limDoor.add(knob);
+  limDoor.visible = false;
+  root.add(limDoor);
+
+  const pickleJar = new THREE.Group();
+  const jarBody = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.18, 0.18, 0.34, 16),
+    new THREE.MeshStandardMaterial({ color: 0xcffafe, transparent: true, opacity: 0.58, roughness: 0.12 })
+  );
+  const pickleIn = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.10, 0.11, 0.24, 12),
+    new THREE.MeshStandardMaterial({ color: 0x65a30d, roughness: 0.65 })
+  );
+  pickleJar.add(jarBody, pickleIn);
+  pickleJar.position.set(-0.2, 1.08, 0.35);
+  pickleJar.visible = false;
+  root.add(pickleJar);
+
+  const glassPowder = new THREE.Group();
+  const gpMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.85 });
+  for (let i = 0; i < 18; i++) {
+    const sh = new THREE.Mesh(new THREE.OctahedronGeometry(0.045, 0), gpMat);
+    const a = (i / 18) * Math.PI * 2;
+    sh.userData = { dx: Math.cos(a), dy: 0.3 + (i % 4) * 0.22, dz: Math.sin(a) };
+    glassPowder.add(sh);
+  }
+  glassPowder.position.set(-0.2, 1.08, 0.35);
+  glassPowder.visible = false;
+  root.add(glassPowder);
+
+  const updateState = ({ u, ev, idx, events }) => {
+    const ch = (ev && ev.choreo) || "";
+    const isJar = ch === "living_jar_shatter";
+    pickleJar.visible = isJar;
+    glassPowder.visible = isJar;
+    if (isJar) {
+      jarBody.visible = u < 0.28;
+      const pk = Math.max(0, Math.min(1, (u - 0.28) / 0.65));
+      glassPowder.children.forEach((sh) => {
+        sh.position.set(sh.userData.dx * pk * 0.9, sh.userData.dy * pk - pk * pk * 1.1, sh.userData.dz * pk * 0.9);
+      });
+    }
+    let doorRipped = false;
+    if (ev && events && Array.isArray(events)) {
+      for (let i = 0; i <= idx && i < events.length; i++) {
+        if (events[i] && events[i].sceneIndex === ev.sceneIndex && events[i].choreo === "living_door_rip") {
+          doorRipped = true;
+        }
+      }
+    }
+    limDoor.visible = doorRipped;
+    if (doorRipped) {
+      // Heavy lim-wood door lying flat on the oak floor after ripping off hinges!
+      limDoor.position.set(-1.85, 0.08, -0.85);
+      limDoor.rotation.set(-Math.PI / 2, 0, 0.42);
+    }
+  };
+  return { clock: null, sofaSeatZ: -1.86, sofaSeatY: 0.0, updateState };
 }
 
 function buildVanPhong(root, labels) {
@@ -1560,23 +1798,298 @@ function buildQuanCaPhe(root) {
   return { clock: null };
 }
 
-function buildCongVien(root) {
-  root.add(new THREE.Mesh(new THREE.PlaneGeometry(30, 24), new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.9 })).rotateX(-Math.PI / 2));
-  const sky = new THREE.Mesh(new THREE.PlaneGeometry(42, 22), new THREE.MeshBasicMaterial({ map: makeSkyTexture("#4f9cf9", "#9ed0ff", "#fef5dd") }));
-  sky.position.set(0, 9.5, -13);
+function buildCongVien(root, timeOfDay = "sang") {
+  const isNight = timeOfDay === "toi";
+  const grassCol = isNight ? 0x164e3f : 0x4ade80;
+  root.add(new THREE.Mesh(new THREE.PlaneGeometry(36, 28), new THREE.MeshStandardMaterial({ color: grassCol, roughness: 0.92 })).rotateX(-Math.PI / 2));
+  const sky = new THREE.Mesh(
+    new THREE.PlaneGeometry(46, 24),
+    new THREE.MeshBasicMaterial({ map: isNight ? makeSkyTexture("#090d1f", "#172554", "#312e81") : makeSkyTexture("#4f9cf9", "#9ed0ff", "#fef5dd") })
+  );
+  sky.position.set(0, 10.5, -13.5);
   root.add(sky);
-  root.add(makeRoundedBox(5.2, 0.06, 24, 0xe5e7eb, 0, 0.03, 0, 0.82, 0.02));
+
+  if (isNight) {
+    // Glowing crescent/full moon + distant residential apartment skyline silhouettes!
+    const moon = new THREE.Mesh(new THREE.CircleGeometry(1.15, 24), new THREE.MeshBasicMaterial({ color: 0xfef9c3 }));
+    moon.position.set(-6.5, 9.2, -12.8);
+    root.add(moon);
+    for (let i = -3; i <= 3; i++) {
+      const bh = 4.2 + (Math.abs(i * 3) % 3) * 1.4;
+      const bld = makeBox(2.8, bh, 1.4, 0x0f172a, i * 3.4, bh / 2, -11.2, 0.9);
+      root.add(bld);
+    }
+  }
+
+  root.add(makeRoundedBox(5.0, 0.06, 24, isNight ? 0x475569 : 0xe5e7eb, 0, 0.03, 0, 0.82, 0.02));
   root.add(makeRoundedBox(2.4, 0.11, 0.65, 0x92400e, 0, 0.48, -1.8, 0.65, 0.03));
   root.add(makeRoundedBox(2.4, 0.48, 0.11, 0x78350f, 0, 0.84, -2.08, 0.65, 0.03));
-  for (const [tx, tz] of [[-5.5, -3.0], [5.5, -3.2], [-6.5, 2.0], [6.5, 1.5]]) {
-    root.add(new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.35, 2.6, 12), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 })).translateX(tx).translateY(1.3).translateZ(tz));
-    const c1 = new THREE.Mesh(new THREE.SphereGeometry(1.4, 16, 12), new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.78 }));
-    c1.position.set(tx, 3.5, tz); c1.castShadow = true;
-    const c2 = new THREE.Mesh(new THREE.SphereGeometry(1.0, 14, 12), new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.74 }));
-    c2.position.set(tx + 0.5, 4.1, tz + 0.3); c2.castShadow = true;
-    root.add(c1, c2);
+
+  // Warm wrought-iron park streetlamps
+  for (const lx of [-4.2, 4.2]) {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 3.8, 10), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45 }));
+    pole.position.set(lx, 1.9, -1.8); root.add(pole);
+    const bulb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.22, 12, 10),
+      new THREE.MeshStandardMaterial({ color: 0xfffbeb, emissive: 0xfde047, emissiveIntensity: isNight ? 2.0 : 0.4 })
+    );
+    bulb.position.set(lx, 3.9, -1.8); root.add(bulb);
+    if (isNight) {
+      const lp = new THREE.PointLight(0xffd27d, 1.8, 9.5, 1.5);
+      lp.position.set(lx, 3.6, -1.4); root.add(lp);
+    }
   }
-  return { clock: null };
+
+  // Tall 12m sculpted Ancient Tree ("cây cổ thụ") for Bi's leap + Spy Tree Branch Perch for Long!
+  const buildAncientTree = (tx, tz, scale = 1.0, trunkH = 6.2) => {
+    const tg = new THREE.Group();
+    tg.position.set(tx, 0, tz);
+    const barkMat = new THREE.MeshStandardMaterial({ color: isNight ? 0x3b2618 : 0x6b4226, roughness: 0.92 });
+    const leafCol1 = isNight ? 0x14532d : 0x16a34a;
+    const leafCol2 = isNight ? 0x166534 : 0x22c55e;
+    tg.add(new THREE.Mesh(new THREE.CylinderGeometry(0.36 * scale, 0.56 * scale, trunkH, 12), barkMat).translateY(trunkH / 2));
+    // Thick horizontal spying branch
+    const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.14 * scale, 0.22 * scale, 2.8 * scale, 10), barkMat);
+    branch.rotation.z = Math.PI / 2;
+    branch.position.set(-1.1 * scale, trunkH * 0.68, 0.2);
+    tg.add(branch);
+    for (const [ox, oy, oz, r, col] of [[0, trunkH + 0.8, 0, 2.1, leafCol1], [-1.3, trunkH + 0.3, 0.3, 1.5, leafCol2], [1.3, trunkH + 0.5, -0.2, 1.6, leafCol1], [0.2, trunkH + 2.0, 0.1, 1.4, leafCol2]]) {
+      const f = new THREE.Mesh(new THREE.SphereGeometry(r * scale, 14, 12), new THREE.MeshStandardMaterial({ color: col, roughness: 0.8 }));
+      f.position.set(ox * scale, oy, oz * scale); tg.add(f);
+    }
+    root.add(tg);
+    return tg;
+  };
+  buildAncientTree(-3.4, -3.2, 1.15, 6.2);
+  buildAncientTree(3.6, -4.0, 0.95, 5.2);
+
+  // 36 Autumn Dry Leaves scattered on grass (blast radially outward on Bi's air-pressure punch!)
+  const leavesGrp = new THREE.Group();
+  const leafColors = [0xd97706, 0xb45309, 0x92400e, 0xeab308];
+  const leafGeo = new THREE.PlaneGeometry(0.20, 0.12);
+  for (let i = 0; i < 36; i++) {
+    const lf = new THREE.Mesh(leafGeo, new THREE.MeshStandardMaterial({ color: leafColors[i % 4], side: THREE.DoubleSide, roughness: 0.85 }));
+    const a = (i / 36) * Math.PI * 2;
+    const r = 0.5 + (i % 5) * 0.45;
+    lf.userData = { a, r };
+    lf.rotation.x = -Math.PI / 2;
+    lf.position.set(Math.cos(a) * r, 0.04, Math.sin(a) * r + 0.25);
+    leavesGrp.add(lf);
+  }
+  root.add(leavesGrp);
+
+  const airRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.35, 0.72, 28),
+    new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
+  );
+  airRing.rotation.x = -Math.PI / 2;
+  airRing.position.set(0, 0.85, 0.25);
+  airRing.visible = false;
+  root.add(airRing);
+
+  const updateState = ({ u, ev }) => {
+    const isPunch = ev && ev.choreo === "park_air_punch";
+    airRing.visible = Boolean(isPunch);
+    if (isPunch) {
+      const k = Math.max(0, Math.min(1, u * 1.35));
+      airRing.scale.setScalar(0.5 + k * 6.5);
+      airRing.material.opacity = (1 - k) * 0.72;
+      leavesGrp.children.forEach((lf, i) => {
+        const rr = lf.userData.r + k * 4.4;
+        lf.position.set(Math.cos(lf.userData.a) * rr, 0.04 + Math.sin(k * Math.PI) * (0.4 + (i % 4) * 0.2), Math.sin(lf.userData.a) * rr + 0.25);
+        lf.rotation.z = k * 4.5 + i;
+      });
+    } else {
+      leavesGrp.children.forEach((lf) => {
+        lf.position.set(Math.cos(lf.userData.a) * lf.userData.r, 0.04, Math.sin(lf.userData.a) * lf.userData.r + 0.25);
+        lf.rotation.z = 0;
+      });
+    }
+  };
+  return { clock: null, spyPerch: new THREE.Vector3(2.45, 3.55, -3.7), updateState };
+}
+
+// --- NEW v8.0.0 Built-in High-School Stadium ("san_van_dong") ---
+function buildSanVanDong(root) {
+  // Lush striped green stadium turf infield + white chalk lines
+  const turfC = document.createElement("canvas");
+  turfC.width = 512; turfC.height = 512;
+  const tc = turfC.getContext("2d");
+  for (let i = 0; i < 8; i++) {
+    tc.fillStyle = i % 2 === 0 ? "#2f8f46" : "#287a3b";
+    tc.fillRect(0, i * 64, 512, 64);
+  }
+  tc.strokeStyle = "rgba(255,255,255,0.88)";
+  tc.lineWidth = 6;
+  tc.strokeRect(18, 18, 476, 476);
+  tc.beginPath(); tc.arc(256, 256, 78, 0, Math.PI * 2); tc.stroke();
+  const turfTex = new THREE.CanvasTexture(turfC);
+  turfTex.colorSpace = THREE.SRGBColorSpace;
+  const field = new THREE.Mesh(
+    new THREE.PlaneGeometry(34, 24),
+    new THREE.MeshStandardMaterial({ map: turfTex, roughness: 0.90 })
+  );
+  field.rotation.x = -Math.PI / 2; field.receiveShadow = true;
+  root.add(field);
+
+  // Outer terracotta running track strip along bottom & rear edge
+  const trackRear = new THREE.Mesh(new THREE.PlaneGeometry(34, 2.2), new THREE.MeshStandardMaterial({ color: 0xc2543a, roughness: 0.86 }));
+  trackRear.rotation.x = -Math.PI / 2; trackRear.position.set(0, 0.014, -4.1);
+  root.add(trackRear);
+
+  // Golden afternoon stadium sky dome
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(52, 24), new THREE.MeshBasicMaterial({ map: makeSkyTexture("#3b82f6", "#93c5fd", "#fde68a") }));
+  sky.position.set(0, 10.5, -14.8);
+  root.add(sky);
+
+  // Tiered 3D Concrete Grandstands + Animated 1,000-Student Crowd!
+  const crowdDots = [];
+  const shirtCols = [0xef4444, 0x3b82f6, 0xfacc15, 0xec4899, 0x10b981, 0xf8fafc, 0x8b5cf6, 0xf97316];
+  const headMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.65 });
+  const standGeo = new THREE.BoxGeometry(28, 0.85, 1.35);
+  const standMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.82 });
+  for (let row = 0; row < 4; row++) {
+    const sy = 0.42 + row * 0.85;
+    const sz = -6.2 - row * 1.25;
+    const step = new THREE.Mesh(standGeo, standMat);
+    step.position.set(0, sy, sz); step.receiveShadow = true;
+    root.add(step);
+    for (let sx = -11.5; sx <= 11.5; sx += 0.92) {
+      if (Math.abs(sx) < 3.4 && row >= 2) continue; // leave space under Jumbotron truss
+      const sm = new THREE.MeshStandardMaterial({ color: shirtCols[(Math.abs(Math.round(sx * 3)) + row) % shirtCols.length], roughness: 0.72 });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.56, 0.30), sm);
+      const hd = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), headMat);
+      hd.position.y = 0.46;
+      const spec = new THREE.Group();
+      spec.add(body, hd);
+      const baseY = sy + 0.68;
+      spec.position.set(sx, baseY, sz + 0.25);
+      spec.userData = { baseY, ph: sx * 1.7 + row * 2.3 };
+      root.add(spec);
+      crowdDots.push(spec);
+    }
+  }
+
+  // Stadium Floodlight Towers
+  for (const lx of [-11.5, 11.5]) {
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 10.5, 10), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.4, roughness: 0.5 }));
+    mast.position.set(lx, 5.2, -9.2); root.add(mast);
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.0, 0.35), new THREE.MeshStandardMaterial({ color: 0xfffbeb, emissive: 0xfef08a, emissiveIntensity: 1.4 }));
+    panel.position.set(lx, 10.4, -9.0); root.add(panel);
+  }
+
+  // Colossal Stadium LED Jumbotron Screen (Live replay of Bi jumping in Night Park!)
+  const ledC = document.createElement("canvas");
+  ledC.width = 640; ledC.height = 360;
+  const ledCtx = ledC.getContext("2d");
+  const ledTex = new THREE.CanvasTexture(ledC);
+  ledTex.colorSpace = THREE.SRGBColorSpace;
+  const drawLedIdle = () => {
+    ledCtx.fillStyle = "#0f172a"; ledCtx.fillRect(0, 0, 640, 360);
+    ledCtx.strokeStyle = "#facc15"; ledCtx.lineWidth = 10; ledCtx.strokeRect(10, 10, 620, 340);
+    ledCtx.fillStyle = "#fef08a"; ledCtx.font = `900 44px ${FONT_STACK}`;
+    ledCtx.textAlign = "center"; ledCtx.textBaseline = "middle";
+    ledCtx.fillText("ĐẠI HỘI VÕ THUẬT", 320, 148);
+    ledCtx.fillStyle = "#38bdf8"; ledCtx.font = `700 32px ${FONT_STACK}`;
+    ledCtx.fillText("TRỰC TIẾP · 1.000 KHÁN GIẢ", 320, 218);
+    ledTex.needsUpdate = true;
+  };
+  const drawLedParkReplay = (tVal) => {
+    ledCtx.fillStyle = "#0b132b"; ledCtx.fillRect(0, 0, 640, 360);
+    // Moon + Night park tree silhouette
+    ledCtx.fillStyle = "#fef9c3"; ledCtx.beginPath(); ledCtx.arc(110, 74, 34, 0, Math.PI * 2); ledCtx.fill();
+    ledCtx.fillStyle = "#166534"; ledCtx.beginPath(); ledCtx.arc(470, 140, 86, 0, Math.PI * 2); ledCtx.fill();
+    ledCtx.fillStyle = "#452719"; ledCtx.fillRect(458, 170, 26, 180);
+    // Animated tiny glowing NaruTOI jumping up tree canopy!
+    const jumpY = 260 - Math.abs(Math.sin(tVal * 3.2)) * 185;
+    ledCtx.fillStyle = "#facc15"; ledCtx.beginPath(); ledCtx.arc(310, jumpY - 26, 20, 0, Math.PI * 2); ledCtx.fill();
+    ledCtx.fillStyle = "#0e7ce8"; ledCtx.fillRect(294, jumpY - 8, 32, 42);
+    ledCtx.fillStyle = "#ef4444"; ledCtx.fillRect(18, 18, 128, 42);
+    ledCtx.fillStyle = "#ffffff"; ledCtx.font = `900 22px ${FONT_STACK}`; ledCtx.textAlign = "center";
+    ledCtx.fillText("● REC 02:14", 82, 40);
+    ledCtx.fillStyle = "#facc15"; ledCtx.font = `800 28px ${FONT_STACK}`;
+    ledCtx.fillText("SIÊU NHÂN BI BAY TRONG CÔNG VIÊN!", 320, 328);
+    ledTex.needsUpdate = true;
+  };
+  drawLedIdle();
+
+  const ledFrame = makeRoundedBox(6.8, 3.85, 0.42, 0x1e293b, 0, 5.15, -7.25, 0.4, 0.05);
+  const ledScreen = new THREE.Mesh(new THREE.PlaneGeometry(6.35, 3.45), new THREE.MeshBasicMaterial({ map: ledTex }));
+  ledScreen.position.set(0, 5.15, -7.02);
+  root.add(ledFrame, ledScreen);
+  for (const px of [-2.4, 2.4]) {
+    root.add(makeBox(0.32, 4.4, 0.32, 0x334155, px, 2.2, -7.32, 0.6));
+  }
+
+  // Trackside Black Mud Puddle + Snagged Dry Branch (for Bi's legendary duck-boxer trip!)
+  const mudPuddle = new THREE.Mesh(
+    new THREE.CircleGeometry(1.45, 22),
+    new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.25, metalness: 0.12 })
+  );
+  mudPuddle.rotation.x = -Math.PI / 2; mudPuddle.scale.set(1.35, 0.72, 1.0);
+  mudPuddle.position.set(1.25, 0.025, 0.85);
+  root.add(mudPuddle);
+  const dryBranch = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.07, 1.2, 8), new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 }));
+  dryBranch.rotation.z = 1.25; dryBranch.rotation.y = 0.4;
+  dryBranch.position.set(2.05, 0.18, 0.82);
+  root.add(dryBranch);
+
+  // Stateless 3D Punch Crater + Flying Turf Clods
+  const craterGroup = new THREE.Group();
+  const hole = new THREE.Mesh(new THREE.CircleGeometry(1.15, 20), new THREE.MeshStandardMaterial({ color: 0x2c1b12, roughness: 0.98 }));
+  hole.rotation.x = -Math.PI / 2; hole.position.set(-0.2, 0.028, 0.35);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.16, 8, 22), new THREE.MeshStandardMaterial({ color: 0x5c3d28, roughness: 0.95 }));
+  rim.rotation.x = Math.PI / 2; rim.position.set(-0.2, 0.05, 0.35);
+  craterGroup.add(hole, rim);
+  craterGroup.visible = false;
+  root.add(craterGroup);
+
+  // Stateless 3D Golden / Dust Shockwave Ring (VÔ CỰC awakening & 1-finger block!)
+  const shockRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.45, 0.95, 32),
+    new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.0, side: THREE.DoubleSide })
+  );
+  shockRing.rotation.x = -Math.PI / 2;
+  shockRing.position.set(0, 0.85, 0.32);
+  shockRing.visible = false;
+  root.add(shockRing);
+
+  const updateState = ({ t, u, ev }) => {
+    const ch = (ev && ev.choreo) || "";
+    const stage = (ev && ev.stadiumStage) || "";
+    const showVideo = ch === "stadium_led_video" || ch === "stadium_crowd_praise_drain" || stage === "led_replay" || stage === "crater";
+    if (showVideo) drawLedParkReplay(t);
+    else drawLedIdle();
+
+    const showCrater = stage === "crater" || ch === "stadium_crater_dodge" || ch === "stadium_sweep_tumble";
+    craterGroup.visible = showCrater;
+
+    // Animate 1,000-student grandstands: cheering bounce vs laughing shake!
+    const isCheer = ch === "stadium_crowd_praise_drain" || ch === "stadium_led_video";
+    const isLaugh = ch === "stadium_crowd_mock_overload";
+    for (let i = 0; i < crowdDots.length; i++) {
+      const sp = crowdDots[i];
+      if (isCheer) {
+        sp.position.y = sp.userData.baseY + Math.abs(Math.sin(t * 9.5 + sp.userData.ph)) * 0.42;
+      } else if (isLaugh) {
+        sp.position.y = sp.userData.baseY + Math.abs(Math.sin(t * 14.0 + sp.userData.ph)) * 0.25;
+        sp.rotation.z = Math.sin(t * 16.0 + sp.userData.ph) * 0.16;
+      } else {
+        sp.position.y = sp.userData.baseY + Math.sin(t * 1.8 + sp.userData.ph) * 0.05;
+        sp.rotation.z = 0;
+      }
+    }
+
+    const isShock = ch === "stadium_golden_awakening" || ch === "stadium_one_finger_block";
+    shockRing.visible = isShock;
+    if (isShock) {
+      const k = Math.max(0, Math.min(1, u * 1.4));
+      shockRing.scale.setScalar(0.6 + k * 7.8);
+      shockRing.material.color.setHex(ch === "stadium_golden_awakening" ? 0xfacc15 : 0xfef9c3);
+      shockRing.material.opacity = (1 - k) * 0.78;
+    }
+  };
+  return { clock: null, updateState };
 }
 
 // NEW Epic Environment 1: Ancient Golden City (Screenshots 2 & 3!)
@@ -2457,7 +2970,8 @@ export function buildEnvironment3D(locationKey, timeOfDay = "sang", lang = "vi")
   let customSky = null;
 
   // Built-in @engine/kit 2.5D & cinema rooms ALWAYS take priority over dynamic custom extensions!
-  if (locationKey === "phong_ban_do") extra = buildPhongBanDo(root);
+  if (locationKey === "san_van_dong") extra = buildSanVanDong(root, timeOfDay);
+  else if (locationKey === "phong_ban_do") extra = buildPhongBanDo(root);
   else if (locationKey === "nga_tu_agloe") extra = buildNgaTuAgloe(root);
   else if (locationKey === "hau_truong") extra = buildHauTruong(root);
   else if (locationKey === "buu_dien") extra = buildBuuDien(root);
@@ -2484,7 +2998,7 @@ export function buildEnvironment3D(locationKey, timeOfDay = "sang", lang = "vi")
   else if (locationKey === "phong_khach") extra = buildPhongKhach(root);
   else if (locationKey === "van_phong") extra = buildVanPhong(root, labels);
   else if (locationKey === "quan_ca_phe") extra = buildQuanCaPhe(root);
-  else if (locationKey === "cong_vien") extra = buildCongVien(root);
+  else if (locationKey === "cong_vien") extra = buildCongVien(root, timeOfDay);
   else if (Studio3DExtensions.hasScene(locationKey)) {
     const res = Studio3DExtensions.buildScene(locationKey, root, THREE, SCENE_HELPERS, timeOfDay, labels);
     if (res) {

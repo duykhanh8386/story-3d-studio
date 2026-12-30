@@ -284,7 +284,82 @@ export class Studio3DEngine {
     this.slipTrashCan3D.visible = false;
     this.scene.add(this.slipTrashCan3D);
 
+    // 3D Diegetic System Notification Hologram Panel (Gold / Crimson / Radiant Purple!)
+    this._sysPanelCanvas = document.createElement("canvas");
+    this._sysPanelCanvas.width = 1024;
+    this._sysPanelCanvas.height = 576;
+    this._sysPanelTex = new THREE.CanvasTexture(this._sysPanelCanvas);
+    this._sysPanelTex.colorSpace = THREE.SRGBColorSpace;
+    this._sysPanelLastKey = "";
+    this.systemPanel3D = new THREE.Group();
+    const spPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.62, 0.91),
+      new THREE.MeshBasicMaterial({ map: this._sysPanelTex, transparent: true, side: THREE.DoubleSide, depthWrite: false })
+    );
+    spPlane.userData.noDepthFX = true;
+    this._sysPanelLight = new THREE.PointLight(0xfacc15, 0.0, 6.5, 1.5);
+    this._sysPanelLight.position.set(0, 0, 0.65);
+    this.systemPanel3D.add(spPlane, this._sysPanelLight);
+    this.systemPanel3D.visible = false;
+    this.systemPanel3D.userData.noDepthFX = true;
+    this.scene.add(this.systemPanel3D);
+
     this.curTime = 0;
+  }
+
+  _renderSystemPanel3D(panelData, t, u) {
+    if (!panelData) return;
+    const theme = panelData.theme || "gold";
+    const key = `${theme}|${panelData.title || ""}|${panelData.body || ""}|${panelData.badge || ""}`;
+    if (key !== this._sysPanelLastKey) {
+      this._sysPanelLastKey = key;
+      const ctx = this._sysPanelCanvas.getContext("2d");
+      const W = 1024, H = 576;
+      ctx.clearRect(0, 0, W, H);
+      const pal = theme === "red"
+        ? { bg: "rgba(42, 8, 16, 0.92)", border: "#ef4444", glow: "#f87171", badgeBg: "#dc2626", title: "#fca5a5", light: 0xef4444 }
+        : theme === "purple"
+          ? { bg: "rgba(32, 10, 56, 0.92)", border: "#a855f7", glow: "#d8b4fe", badgeBg: "#7e22ce", title: "#e9d5ff", light: 0xa855f7 }
+          : { bg: "rgba(32, 24, 6, 0.92)", border: "#facc15", glow: "#fef08a", badgeBg: "#ca8a04", title: "#fde047", light: 0xfacc15 };
+      ctx.save();
+      ctx.shadowColor = pal.glow; ctx.shadowBlur = 28;
+      ctx.fillStyle = pal.bg;
+      roundRectPath(ctx, 28, 28, W - 56, H - 56, 36); ctx.fill();
+      ctx.lineWidth = 10; ctx.strokeStyle = pal.border; ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Top header bar
+      ctx.fillStyle = pal.border;
+      ctx.globalAlpha = 0.22;
+      roundRectPath(ctx, 48, 48, W - 96, 86, 22); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = pal.title;
+      ctx.font = `900 38px ${FONT_STACK}`;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(panelData.title || "HỆ THỐNG", W / 2, 92);
+
+      // Giant multiplier / status badge
+      ctx.fillStyle = pal.badgeBg;
+      roundRectPath(ctx, W / 2 - 220, 168, 440, 136, 28); ctx.fill();
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 6; ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `900 68px ${FONT_STACK}`;
+      ctx.fillText(panelData.badge || "×2", W / 2, 238);
+
+      // Wrapped body copy
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = `700 38px ${FONT_STACK}`;
+      const lines = wrapLines(ctx, panelData.body || "", W - 150);
+      lines.slice(0, 3).forEach((ln, idx) => {
+        ctx.fillText(ln, W / 2, 372 + idx * 52);
+      });
+      ctx.restore();
+      this._sysPanelTex.needsUpdate = true;
+      this._sysPanelLight.color.setHex(pal.light);
+    }
+    const pop = (u < 0.16 ? lerp(0.72, 1.0, easeOutBack(u / 0.16)) : 1.0) * 0.78;
+    this.systemPanel3D.scale.setScalar(pop);
+    this._sysPanelLight.intensity = 1.6 + Math.sin(t * 6.0) * 0.35;
   }
 
   _buildStasisField() {
@@ -565,18 +640,19 @@ export class Studio3DEngine {
   }
 
   _resolveSubShotCamera(ev, u, baseMode) {
-    // Module 3: 3.5s max static shot rule — auto-cut cleanly on longer beats without manual override!
+    // Claude-skill continuous multi-camera rule: cut every 2.6s on longer narration/dialogue beats!
     if (this.beatCamOverrides[String(ev.id)] || ev.camOverride) return baseMode;
-    if (!ev.dur || ev.dur <= 3.6) return baseMode;
-    if (["slip_trash", "bomb_countdown", "bomb_glass", "bomb_explode", "bomb_rewind", "throw_eraser", "eraser_freeze", "eraser_pass", "flowerpot_rescue", "bullet_freeze", "dad_swat_bullet", "robber_ko", "training_montage"].includes(ev.choreo || "")) return baseMode;
-    if (["hanh_tinh", "hien_nha", "phong_gym", "duong_dua"].includes(ev.location || "")) return baseMode;
+    if (!ev.dur || ev.dur <= 2.9) return baseMode;
+    if (["closeup_panel", "closeup_finger", "park_tree_spy"].includes(baseMode)) return baseMode;
+    if (["slip_trash", "bomb_countdown", "bomb_glass", "bomb_explode", "bomb_rewind", "throw_eraser", "eraser_freeze", "eraser_pass", "flowerpot_rescue", "bullet_freeze", "dad_swat_bullet", "robber_ko", "training_montage", "sys_panel_gold", "sys_panel_red", "stadium_self_trip_mud_ducks"].includes(ev.choreo || "")) return baseMode;
+    if (["hanh_tinh", "hien_nha", "phong_gym", "duong_dua", "nha_tre"].includes(ev.location || "")) return baseMode;
 
-    const seg = Math.floor((clamp(u, 0, 0.999) * ev.dur) / 3.4);
+    const seg = Math.floor((clamp(u, 0, 0.999) * ev.dur) / 2.6);
     if (seg <= 0) return baseMode;
     const hasTwo = (ev.cast && ev.cast.length >= 2);
     const cycle = hasTwo
-      ? [baseMode, "ots_right", "closeup_emotion", "thirds_left", "ots_left"]
-      : [baseMode, "closeup_emotion", "thirds_left", "low_angle_power"];
+      ? [baseMode, "ots_right", "closeup_emotion", "thirds_left", "low_angle_power", "ots_left"]
+      : [baseMode, "closeup_emotion", "thirds_left", "low_angle_power", "high_angle_drama"];
     const picked = cycle[seg % cycle.length];
     return picked === baseMode ? (hasTwo ? "diagonal_two_shot" : "closeup_emotion") : picked;
   }
@@ -879,6 +955,168 @@ export class Studio3DEngine {
         this.envMeta.sword.position.y = 1.35 + Math.sin(t * 1.4) * 0.05;
       }
       return { camPos, camLook, camRoll, camFov, camTag, chars, props, thoughtAnchorName, showGlass, bombClock, particleProg, debrisProg, showSpeedLines };
+    }
+
+    // --- v8.0.0 NaruTOI "Sức mạnh ×2 mỗi khi bị coi thường" Grounded 3D Action Director ---
+    if (ch && /^(pe_|class_|bedroom_|gate_|living_|park_|hallway_|stadium_|sys_panel_)/.test(ch)) {
+      const mud = Boolean(ev.mudFace);
+      const duck = Boolean(ev.duckBoxers);
+      const aura = Boolean(ev.goldenAura);
+      const biBase = { mudFace: mud, duckBoxers: duck, goldenAura: aura };
+      const isPortrait = this.height > this.width;
+      const dMul = isPortrait ? 1.24 : 1.0;
+
+      const biSpeak = (ev.type === "dialogue" && ev.speaker === "Bi") ? lip : { open: 0, viseme: "closed" };
+      const spkLip = (nm) => (ev.type === "dialogue" && ev.speaker === nm) ? lip : { open: 0, viseme: "closed" };
+      const spkEmo = (nm, def = "binh_thuong") => (ev.type === "dialogue" && ev.speaker === nm) ? (ev.emotion || def) : def;
+
+      if (ch === "pe_exhausted_jog" || ch === "pe_pushup_collapse" || ch === "pe_mock_laugh" || ch === "pe_ground_sink" || ch === "pe_supersonic_sprint" || ch === "sys_panel_gold") {
+        const bx = ch === "pe_exhausted_jog" ? lerp(-2.6, -0.5, u) : ch === "pe_supersonic_sprint" ? lerp(-1.8, 3.6, easeOutCubic(u)) : -0.35;
+        const bPose = ch === "pe_pushup_collapse" ? "pushup_collapse" : ch === "pe_ground_sink" ? "ground_press" : ch === "pe_supersonic_sprint" ? "sprint_arrow" : ch === "pe_mock_laugh" ? "kneel_pant" : "jog_heavy";
+        addChar("Bi", bx, 0, 0.35, 0.85, { pose: bPose, emotion: ch === "pe_supersonic_sprint" ? "ngac_nhien" : spkEmo("Bi", "lo"), mouthOpen: biSpeak.open, viseme: biSpeak.viseme, ...biBase });
+        addChar("Hùng", 1.65, 0, 0.25, -0.9, { pose: ch === "pe_mock_laugh" ? "laugh" : ch === "pe_supersonic_sprint" ? "surprised_back" : "cross_arms", emotion: ch === "pe_mock_laugh" ? "haha" : ch === "pe_supersonic_sprint" ? "soc" : "khinh", mouthOpen: spkLip("Hùng").open, viseme: spkLip("Hùng").viseme });
+        addChar("Thầy", -2.85, 0, -0.55, 0.65, { pose: ch === "pe_supersonic_sprint" ? "surprised_back" : "point", emotion: spkEmo("Thầy", ch === "pe_supersonic_sprint" ? "soc" : "lanh"), mouthOpen: spkLip("Thầy").open, viseme: spkLip("Thầy").viseme });
+        if (ch === "pe_supersonic_sprint") {
+          camPos.set(lerp(-1.2, 2.2, u), 1.28, 4.9 * dMul); camLook.set(bx * 0.6, 1.05, 0.35); showSpeedLines = true;
+        } else if (ch === "pe_ground_sink" || ch === "pe_pushup_collapse") {
+          camPos.set(-1.1, 0.82, 3.0 * dMul); camLook.set(-0.35, 0.55, 0.35); camFov = 36;
+        } else if (ch === "sys_panel_gold" || ev.sysPanel) {
+          camPos.set(0.05, 1.48, 3.85 * dMul); camLook.set(0.05, 1.32, 0.35); camFov = 38; camTag = "closeup_panel";
+        } else {
+          camPos.set(0.2 + (ev.id % 2 === 0 ? -0.9 : 0.8), 1.48, 5.2 * dMul); camLook.set(0.2, 1.08, 0.15);
+        }
+      } else if (ch === "gate_fake_trip" || ch === "gate_walk") {
+        const bx = ch === "gate_fake_trip" ? lerp(-1.8, -0.25, easeOutCubic(Math.min(1, u * 1.4))) : lerp(-2.8, -0.4, u);
+        addChar("Bi", bx, 0, 0.45, 0.85, { pose: ch === "gate_fake_trip" ? "fall" : "walk", emotion: spkEmo("Bi", ch === "gate_fake_trip" ? "cuoi" : "binh_thuong"), mouthOpen: biSpeak.open, viseme: biSpeak.viseme, ...biBase });
+        addChar("Hùng", 1.75, 0, 0.18, -0.9, { pose: ch === "gate_fake_trip" ? "laugh" : "cross_arms", emotion: ch === "gate_fake_trip" ? "haha" : "khinh", mouthOpen: spkLip("Hùng").open, viseme: spkLip("Hùng").viseme });
+        addChar("Linh", -2.4, 0, -0.25, 0.65, { pose: "idle", emotion: spkEmo("Linh", "lo"), mouthOpen: spkLip("Linh").open, viseme: spkLip("Linh").viseme });
+        camPos.set(-0.2 + (ev.id % 2 === 0 ? -0.8 : 0.8), 1.42, 5.0 * dMul); camLook.set(0.2, 0.96, 0.2);
+      } else if (ch === "class_math_board") {
+        addChar("Bi", -0.35, 0, -2.55, 0.35, { pose: "write_board", emotion: spkEmo("Bi", "cuoi"), mouthOpen: biSpeak.open, viseme: biSpeak.viseme, ...biBase });
+        addChar("Thầy", -2.15, 0, -2.15, 0.9, { pose: "point", emotion: spkEmo("Thầy", "ngac_nhien"), mouthOpen: spkLip("Thầy").open, viseme: spkLip("Thầy").viseme });
+        addChar("Linh", 1.55, 0, 1.52, -0.75, { pose: "idle", emotion: spkEmo("Linh", "lo"), mouthOpen: spkLip("Linh").open, viseme: spkLip("Linh").viseme });
+        camPos.set(0.35, 1.58, 3.45 * dMul); camLook.set(-0.25, 1.98, -3.8); camFov = 46;
+      } else if (ch === "class_desk_slam" || ch === "class_snap_pencil" || ch === "class_noon_sit") {
+        addChar("Bi", -0.55, 0, 1.52, 0.45, { pose: ch === "class_snap_pencil" ? "snap_pencil" : "sit", emotion: spkEmo("Bi", ch === "class_snap_pencil" ? "ngac_nhien" : "binh_thuong"), mouthOpen: biSpeak.open, viseme: biSpeak.viseme, ...biBase });
+        addChar("Hùng", 0.65, 0, 1.42, -0.85, { pose: ch === "class_desk_slam" ? "desk_slam" : "point", emotion: spkEmo("Hùng", "khinh"), mouthOpen: spkLip("Hùng").open, viseme: spkLip("Hùng").viseme });
+        addChar("Linh", 1.95, 0, 1.58, -0.8, { pose: "idle", emotion: spkEmo("Linh", "lo"), mouthOpen: spkLip("Linh").open, viseme: spkLip("Linh").viseme });
+        camPos.set(ch === "class_snap_pencil" ? -0.25 : 0.85, 1.38, 4.45 * dMul); camLook.set(0.1, 1.05, 1.48);
+      } else if (ch === "class_transfer_intro" || ch === "class_transfer_glare" || ch === "class_bow_90" || ch === "sys_panel_red") {
+        addChar("Bi", -1.15, 0, 1.52, 0.85, { pose: ch === "sys_panel_red" ? "flinch_back" : "idle", emotion: spkEmo("Bi", ch === "sys_panel_red" ? "soc" : "lo"), mouthOpen: biSpeak.open, viseme: biSpeak.viseme, ...biBase });
+        addChar("Long", ch === "class_bow_90" ? -0.1 : 0.85, 0, 1.45, -0.9, { pose: ch === "class_bow_90" ? "bow_90" : "cross_arms", emotion: spkEmo("Long", "lanh"), mouthOpen: spkLip("Long").open, viseme: spkLip("Long").viseme });
+        addChar("Thầy", -2.55, 0, 1.35, 0.72, { pose: ch === "class_transfer_intro" ? "point" : "idle", emotion: spkEmo("Thầy", "cuoi"), mouthOpen: spkLip("Thầy").open, viseme: spkLip("Thầy").viseme });
+        if (ch === "sys_panel_red") {
+          camPos.set(-0.55, 1.48, 4.45 * dMul); camLook.set(-0.65, 1.32, 1.45); camFov = 40; camTag = "closeup_panel";
+        } else {
+          camPos.set(0.3, 1.42, 4.8 * dMul); camLook.set(-0.3, 1.12, 1.48);
+        }
+      } else if (ch === "bedroom_calc_desk" || ch === "bedroom_desk_split" || ch === "bedroom_desk_tape") {
+        addChar("Bi", 2.25, 0, -1.65, 0.65, { pose: ch === "bedroom_desk_split" ? "desk_slam" : "sit", emotion: spkEmo("Bi", ch === "bedroom_desk_split" ? "soc" : "nghi"), mouthOpen: biSpeak.open, viseme: biSpeak.viseme, ...biBase });
+        camPos.set(0.95, 1.52, 1.85 * dMul); camLook.set(2.95, 0.95, -2.5);
+      } else if (ch === "bedroom_rest_bed" || ch === "bedroom_midnight_purple") {
+        addChar("Bi", -1.45, 0, -0.85, 0.35, { pose: ch === "bedroom_midnight_purple" ? "hero_rise" : "sit", emotion: spkEmo("Bi", ch === "bedroom_midnight_purple" ? "soc" : "cuoi"), mouthOpen: biSpeak.open, viseme: biSpeak.viseme, ...biBase });
+        camPos.set(0.4, 1.48, 2.75 * dMul); camLook.set(-0.85, 1.18, -1.05);
+        if (ev.sysPanel) camTag = "closeup_panel";
+      } else if (ch === "living_jar_handover" || ch === "living_jar_shatter" || ch === "living_door_rip") {
+        addChar("Bi", -0.35, 0, 0.35, 0.45, { pose: ch === "living_jar_shatter" ? "crush_jar" : ch === "living_door_rip" ? "flinch_back" : "idle", emotion: spkEmo("Bi", ch === "living_jar_shatter" || ch === "living_door_rip" ? "hoang" : "binh_thuong"), mouthOpen: biSpeak.open, viseme: biSpeak.viseme, ...biBase });
+        addChar("Mẹ", 0.95, 0, 0.22, -0.85, { pose: ch === "living_jar_shatter" ? "surprised_back" : "give_item", emotion: spkEmo("Mẹ", ch === "living_jar_shatter" ? "soc" : "cuoi"), mouthOpen: spkLip("Mẹ").open, viseme: spkLip("Mẹ").viseme });
+        addChar("Bố", -1.95, 0, 0.15, 0.78, { pose: ch === "living_door_rip" ? "surprised_back" : "idle", emotion: spkEmo("Bố", ch === "living_door_rip" ? "soc" : "binh_thuong"), mouthOpen: spkLip("Bố").open, viseme: spkLip("Bố").viseme });
+        camPos.set(-0.6, 1.45, 4.45 * dMul); camLook.set(-0.35, 1.05, 0.05);
+      } else if (ch === "park_super_jump" || ch === "park_air_punch" || ch === "park_leaf_control" || ch === "park_tree_spy") {
+        const jumpY = ch === "park_super_jump" ? Math.sin(u * Math.PI) * 4.8 : 0;
+        addChar("Bi", -0.45, jumpY, 0.25, 0.5, { pose: ch === "park_air_punch" ? "punch" : ch === "park_super_jump" ? "celebrate" : "idle", emotion: spkEmo("Bi", "cuoi"), mouthOpen: biSpeak.open, viseme: biSpeak.viseme, ...biBase });
+        if (ch === "park_tree_spy") {
+          const spPos = (this.envMeta && this.envMeta.spyPerch) || new THREE.Vector3(2.45, 3.55, -3.7);
+          addChar("Long", spPos.x - 0.55, spPos.y, spPos.z + 1.15, -0.7, { pose: "use_phone", emotion: "khinh" });
+          camPos.set(0.45, 2.95, 5.8 * dMul); camLook.set(spPos.x - 0.35, spPos.y + 0.85, spPos.z + 0.6); camFov = 46; camTag = "park_tree_spy";
+        } else if (ch === "park_super_jump") {
+          camPos.set(1.2, 1.65 + jumpY * 0.55, 6.2 * dMul); camLook.set(-0.45, 1.35 + jumpY * 0.72, 0.25);
+        } else {
+          camPos.set(0.85, 1.38, 4.8 * dMul); camLook.set(-0.25, 1.15, 0.25);
+        }
+      } else if (ch === "hallway_pull_confront" || ch === "hallway_show_phone" || ch === "hallway_walk_out") {
+        addChar("Bi", -0.85, 0, -1.15, 0.88, { pose: ev.sysPanel ? "flinch_back" : "idle", emotion: spkEmo("Bi", "gian"), mouthOpen: biSpeak.open, viseme: biSpeak.viseme, ...biBase });
+        const lx = ch === "hallway_walk_out" ? lerp(0.65, 3.6, u) : 0.75;
+        addChar("Long", lx, 0, -1.15, ch === "hallway_walk_out" ? 1.4 : -0.88, { pose: ch === "hallway_show_phone" ? "use_phone" : ch === "hallway_walk_out" ? "walk_out" : "cross_arms", emotion: spkEmo("Long", "khinh"), mouthOpen: spkLip("Long").open, viseme: spkLip("Long").viseme });
+        camPos.set(-0.1, 1.40, 2.65 * dMul); camLook.set(0.0, 1.18, -1.15);
+      } else if (ch.startsWith("stadium_")) {
+        // Massive 1,000-student High-School Stadium Showdown!
+        if (ch === "stadium_mic_intro" || ch === "stadium_led_video" || ch === "stadium_crowd_praise_drain") {
+          addChar("Bi", -1.25, 0, 0.35, 0.75, { pose: ch === "stadium_crowd_praise_drain" ? "kneel_pant" : "idle", emotion: spkEmo("Bi", ch === "stadium_crowd_praise_drain" ? "hoang" : "lo"), mouthOpen: biSpeak.open, viseme: biSpeak.viseme, ...biBase });
+          addChar("Long", 1.15, 0, 0.25, -0.78, { pose: ch === "stadium_led_video" ? "snap_fingers" : "hold_mic", emotion: spkEmo("Long", "cuoi"), mouthOpen: spkLip("Long").open, viseme: spkLip("Long").viseme });
+          camPos.set(0.0, ch === "stadium_led_video" ? 2.15 : 1.72, 6.2 * dMul);
+          camLook.set(0.0, ch === "stadium_led_video" ? 2.85 : 1.35, -1.2);
+          camFov = ch === "stadium_led_video" ? 48 : 40;
+        } else if (ch === "stadium_crater_dodge") {
+          addChar("Bi", lerp(-0.4, -2.1, u), 0, 0.45, 0.85, { pose: "dodge_roll", emotion: "hoang", ...biBase });
+          addChar("Long", lerp(1.8, 0.1, easeOutCubic(u)), 0, 0.28, -0.95, { pose: "punch", emotion: "gian", mouthOpen: spkLip("Long").open, viseme: spkLip("Long").viseme });
+          showSpeedLines = true; debrisProg = easeOutCubic(u);
+          camPos.set(0.1, 1.55, 5.4 * dMul); camLook.set(-0.35, 1.05, 0.35);
+        } else if (ch === "stadium_sweep_tumble") {
+          addChar("Bi", lerp(-0.6, -2.8, easeOutCubic(u)), 0, 0.35, 0.8, { pose: "fall", emotion: spkEmo("Bi", "lo"), ...biBase });
+          addChar("Long", 0.95, 0, 0.25, -0.95, { pose: "sweep_kick", emotion: "gian" });
+          showSpeedLines = true;
+          camPos.set(-0.4, 1.48, 5.6 * dMul); camLook.set(-0.6, 1.0, 0.35);
+        } else if (ch === "stadium_kungfu_pose") {
+          addChar("Bi", -0.9, 0, 0.35, 0.72, { pose: "kungfu_pose", emotion: spkEmo("Bi", "cuoi"), mouthOpen: biSpeak.open, viseme: biSpeak.viseme, ...biBase });
+          addChar("Long", 1.85, 0, 0.25, -0.85, { pose: "idle", emotion: "ngac_nhien" });
+          camPos.set(-0.2, 1.12, 4.4 * dMul); camLook.set(-0.5, 1.18, 0.35);
+        } else if (ch === "stadium_self_trip_mud_ducks") {
+          const bx = lerp(-0.85, 0.35, easeOutCubic(Math.min(1, u * 1.15)));
+          const bp = u < 0.48 ? "faceplant_mud" : "idle";
+          addChar("Bi", bx, 0, 0.45, 0.45, { pose: bp, emotion: u < 0.48 ? "lo" : "hoang", ...biBase });
+          addChar("Hùng", -1.95, 0, -0.15, 0.78, { pose: "laugh", emotion: "haha", mouthOpen: spkLip("Hùng").open, viseme: spkLip("Hùng").viseme });
+          camPos.set(-0.25, 1.38, 5.6 * dMul); camLook.set(-0.1, 0.95, 0.4); camFov = 44;
+        } else if (ch === "stadium_crowd_mock_overload" || ch === "stadium_golden_awakening") {
+          addChar("Bi", 0.0, 0, 0.45, 0.15, { pose: ch === "stadium_golden_awakening" ? "hero_rise" : "kneel_pant", emotion: ch === "stadium_golden_awakening" ? "nua" : "cuoi", mouthOpen: biSpeak.open, viseme: biSpeak.viseme, ...biBase });
+          addChar("Long", 2.15, 0, 0.25, -0.95, { pose: "flinch_back", emotion: "hoang", mouthOpen: spkLip("Long").open, viseme: spkLip("Long").viseme });
+          if (ch === "stadium_golden_awakening") { particleProg = easeOutCubic(u); showSpeedLines = true; }
+          camPos.set(0.0, ch === "stadium_golden_awakening" ? 0.96 : 1.48, 4.6 * dMul); camLook.set(0.0, 1.25, 0.4);
+          if (ev.sysPanel) camTag = "closeup_panel";
+        } else if (ch === "stadium_one_finger_block") {
+          // Exact world-space horizontal fist-meets-index-finger climax!
+          addChar("Bi", -0.44, 0, 0.35, 1.28, { pose: "one_finger_block", emotion: spkEmo("Bi", "nua"), mouthOpen: biSpeak.open, viseme: biSpeak.viseme, ...biBase });
+          addChar("Long", 0.58, 0, 0.35, -1.28, { pose: "punch", emotion: "soc", mouthOpen: spkLip("Long").open, viseme: spkLip("Long").viseme });
+          showSpeedLines = true;
+          debrisProg = easeOutCubic(u);
+          if (ev.prop && ev.prop.key === "ngon_tay") {
+            camPos.set(0.08, 1.05, 2.55 * dMul); camLook.set(0.08, 1.02, 0.35); camFov = 34; camTag = "closeup_finger";
+          } else {
+            camPos.set(0.08, 1.15, 4.2 * dMul); camLook.set(0.08, 1.08, 0.35);
+          }
+        } else if (ch === "stadium_forehead_flick") {
+          addChar("Bi", -0.58, 0, 0.35, 1.15, { pose: "forehead_flick", emotion: "cuoi", ...biBase });
+          addChar("Long", 0.88, 0, 0.35, -1.15, { pose: u > 0.38 ? "ko_flat" : "idle", emotion: "soc" });
+          camPos.set(0.15, 1.25, 4.1 * dMul); camLook.set(0.15, 1.02, 0.35);
+        } else if (ch === "stadium_fake_bellyache") {
+          addChar("Bi", -0.45, 0, 0.45, 0.45, { pose: "fake_belly_roll", emotion: "khoc", mouthOpen: biSpeak.open, viseme: biSpeak.viseme, ...biBase });
+          addChar("Long", 1.55, 0, 0.25, -1.2, { pose: "ko_flat", emotion: "ngu" });
+          camPos.set(0.0, 1.48, 4.6 * dMul); camLook.set(0.1, 0.72, 0.35);
+        } else if (ch === "stadium_linh_kneel") {
+          addChar("Bi", -0.45, 0, 0.45, 0.65, { pose: "sit_floor", emotion: spkEmo("Bi", "ngai"), mouthOpen: biSpeak.open, viseme: biSpeak.viseme, ...biBase });
+          addChar("Linh", 0.62, 0, 0.45, -0.82, { pose: "kneel_smile", emotion: spkEmo("Linh", "cuoi"), mouthOpen: spkLip("Linh").open, viseme: spkLip("Linh").viseme });
+          camPos.set(0.08, 1.08, 3.35 * dMul); camLook.set(0.08, 0.78, 0.45);
+        } else {
+          // stadium_god_walk
+          addChar("Bi", lerp(-1.8, -0.55, u), 0, 0.35, 1.05, { pose: "walk", emotion: "nua", mouthOpen: biSpeak.open, viseme: biSpeak.viseme, ...biBase });
+          addChar("Long", 1.15, 0, 0.32, -1.05, { pose: "flinch_back", emotion: "hoang", mouthOpen: spkLip("Long").open, viseme: spkLip("Long").viseme });
+          camPos.set(0.0, 1.08, 4.35 * dMul); camLook.set(0.25, 1.18, 0.35);
+        }
+      }
+
+      // Apply continuous Claude-skill sub-shot cuts on non-macro beats!
+      const subCam = this._resolveSubShotCamera(ev, u, camTag);
+      if (subCam !== camTag && ev.dur > 2.9 && !["closeup_panel", "closeup_finger", "park_tree_spy"].includes(camTag)) {
+        const focusC = chars.get(ev.speaker) || chars.get("Bi") || chars.values().next().value;
+        if (focusC) {
+          if (subCam === "ots_right") { camPos.set(focusC.x + 1.15, focusC.y + 1.38, focusC.z + 2.8 * dMul); camLook.set(focusC.x, focusC.y + 1.12, focusC.z); camFov = 34; }
+          else if (subCam === "ots_left") { camPos.set(focusC.x - 1.15, focusC.y + 1.38, focusC.z + 2.8 * dMul); camLook.set(focusC.x, focusC.y + 1.12, focusC.z); camFov = 34; }
+          else if (subCam === "closeup_emotion") { camPos.set(focusC.x + 0.35, focusC.y + 1.24, focusC.z + 2.45 * dMul); camLook.set(focusC.x, focusC.y + 1.16, focusC.z); camFov = 32; }
+          else if (subCam === "low_angle_power") { camPos.set(focusC.x - 0.6, focusC.y + 0.72, focusC.z + 3.0 * dMul); camLook.set(focusC.x, focusC.y + 1.28, focusC.z); camRoll = -0.025; }
+          camTag = subCam;
+        }
+      }
+      return { camPos, camLook, camRoll, camFov, camTag, chars, props, thoughtAnchorName: ev.type === "thought" ? ev.speaker : "", showGlass, bombClock, particleProg, debrisProg, showSpeedLines, slipTrash };
     }
 
     if (ch === "training_montage" && hasChar("Bi") && ev.location === "phong_ngu") {
@@ -1497,25 +1735,25 @@ export class Studio3DEngine {
         camLook.set(0.04, 0.89 + groundY, -2.05);
         camFov = 35;
         camTag = "sofa_two_shot";
+      } else if (loc === "nha_tre" && camMode !== "top_down" && camMode !== "flycam_pullback") {
+        // Exact Ảnh 1 Nursery framing: keep BOTH seated toddler & hoodie buddy fully visible (6/6 heads!) + 4 backpacks, door & mural!
+        if (camMode === "closeup_emotion" || camMode === "closeup_speaker" || camMode === "ots_left" || camMode === "ots_right" || camMode === "ots_confront") {
+          camPos.set(0.08, 0.90 + groundY, (zBase + 2.95) * distMult);
+          camLook.set(-0.04, 0.64 + groundY, -1.35);
+          camFov = 35;
+          camTag = "closeup_emotion";
+        } else {
+          camPos.set(-0.55, 1.04 + groundY, (zBase + 3.85) * distMult);
+          camLook.set(-0.18, 0.72 + groundY, -1.65);
+          camFov = 38;
+          camTag = "wide";
+        }
       } else if (camMode === "establish_crane") {
         const craneK = easeOutCubic(u);
         camPos.set(lerp(-2.25, -1.35, craneK), lerp(2.55, 1.48, craneK) + groundY, lerp(5.45, 4.35, craneK) * distMult);
         camLook.set(0.18, lerp(1.02, 1.15, craneK) + groundY, zBase - 0.35);
         camFov = 39;
         camTag = "establish_crane";
-      } else if (loc === "nha_tre" && camMode !== "top_down" && camMode !== "flycam_pullback") {
-        // Exact Ảnh 1 Nursery framing: keep BOTH seated toddler & hoodie buddy fully visible (6/6 heads!) + 4 backpacks, door & mural!
-        if (camMode === "closeup_emotion" || camMode === "closeup_speaker" || camMode === "ots_left" || camMode === "ots_right" || camMode === "ots_confront") {
-          camPos.set(0.08, 0.94 + groundY, (zBase + 2.95) * distMult);
-          camLook.set(-0.04, 0.72 + groundY, -1.35);
-          camFov = 35;
-          camTag = "closeup_emotion";
-        } else {
-          camPos.set(-0.55, 1.12 + groundY, (zBase + 3.75) * distMult);
-          camLook.set(-0.18, 0.92 + groundY, -1.65);
-          camFov = 38;
-          camTag = "wide";
-        }
       } else if (camMode === "diagonal_two_shot") {
         camPos.set(-1.55, 1.32 + groundY, (zBase + 3.65) * distMult);
         camLook.set(0.22, 1.15 + groundY, zBase - 0.15);
@@ -1655,6 +1893,10 @@ export class Studio3DEngine {
     this.debris.forEach((m) => { m.visible = false; });
     if (this.envMeta && this.envMeta.glassBox) this.envMeta.glassBox.visible = false;
     if (this.slipTrashCan3D) this.slipTrashCan3D.visible = false;
+    if (this.systemPanel3D) {
+      this.systemPanel3D.visible = false;
+      if (this._sysPanelLight) this._sysPanelLight.intensity = 0;
+    }
   }
 
   seek(tSeconds) {
@@ -1705,7 +1947,7 @@ export class Studio3DEngine {
           this._drawBadge(ctx, hudText, 24, 22, isRewind ? "rgba(109,40,217,0.88)" : isFrozen ? "rgba(14,116,144,0.88)" : "rgba(15,23,42,0.82)", "#f8fafc");
         }
         if (ev.scoreBadge) this._drawBadge(ctx, `★ ${ev.scoreBadge}`, this.width - 180, 22, "rgba(220,38,38,0.92)", "#fef08a");
-        if (dispMs && dispMs.length) this._drawMilestones(ctx, dispMs, u, labels);
+        if (dispMs && dispMs.length) this._drawMilestones(ctx, dispMs, u, labels, ev.tableMeta);
         if (ev.type === "thought") this._drawThoughtBubble(ctx, dispText, res2d.thoughtPos);
         if (this.showSubtitles) {
           if (this.subtitleStyle === "shorts_locked") this._drawShortsLockedSubtitle(ctx, ev, dispText, u, isFrozen, isRewind);
@@ -1729,10 +1971,10 @@ export class Studio3DEngine {
       clock.hourHand.rotation.z = -phase / 12;
     }
 
-    // Ambient warm sunlit dust motes (hidden in unified @engine/kit 2.5D sets — clean illustrated frame!)
+    // Ambient warm sunlit dust motes (disabled in ALL unified TOI 2.5D modes for crisp clean frames!)
     const isKitSet = Boolean(this._isToiMode() && this.envMeta && this.envMeta.marks);
     this.dustMotes.forEach((m) => {
-      m.visible = !isKitSet && ev.location !== "hanh_tinh";
+      m.visible = !this._isToiMode() && ev.location !== "hanh_tinh";
       const d = m.userData;
       const mt = isFrozen ? 1.0 : this.curTime;
       m.position.set(
@@ -1936,7 +2178,14 @@ export class Studio3DEngine {
 
       // Strict narrator no-mouth-flap rule across unified TOI 2.5D!
       const isDirectSpeaker = Boolean(ev.type === "dialogue" && ev.speaker === name);
-      const posePayload = { ...data.poseOpts, isSpeakingDirect: isDirectSpeaker };
+      const isHeroRole = (name === this.primaryHeroName || name === "Bi");
+      const posePayload = {
+        ...data.poseOpts,
+        isSpeakingDirect: isDirectSpeaker,
+        duckBoxers: isHeroRole && Boolean(data.poseOpts.duckBoxers || ev.duckBoxers),
+        mudFace: isHeroRole && Boolean(data.poseOpts.mudFace || ev.mudFace),
+        goldenAura: isHeroRole && Boolean(data.poseOpts.goldenAura || ev.goldenAura),
+      };
       if (c.isToi3D && !isDirectSpeaker) posePayload.mouthOpen = 0;
 
       const pData = prevState && prevState.chars.get(name);
@@ -1989,6 +2238,23 @@ export class Studio3DEngine {
     }
 
     if (this.envMeta && this.envMeta.glassBox) this.envMeta.glassBox.visible = curState.showGlass;
+
+    // Update 3D Diegetic System Notification Hologram Panel (Gold / Red / Purple!)
+    if (this.systemPanel3D) {
+      if (ev.sysPanel) {
+        this.systemPanel3D.visible = true;
+        this._renderSystemPanel3D(ev.sysPanel, this.curTime, u);
+        const biChar = curState.chars.get("Bi") || curState.chars.values().next().value;
+        const px = biChar ? biChar.x + 0.42 : 0.35;
+        const py = biChar ? biChar.y + 1.56 + Math.sin(this.curTime * 2.8) * 0.04 : 1.52;
+        const pz = biChar ? biChar.z + 0.58 : 0.85;
+        this.systemPanel3D.position.set(px, py, pz);
+        this.systemPanel3D.rotation.y = -0.14;
+      } else {
+        this.systemPanel3D.visible = false;
+        this._sysPanelLight.intensity = 0;
+      }
+    }
 
     if (this.slipTrashCan3D) {
       const stInfo = curState.slipTrash;
@@ -2238,7 +2504,9 @@ export class Studio3DEngine {
 
       const lip = this._sampleLipSync(ev, u);
       // In ricks_25d, NEVER invoke stickman25d.renderOverlay — zero 2D HUD circles, speed arcs, or fake 2D tables over 3D!
-      const smRes = isRicks ? { thoughtPos: null } : this.stickman25d.renderOverlay(ctx, {
+        // Never splatter legacy unpinned 2D sticker overlays over native v8.0.0 3D choreographies!
+        const isNativeX2 = /^(pe_|class_|bedroom_|gate_|living_|park_|hallway_|stadium_|sys_panel_)/.test(ev.choreo || "");
+        const smRes = (isRicks || isNativeX2) ? { thoughtPos: null } : this.stickman25d.renderOverlay(ctx, {
         ev, u, t: this.curTime, width: this.width, height: this.height,
         roles: this.parsed?.roles || {}, charsMap: curState.chars,
         lip, camera: this.camera, isFrozen, isRewind, camTag: curState.camTag,
@@ -2256,8 +2524,8 @@ export class Studio3DEngine {
       else if (ev.type === "ending") this._drawEndingCard(ctx, dispEnd, u);
       else if (ev.type !== "silent") {
         if (ev.scoreBadge) this._drawBadge(ctx, `★ ${ev.scoreBadge}`, this.width - 180, 22, "rgba(220,38,38,0.92)", "#fef08a");
-        if (dispMs && dispMs.length) this._drawMilestones(ctx, dispMs, u, labels);
-        if (ev.type === "thought") this._drawThoughtBubble(ctx, dispText, smRes.thoughtPos);
+        if (dispMs && dispMs.length) this._drawMilestones(ctx, dispMs, u, labels, ev.tableMeta);
+        if (ev.type === "thought" && !(dispMs && dispMs.length)) this._drawThoughtBubble(ctx, dispText, smRes.thoughtPos);
         if (this.showSubtitles) {
           if (this.subtitleStyle === "shorts_locked") this._drawShortsLockedSubtitle(ctx, ev, dispText, u, isFrozen, isRewind);
           else if (this.subtitleStyle === "kinetic") this._drawKineticSubtitle(ctx, ev, dispText, u, isFrozen, isRewind);
@@ -2683,28 +2951,35 @@ export class Studio3DEngine {
     ctx.fillText(label, x + padX, y + h / 2 + 1);
   }
 
-  _drawMilestones(ctx, items, u, labels) {
-    const w = Math.min(this.width * 0.74, 680);
-    const fs = Math.round((this.width / 1280) * 24);
-    const rowH = fs * 2.1;
-    const h = items.length * rowH + 56;
-    const x = (this.width - w) / 2, y = this.height * 0.12;
-    ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+  _drawMilestones(ctx, items, u, labels, tableMeta = null) {
+    const w = Math.min(this.width * 0.78, 760);
+    const fs = Math.round((this.width / 1280) * 23);
+    const rowH = fs * 2.05;
+    const h = items.length * rowH + (tableMeta && tableMeta.note ? 82 : 56);
+    const x = (this.width - w) / 2, y = this.height * 0.11;
+    ctx.fillStyle = "rgba(15, 23, 42, 0.90)";
     roundRectPath(ctx, x, y, w, h, 18); ctx.fill();
-    ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 3; ctx.stroke();
-    ctx.fillStyle = "#38bdf8";
-    ctx.font = `800 ${Math.round(fs * 0.8)}px ${FONT_STACK}`;
+    ctx.strokeStyle = tableMeta ? "#facc15" : "#38bdf8"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = tableMeta ? "#fde047" : "#38bdf8";
+    ctx.font = `800 ${Math.round(fs * 0.85)}px ${FONT_STACK}`;
     ctx.textAlign = "left"; ctx.textBaseline = "top";
-    ctx.fillText(labels.milestone, x + 24, y + 16);
+    const hdr = (tableMeta && tableMeta.title) ? tableMeta.title : labels.milestone;
+    ctx.fillText(hdr, x + 24, y + 14);
+    if (tableMeta && tableMeta.note) {
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = `600 ${Math.round(fs * 0.68)}px ${FONT_STACK}`;
+      ctx.fillText(tableMeta.note, x + 24, y + 40);
+    }
+    const baseRowY = y + (tableMeta && tableMeta.note ? 68 : 48);
     items.forEach((it, idx) => {
-      const reveal = easeOutCubic((u - idx * 0.18) / 0.28);
+      const reveal = easeOutCubic((u - idx * 0.14) / 0.24);
       if (reveal <= 0) return;
       ctx.globalAlpha = reveal;
-      const ry = y + 50 + idx * rowH;
-      ctx.fillStyle = "#fbbf24"; ctx.font = `800 ${fs}px ${FONT_STACK}`;
+      const ry = baseRowY + idx * rowH;
+      ctx.fillStyle = it.hi ? "#ff4d2e" : "#fbbf24"; ctx.font = `800 ${fs}px ${FONT_STACK}`;
       ctx.fillText(`● ${it.label}:`, x + 24, ry);
       const lx = x + 42 + ctx.measureText(`● ${it.label}:`).width;
-      ctx.fillStyle = "#f8fafc"; ctx.font = `600 ${fs}px ${FONT_STACK}`;
+      ctx.fillStyle = it.hi ? "#fef08a" : "#f8fafc"; ctx.font = `600 ${fs}px ${FONT_STACK}`;
       ctx.fillText(it.value, lx, ry);
       ctx.globalAlpha = 1;
     });
