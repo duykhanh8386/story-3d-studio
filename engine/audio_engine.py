@@ -7,6 +7,7 @@ import math
 import os
 import subprocess
 import sys
+import time
 import wave
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -367,15 +368,26 @@ def synthesize_event_voices(
 
         try:
             if not os.path.isfile(raw_wav) or os.path.getsize(raw_wav) < 500:
-                EL.synthesize_to_wav(
-                    text,
-                    voice_id,
-                    raw_wav,
-                    rate=rate,
-                    lang=target_lang if target_lang != "vi" else "",
-                    ffmpeg=ffmpeg,
-                    cache_dir=str(cache_dir / "mp3"),
-                )
+                last_tts_err = None
+                for tts_try in range(2):
+                    try:
+                        EL.synthesize_to_wav(
+                            text,
+                            voice_id,
+                            raw_wav,
+                            rate=rate,
+                            lang=target_lang if target_lang != "vi" else "",
+                            ffmpeg=ffmpeg,
+                            cache_dir=str(cache_dir / "mp3"),
+                        )
+                        last_tts_err = None
+                        break
+                    except Exception as t_exc:
+                        last_tts_err = t_exc
+                        if tts_try == 0:
+                            time.sleep(2.5)
+                if last_tts_err is not None:
+                    raise last_tts_err
             src = _pitch_shift_wav(raw_wav, final_wav, pitch, ffmpeg)
             y = _read_wav_mono(src)
             if len(y) == 0:
@@ -391,8 +403,8 @@ def synthesize_event_voices(
             y = _apply_indoor_early_reflection(y)
         return i, speaker, y, round(len(y) / SR, 3), _extract_lip_sync(y)
 
-    # Bounded parallel TTS synthesis (4x faster on long 150-200 beat screenplays!)
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    # Bounded parallel TTS synthesis (2 workers avoids simultaneous CapCut cooldown bursts)
+    with ThreadPoolExecutor(max_workers=2) as pool:
         for i, speaker, y, dur_s, lip_s in pool.map(_synth_one, spoken_indices):
             if check_control is not None:
                 check_control()

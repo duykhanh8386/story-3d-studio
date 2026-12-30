@@ -983,7 +983,7 @@ function buildSanTruong(root) {
   sky.position.set(0, 9.5, -12.5);
   root.add(sky);
 
-  // 4-Lane Terracotta 400m Running Track (v8.0.0!)
+  // 4-Lane Terracotta 400m Running Track + painted lane numbers (v8.0.0!)
   const track = new THREE.Mesh(
     new THREE.PlaneGeometry(24, 5.4),
     new THREE.MeshStandardMaterial({ color: 0xc8553d, roughness: 0.86 })
@@ -996,16 +996,31 @@ function buildSanTruong(root) {
     ln.rotation.x = -Math.PI / 2; ln.position.set(0, 0.022, lz);
     root.add(ln);
   }
-  // White Finish Line Posts + Dynamic Red Finish Tape
+  // Painted white lane numbers 1-4
+  [[-1.58, "1"], [-0.30, "2"], [1.00, "3"], [2.28, "4"]].forEach(([nz, numStr]) => {
+    const nt = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.68, 0.56),
+      new THREE.MeshBasicMaterial({ map: makeLabelTexture(numStr, "rgba(0,0,0,0)", "#f8fafc", 128, 96, 68, false), transparent: true })
+    );
+    nt.rotation.x = -Math.PI / 2; nt.position.set(-1.6, 0.025, nz);
+    root.add(nt);
+  });
+  // White Finish Line Posts + Outer-Post Pivoting Red Finish Tape Halves
   for (const fz of [-2.15, 2.85]) {
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 1.65, 10), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 }));
     post.position.set(2.35, 0.82, fz); post.castShadow = true; root.add(post);
   }
+  const tapePivotL = new THREE.Group();
+  tapePivotL.position.set(2.35, 1.08, -2.15);
   const finishTapeL = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 2.52), new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.5 }));
-  finishTapeL.position.set(2.35, 1.08, -0.89);
+  finishTapeL.position.set(0, 0, 1.26);
+  tapePivotL.add(finishTapeL);
+  const tapePivotR = new THREE.Group();
+  tapePivotR.position.set(2.35, 1.08, 2.85);
   const finishTapeR = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 2.52), new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.5 }));
-  finishTapeR.position.set(2.35, 1.08, 1.59);
-  root.add(finishTapeL, finishTapeR);
+  finishTapeR.position.set(0, 0, -1.26);
+  tapePivotR.add(finishTapeR);
+  root.add(tapePivotL, tapePivotR);
 
   // School Gate ("TRƯỜNG THPT") at far left (for Day 2 tripping scene!)
   const gateG = new THREE.Group();
@@ -1020,15 +1035,34 @@ function buildSanTruong(root) {
   gateG.add(gateSign);
   root.add(gateG);
 
-  // Grass border + 3-story school building facade + flagpole
+  // Grass border + 3-story school building facade + red banner + framed mullion windows
   root.add(makeRoundedBox(34, 0.1, 3.2, 0x22c55e, 0, 0.05, -4.6, 0.92, 0.03));
   root.add(makeRoundedBox(16, 7.6, 2.6, 0xfef3c7, 0.8, 3.8, -7.2, 0.78, 0.06));
   root.add(makeRoundedBox(16.4, 0.40, 3.2, 0xd97706, 0.8, 7.72, -7.2, 0.7, 0.05));
   root.add(makeRoundedBox(12, 0.26, 1.1, 0xe2e8f0, 0.8, 5.2, -5.5, 0.65, 0.04));
   root.add(makeBox(12, 0.6, 0.12, 0x475569, 0.8, 5.6, -5.0, 0.55));
+  const peBanner = new THREE.Mesh(
+    new THREE.PlaneGeometry(6.8, 0.72),
+    new THREE.MeshBasicMaterial({ map: makeLabelTexture("KIỂM TRA THỂ DỤC 400M", "#dc2626", "#fef08a", 640, 96, 36) })
+  );
+  peBanner.position.set(0.8, 5.6, -4.92);
+  root.add(peBanner);
+
+  const winC = document.createElement("canvas");
+  winC.width = 128; winC.height = 128;
+  const wctx = winC.getContext("2d");
+  const wg = wctx.createLinearGradient(0, 0, 128, 128);
+  wg.addColorStop(0, "#60a5fa"); wg.addColorStop(0.55, "#93c5fd"); wg.addColorStop(1, "#3b82f6");
+  wctx.fillStyle = wg; wctx.fillRect(0, 0, 128, 128);
+  wctx.strokeStyle = "#ffffff"; wctx.lineWidth = 10;
+  wctx.strokeRect(5, 5, 118, 118);
+  wctx.lineWidth = 6;
+  wctx.beginPath(); wctx.moveTo(64, 0); wctx.lineTo(64, 128); wctx.moveTo(0, 64); wctx.lineTo(128, 64); wctx.stroke();
+  const winTex = new THREE.CanvasTexture(winC); winTex.colorSpace = THREE.SRGBColorSpace;
+  const winMat = new THREE.MeshBasicMaterial({ map: winTex });
   for (let floor = 0; floor < 3; floor++) {
     for (let x = -4.7; x <= 6.3; x += 2.2) {
-      const w = new THREE.Mesh(new THREE.PlaneGeometry(1.32, 1.28), new THREE.MeshBasicMaterial({ color: 0x7dd3fc }));
+      const w = new THREE.Mesh(new THREE.PlaneGeometry(1.32, 1.28), winMat);
       w.position.set(x, 1.5 + floor * 2.3, -5.88);
       root.add(w);
     }
@@ -1042,7 +1076,7 @@ function buildSanTruong(root) {
     root.add(c1, c2);
   }
 
-  // Stateless Interactive Props: Sunken handprint crater, Flying Red Cap, Scattered Books
+  // Stateless Interactive Props: Sunken handprint crater, Flying Red Cap, Scattered Books w/ white page edges
   const handCrater = new THREE.Mesh(
     new THREE.RingGeometry(0.14, 0.48, 14),
     new THREE.MeshStandardMaterial({ color: 0x5c2b1e, roughness: 0.95, side: THREE.DoubleSide })
@@ -1060,11 +1094,13 @@ function buildSanTruong(root) {
   root.add(flyingCap);
 
   const scatteredBooks = new THREE.Group();
-  const bCols = [0x3b82f6, 0xef4444, 0xfacc15, 0x10b981, 0xf8fafc, 0x8b5cf6];
+  const bCols = [0x3b82f6, 0xef4444, 0xfacc15, 0x10b981, 0x8b5cf6, 0xf97316];
+  const pageMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.78 });
   bCols.forEach((col, i) => {
-    const bk = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.04, 0.36), new THREE.MeshStandardMaterial({ color: col, roughness: 0.72 }));
-    bk.position.set(-0.8 + i * 0.48, 0.04, 0.55 + (i % 2 === 0 ? 0.35 : -0.3));
-    bk.rotation.y = i * 0.7;
+    const covMat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.70 });
+    const bk = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.035, 0.28), [pageMat, covMat, covMat, covMat, pageMat, pageMat]);
+    bk.position.set(-4.2 + i * 0.28, 0.04, 0.25 + (i % 2 === 0 ? 0.30 : -0.22));
+    bk.rotation.y = i * 0.75;
     scatteredBooks.add(bk);
   });
   scatteredBooks.visible = false;
@@ -1080,19 +1116,19 @@ function buildSanTruong(root) {
     if (isTrip) {
       scatteredBooks.children.forEach((bk, i) => {
         const k = Math.min(1, u * 1.4);
-        bk.position.y = 0.04 + Math.sin(k * Math.PI) * (0.65 + (i % 3) * 0.25);
-        bk.rotation.x = Math.sin(k * Math.PI) * 1.2;
+        bk.position.y = 0.04 + Math.sin(k * Math.PI) * (0.06 + (i % 3) * 0.04);
+        bk.rotation.x = Math.sin(k * Math.PI) * 0.25;
       });
     }
     flyingCap.visible = isSprint;
     if (isSprint) {
       flyingCap.position.set(1.4 + u * 3.8, 1.9 + Math.sin(u * Math.PI) * 1.2, 0.05);
       flyingCap.rotation.set(u * 4.5, u * 6.0, u * 3.2);
-      finishTapeL.rotation.y = 0.85 * Math.min(1, u * 2.2);
-      finishTapeR.rotation.y = -0.85 * Math.min(1, u * 2.2);
+      tapePivotL.rotation.y = 1.15 * Math.min(1, u * 2.4);
+      tapePivotR.rotation.y = -1.15 * Math.min(1, u * 2.4);
     } else {
-      finishTapeL.rotation.y = 0;
-      finishTapeR.rotation.y = 0;
+      tapePivotL.rotation.y = 0;
+      tapePivotR.rotation.y = 0;
     }
   };
   return { clock: null, updateState };
@@ -1214,13 +1250,17 @@ function makeAnh2FrameTex(kind = "portrait") {
 }
 
 function addWallArtFrame(root, x, y, z, w, h, frameHex, kind) {
-  root.add(makeRoundedBox(w + 0.14, h + 0.14, 0.06, frameHex, x, y, z, 0.55, 0.02));
+  const grp = new THREE.Group();
+  grp.position.set(x, y, z);
+  grp.add(makeRoundedBox(w + 0.14, h + 0.14, 0.06, frameHex, 0, 0, 0, 0.55, 0.02));
   const art = new THREE.Mesh(
     new THREE.PlaneGeometry(w, h),
     new THREE.MeshBasicMaterial({ map: makeAnh2FrameTex(kind) })
   );
-  art.position.set(x, y, z + 0.036);
-  root.add(art);
+  art.position.set(0, 0, 0.036);
+  grp.add(art);
+  root.add(grp);
+  return grp;
 }
 
 // --- Exact Ảnh 1 TOI Nursery / Kindergarten Mural Room (`nha_tre`) ---
@@ -1624,7 +1664,7 @@ function buildPhongKhach(root) {
   addWallArtFrame(root, -1.02, 1.88, -3.65, 0.70, 0.86, 0x9b6639, "portrait");
   addWallArtFrame(root, -0.12, 2.16, -3.65, 0.58, 0.48, 0x5c8b78, "house");
   addWallArtFrame(root, -0.10, 1.62, -3.65, 0.48, 0.38, 0xc2935b, "paws");
-  addWallArtFrame(root, 0.94, 1.92, -3.65, 1.10, 0.76, 0xf1ece2, "sailboat");
+  const sailboatFrame = addWallArtFrame(root, 0.94, 1.92, -3.65, 1.10, 0.76, 0xf1ece2, "sailboat");
 
   // Pastel patterned play-rug in foreground center
   const rug = new THREE.Mesh(
@@ -1757,9 +1797,12 @@ function buildPhongKhach(root) {
     }
     limDoor.visible = doorRipped;
     if (doorRipped) {
-      // Heavy lim-wood door lying flat on the oak floor after ripping off hinges!
-      limDoor.position.set(-1.85, 0.08, -0.85);
-      limDoor.rotation.set(-Math.PI / 2, 0, 0.42);
+      // Heavy lim-wood door lying flat on clear foreground oak floor + knocked sailboat painting!
+      limDoor.position.set(-0.95, 0.08, 0.75);
+      limDoor.rotation.set(-Math.PI / 2, 0, 0.32);
+    }
+    if (sailboatFrame) {
+      sailboatFrame.rotation.z = doorRipped ? 0.28 : 0;
     }
   };
   return { clock: null, sofaSeatZ: -1.86, sofaSeatY: 0.0, updateState };
@@ -1810,14 +1853,24 @@ function buildCongVien(root, timeOfDay = "sang") {
   root.add(sky);
 
   if (isNight) {
-    // Glowing crescent/full moon + distant residential apartment skyline silhouettes!
+    // Glowing moon + distant residential apartment skyline silhouettes with warm yellow windows!
     const moon = new THREE.Mesh(new THREE.CircleGeometry(1.15, 24), new THREE.MeshBasicMaterial({ color: 0xfef9c3 }));
     moon.position.set(-6.5, 9.2, -12.8);
     root.add(moon);
+    const winLitMat = new THREE.MeshBasicMaterial({ color: 0xfde68a });
     for (let i = -3; i <= 3; i++) {
       const bh = 4.2 + (Math.abs(i * 3) % 3) * 1.4;
       const bld = makeBox(2.8, bh, 1.4, 0x0f172a, i * 3.4, bh / 2, -11.2, 0.9);
       root.add(bld);
+      const rowsN = Math.max(2, Math.floor(bh / 1.1));
+      for (let wr = 0; wr < rowsN; wr++) {
+        for (let wc = -1; wc <= 1; wc++) {
+          if ((Math.abs(i * 7 + wr * 3 + wc * 5) % 3) === 0) continue;
+          const wn = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.52), winLitMat);
+          wn.position.set(i * 3.4 + wc * 0.72, 1.0 + wr * 0.98, -10.48);
+          root.add(wn);
+        }
+      }
     }
   }
 
@@ -1863,10 +1916,10 @@ function buildCongVien(root, timeOfDay = "sang") {
   buildAncientTree(-3.4, -3.2, 1.15, 6.2);
   buildAncientTree(3.6, -4.0, 0.95, 5.2);
 
-  // 36 Autumn Dry Leaves scattered on grass (blast radially outward on Bi's air-pressure punch!)
+  // 36 Autumn Dry Leaves scattered on grass (bigger bright gold/amber so radial blast reads cleanly at night!)
   const leavesGrp = new THREE.Group();
-  const leafColors = [0xd97706, 0xb45309, 0x92400e, 0xeab308];
-  const leafGeo = new THREE.PlaneGeometry(0.20, 0.12);
+  const leafColors = [0xf59e0b, 0xeab308, 0xd97706, 0xfbbf24];
+  const leafGeo = new THREE.PlaneGeometry(0.28, 0.17);
   for (let i = 0; i < 36; i++) {
     const lf = new THREE.Mesh(leafGeo, new THREE.MeshStandardMaterial({ color: leafColors[i % 4], side: THREE.DoubleSide, roughness: 0.85 }));
     const a = (i / 36) * Math.PI * 2;
@@ -1942,10 +1995,74 @@ function buildSanVanDong(root) {
   sky.position.set(0, 10.5, -14.8);
   root.add(sky);
 
-  // Tiered 3D Concrete Grandstands + Animated 1,000-Student Crowd!
-  const crowdDots = [];
-  const shirtCols = [0xef4444, 0x3b82f6, 0xfacc15, 0xec4899, 0x10b981, 0xf8fafc, 0x8b5cf6, 0xf97316];
-  const headMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.65 });
+  // Helper: Draw TOI Cel-Shaded Crowd Billboard Row (replaces un-outlined Lego blocks!)
+  const makeCrowdRowTex = (rowIdx, mood) => {
+    const c = document.createElement("canvas");
+    c.width = 1280; c.height = 160;
+    const ctx = c.getContext("2d");
+    ctx.clearRect(0, 0, c.width, c.height);
+    const shirts = ["#ef4444", "#3b82f6", "#facc15", "#ec4899", "#10b981", "#f97316", "#8b5cf6", "#0ea5e9"];
+    const hairs = ["#231955", "#4c2f1f", "#1e293b", "#6b3e26", "#f59e0b", "#374151"];
+    const count = 20;
+    const step = c.width / count;
+    for (let i = 0; i < count; i++) {
+      const sx = step * i + step * 0.5;
+      if (rowIdx >= 2 && Math.abs(sx - c.width * 0.5) < 175) continue; // gap for Jumbotron truss
+      const shirt = shirts[(i * 3 + rowIdx * 5) % shirts.length];
+      const hair = hairs[(i * 7 + rowIdx * 3) % hairs.length];
+      const yOff = ((i + rowIdx) % 3) * 4;
+      const by = 112 + yOff;
+      // Arms raised cheering or waving!
+      ctx.strokeStyle = "#231955"; ctx.lineWidth = 6; ctx.lineCap = "round";
+      if (mood === "cheer" || (mood === "laugh" && i % 2 === 0)) {
+        ctx.beginPath(); ctx.moveTo(sx - 20, by); ctx.lineTo(sx - 30, by - 38); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(sx + 20, by); ctx.lineTo(sx + 30, by - 38); ctx.stroke();
+      }
+      // School shirt torso
+      ctx.fillStyle = shirt;
+      ctx.beginPath(); ctx.roundRect(sx - 22, by - 8, 44, 62, 12); ctx.fill();
+      ctx.strokeStyle = "#231955"; ctx.lineWidth = 4; ctx.stroke();
+      // Big TOI chibi porcelain head
+      const hy = by - 30;
+      ctx.fillStyle = "#fcf3f6";
+      ctx.beginPath(); ctx.arc(sx, hy, 24, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#231955"; ctx.lineWidth = 4.2; ctx.stroke();
+      // Hair cap
+      ctx.fillStyle = hair;
+      ctx.beginPath(); ctx.arc(sx, hy - 3, 24.5, Math.PI * 1.05, Math.PI * 1.95); ctx.closePath(); ctx.fill();
+      // Simple eyes & mouth expression
+      ctx.fillStyle = "#231955";
+      if (mood === "laugh") {
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(sx - 8, hy + 1, 4, Math.PI, 0); ctx.stroke();
+        ctx.beginPath(); ctx.arc(sx + 8, hy + 1, 4, Math.PI, 0); ctx.stroke();
+        ctx.fillStyle = "#e11d48";
+        ctx.beginPath(); ctx.arc(sx, hy + 10, 7, 0, Math.PI); ctx.fill();
+      } else {
+        ctx.beginPath(); ctx.arc(sx - 8, hy + 2, 3.2, 0, Math.PI * 2); ctx.arc(sx + 8, hy + 2, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(sx, hy + 8, 5, 0.2, Math.PI - 0.2); ctx.stroke();
+      }
+      // Mini cheering/laughing banner signs on select spectators
+      if (mood === "cheer" && rowIdx === 1 && (i === 4 || i === 15)) {
+        ctx.fillStyle = "#fef08a"; ctx.fillRect(sx - 44, hy - 68, 88, 28);
+        ctx.strokeStyle = "#231955"; ctx.lineWidth = 3; ctx.strokeRect(sx - 44, hy - 68, 88, 28);
+        ctx.fillStyle = "#b91c1c"; ctx.font = "bold 12px Segoe UI, sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("SIÊU NHÂN BI!", sx, hy - 50);
+      } else if (mood === "laugh" && rowIdx === 1 && (i === 4 || i === 15)) {
+        ctx.fillStyle = "#fde68a"; ctx.fillRect(sx - 38, hy - 68, 76, 28);
+        ctx.strokeStyle = "#231955"; ctx.lineWidth = 3; ctx.strokeRect(sx - 38, hy - 68, 76, 28);
+        ctx.fillStyle = "#1e293b"; ctx.font = "bold 15px Segoe UI, sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("HAHAHA!", sx, hy - 48);
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+  };
+
+  // Tiered 3D Concrete Grandstands + Animated TOI Cel-Shaded Crowd Billboards!
+  const crowdRows = [];
   const standGeo = new THREE.BoxGeometry(28, 0.85, 1.35);
   const standMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.82 });
   for (let row = 0; row < 4; row++) {
@@ -1954,20 +2071,18 @@ function buildSanVanDong(root) {
     const step = new THREE.Mesh(standGeo, standMat);
     step.position.set(0, sy, sz); step.receiveShadow = true;
     root.add(step);
-    for (let sx = -11.5; sx <= 11.5; sx += 0.92) {
-      if (Math.abs(sx) < 3.4 && row >= 2) continue; // leave space under Jumbotron truss
-      const sm = new THREE.MeshStandardMaterial({ color: shirtCols[(Math.abs(Math.round(sx * 3)) + row) % shirtCols.length], roughness: 0.72 });
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.56, 0.30), sm);
-      const hd = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), headMat);
-      hd.position.y = 0.46;
-      const spec = new THREE.Group();
-      spec.add(body, hd);
-      const baseY = sy + 0.68;
-      spec.position.set(sx, baseY, sz + 0.25);
-      spec.userData = { baseY, ph: sx * 1.7 + row * 2.3 };
-      root.add(spec);
-      crowdDots.push(spec);
-    }
+    const texIdle = makeCrowdRowTex(row, "idle");
+    const texCheer = makeCrowdRowTex(row, "cheer");
+    const texLaugh = makeCrowdRowTex(row, "laugh");
+    const board = new THREE.Mesh(
+      new THREE.PlaneGeometry(24, 1.65),
+      new THREE.MeshBasicMaterial({ map: texIdle, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide })
+    );
+    const baseY = sy + 1.02;
+    board.position.set(0, baseY, sz + 0.56);
+    board.userData = { baseY, row, texIdle, texCheer, texLaugh, mood: "idle" };
+    root.add(board);
+    crowdRows.push(board);
   }
 
   // Stadium Floodlight Towers
@@ -2021,17 +2136,17 @@ function buildSanVanDong(root) {
     root.add(makeBox(0.32, 4.4, 0.32, 0x334155, px, 2.2, -7.32, 0.6));
   }
 
-  // Trackside Black Mud Puddle + Snagged Dry Branch (for Bi's legendary duck-boxer trip!)
+  // Trackside Black Mud Puddle + Snagged Dry Branch (centered right where Bi lands in duck-boxer trip!)
   const mudPuddle = new THREE.Mesh(
     new THREE.CircleGeometry(1.45, 22),
     new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.25, metalness: 0.12 })
   );
   mudPuddle.rotation.x = -Math.PI / 2; mudPuddle.scale.set(1.35, 0.72, 1.0);
-  mudPuddle.position.set(1.25, 0.025, 0.85);
+  mudPuddle.position.set(0.25, 0.025, 0.45);
   root.add(mudPuddle);
   const dryBranch = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.07, 1.2, 8), new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 }));
   dryBranch.rotation.z = 1.25; dryBranch.rotation.y = 0.4;
-  dryBranch.position.set(2.05, 0.18, 0.82);
+  dryBranch.position.set(1.15, 0.18, 0.50);
   root.add(dryBranch);
 
   // Stateless 3D Punch Crater + Flying Turf Clods
@@ -2061,22 +2176,34 @@ function buildSanVanDong(root) {
     if (showVideo) drawLedParkReplay(t);
     else drawLedIdle();
 
-    const showCrater = stage === "crater" || ch === "stadium_crater_dodge" || ch === "stadium_sweep_tumble";
+    const hideCraterCh = new Set([
+      "stadium_self_trip_mud_ducks", "stadium_crowd_mock_overload", "stadium_golden_awakening",
+      "stadium_god_walk", "stadium_one_finger_block", "stadium_forehead_flick",
+      "stadium_fake_bellyache", "stadium_linh_kneel",
+    ]);
+    const showCrater = !hideCraterCh.has(ch) && (stage === "crater" || ch === "stadium_crater_dodge" || ch === "stadium_sweep_tumble");
     craterGroup.visible = showCrater;
 
-    // Animate 1,000-student grandstands: cheering bounce vs laughing shake!
+    // Animate 4 tiered TOI Cel-Shaded Crowd Billboards: cheering bounce vs laughing shake!
     const isCheer = ch === "stadium_crowd_praise_drain" || ch === "stadium_led_video";
     const isLaugh = ch === "stadium_crowd_mock_overload";
-    for (let i = 0; i < crowdDots.length; i++) {
-      const sp = crowdDots[i];
+    const nextMood = isCheer ? "cheer" : isLaugh ? "laugh" : "idle";
+    for (let i = 0; i < crowdRows.length; i++) {
+      const br = crowdRows[i];
+      if (br.userData.mood !== nextMood) {
+        br.userData.mood = nextMood;
+        br.material.map = nextMood === "cheer" ? br.userData.texCheer : nextMood === "laugh" ? br.userData.texLaugh : br.userData.texIdle;
+        br.material.needsUpdate = true;
+      }
       if (isCheer) {
-        sp.position.y = sp.userData.baseY + Math.abs(Math.sin(t * 9.5 + sp.userData.ph)) * 0.42;
+        br.position.y = br.userData.baseY + Math.abs(Math.sin(t * 9.5 + i * 1.1)) * 0.24;
+        br.position.x = 0;
       } else if (isLaugh) {
-        sp.position.y = sp.userData.baseY + Math.abs(Math.sin(t * 14.0 + sp.userData.ph)) * 0.25;
-        sp.rotation.z = Math.sin(t * 16.0 + sp.userData.ph) * 0.16;
+        br.position.y = br.userData.baseY + Math.abs(Math.sin(t * 14.0 + i * 0.9)) * 0.12;
+        br.position.x = Math.sin(t * 16.0 + i * 1.3) * 0.10;
       } else {
-        sp.position.y = sp.userData.baseY + Math.sin(t * 1.8 + sp.userData.ph) * 0.05;
-        sp.rotation.z = 0;
+        br.position.y = br.userData.baseY + Math.sin(t * 1.8 + i * 0.8) * 0.03;
+        br.position.x = 0;
       }
     }
 

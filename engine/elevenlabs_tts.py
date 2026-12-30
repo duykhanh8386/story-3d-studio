@@ -645,9 +645,19 @@ def _synth_capcut_chunk(text: str, voice: dict, rate: float = 1.0) -> bytes:
 
 
 def _download_bytes(url: str) -> bytes:
-    req = urllib.request.Request(url, headers={"user-agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=45) as resp:
-        return resp.read()
+    last_err = None
+    backoffs = (1.5, 3.0, 5.0)
+    for attempt in range(len(backoffs) + 1):
+        try:
+            req = urllib.request.Request(url, headers={"user-agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=45) as resp:
+                return resp.read()
+        except Exception as exc:
+            last_err = exc
+            if attempt < len(backoffs):
+                time.sleep(backoffs[attempt])
+                continue
+    raise last_err or RuntimeError("Tải audio TTS thất bại")
 
 
 def synthesize_mp3_bytes(text: str, voice_id: str, rate: float = 1.0, lang: str = "") -> tuple[bytes, dict]:

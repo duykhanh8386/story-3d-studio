@@ -644,7 +644,7 @@ export class Studio3DEngine {
     if (this.beatCamOverrides[String(ev.id)] || ev.camOverride) return baseMode;
     if (!ev.dur || ev.dur <= 2.9) return baseMode;
     if (["closeup_panel", "closeup_finger", "park_tree_spy"].includes(baseMode)) return baseMode;
-    if (["slip_trash", "bomb_countdown", "bomb_glass", "bomb_explode", "bomb_rewind", "throw_eraser", "eraser_freeze", "eraser_pass", "flowerpot_rescue", "bullet_freeze", "dad_swat_bullet", "robber_ko", "training_montage", "sys_panel_gold", "sys_panel_red", "stadium_self_trip_mud_ducks"].includes(ev.choreo || "")) return baseMode;
+    if (["slip_trash", "bomb_countdown", "bomb_glass", "bomb_explode", "bomb_rewind", "throw_eraser", "eraser_freeze", "eraser_pass", "flowerpot_rescue", "bullet_freeze", "dad_swat_bullet", "robber_ko", "training_montage", "sys_panel_gold", "sys_panel_red", "stadium_self_trip_mud_ducks", "class_bow_90", "stadium_forehead_flick"].includes(ev.choreo || "")) return baseMode;
     if (["hanh_tinh", "hien_nha", "phong_gym", "duong_dua", "nha_tre"].includes(ev.location || "")) return baseMode;
 
     const seg = Math.floor((clamp(u, 0, 0.999) * ev.dur) / 2.6);
@@ -986,36 +986,37 @@ export class Studio3DEngine {
           camPos.set(0.2 + (ev.id % 2 === 0 ? -0.9 : 0.8), 1.48, 5.2 * dMul); camLook.set(0.2, 1.08, 0.15);
         }
       } else if (ch === "gate_fake_trip" || ch === "gate_walk") {
-        const bx = ch === "gate_fake_trip" ? lerp(-1.8, -0.25, easeOutCubic(Math.min(1, u * 1.4))) : lerp(-2.8, -0.4, u);
-        addChar("Bi", bx, 0, 0.45, 0.85, { pose: ch === "gate_fake_trip" ? "fall" : "walk", emotion: spkEmo("Bi", ch === "gate_fake_trip" ? "cuoi" : "binh_thuong"), mouthOpen: biSpeak.open, viseme: biSpeak.viseme, ...biBase });
-        addChar("Hùng", 1.75, 0, 0.18, -0.9, { pose: ch === "gate_fake_trip" ? "laugh" : "cross_arms", emotion: ch === "gate_fake_trip" ? "haha" : "khinh", mouthOpen: spkLip("Hùng").open, viseme: spkLip("Hùng").viseme });
-        addChar("Linh", -2.4, 0, -0.25, 0.65, { pose: "idle", emotion: spkEmo("Linh", "lo"), mouthOpen: spkLip("Linh").open, viseme: spkLip("Linh").viseme });
-        camPos.set(-0.2 + (ev.id % 2 === 0 ? -0.8 : 0.8), 1.42, 5.0 * dMul); camLook.set(0.2, 0.96, 0.2);
+        const bx = ch === "gate_fake_trip" ? lerp(-5.2, -3.6, easeOutCubic(Math.min(1, u * 1.4))) : lerp(-5.8, -3.8, u);
+        addChar("Bi", bx, 0, 0.35, 0.85, { pose: ch === "gate_fake_trip" ? "fall" : "walk", emotion: spkEmo("Bi", ch === "gate_fake_trip" ? "cuoi" : "binh_thuong"), mouthOpen: biSpeak.open, viseme: biSpeak.viseme, ...biBase });
+        addChar("Hùng", -2.15, 0, 0.22, -0.9, { pose: ch === "gate_fake_trip" ? "laugh" : "cross_arms", emotion: ch === "gate_fake_trip" ? "haha" : "khinh", mouthOpen: spkLip("Hùng").open, viseme: spkLip("Hùng").viseme });
+        addChar("Linh", -5.9, 0, -0.25, 0.65, { pose: "idle", emotion: spkEmo("Linh", "lo"), mouthOpen: spkLip("Linh").open, viseme: spkLip("Linh").viseme });
+        camPos.set(-3.9, 1.45, 4.8 * dMul); camLook.set(-4.1, 0.98, -0.6); camFov = 46;
       } else if (ch === "class_math_board") {
         addChar("Bi", -0.35, 0, -2.55, 0.35, { pose: "write_board", emotion: spkEmo("Bi", "cuoi"), mouthOpen: biSpeak.open, viseme: biSpeak.viseme, ...biBase });
         addChar("Thầy", -2.15, 0, -2.15, 0.9, { pose: "point", emotion: spkEmo("Thầy", "ngac_nhien"), mouthOpen: spkLip("Thầy").open, viseme: spkLip("Thầy").viseme });
         addChar("Linh", 1.55, 0, 1.52, -0.75, { pose: "idle", emotion: spkEmo("Linh", "lo"), mouthOpen: spkLip("Linh").open, viseme: spkLip("Linh").viseme });
         camPos.set(0.35, 1.58, 3.45 * dMul); camLook.set(-0.25, 1.98, -3.8); camFov = 46;
       } else if (ch === "class_desk_slam" || ch === "class_snap_pencil" || ch === "class_noon_sit") {
-        addChar("Bi", -0.55, 0, 1.52, 0.45, { pose: ch === "class_snap_pencil" ? "snap_pencil" : "sit", emotion: spkEmo("Bi", ch === "class_snap_pencil" ? "ngac_nhien" : "binh_thuong"), mouthOpen: biSpeak.open, viseme: biSpeak.viseme, ...biBase });
-        addChar("Hùng", 0.65, 0, 1.42, -0.85, { pose: ch === "class_desk_slam" ? "desk_slam" : "point", emotion: spkEmo("Hùng", "khinh"), mouthOpen: spkLip("Hùng").open, viseme: spkLip("Hùng").viseme });
-        addChar("Linh", 1.95, 0, 1.58, -0.8, { pose: "idle", emotion: spkEmo("Linh", "lo"), mouthOpen: spkLip("Linh").open, viseme: spkLip("Linh").viseme });
-        camPos.set(ch === "class_snap_pencil" ? -0.25 : 0.85, 1.38, 4.45 * dMul); camLook.set(0.1, 1.05, 1.48);
+        // Grounded @engine/kit classroom Z-layering: Bi sits behind center front desk [0, 0.6]!
+        addChar("Bi", 0.0, 0, 0.12, 0.42, { pose: ch === "class_snap_pencil" ? "snap_pencil" : "sit", emotion: spkEmo("Bi", ch === "class_snap_pencil" ? "ngac_nhien" : "binh_thuong"), mouthOpen: biSpeak.open, viseme: biSpeak.viseme, ...biBase });
+        addChar("Hùng", 0.86, 0, 0.58, -0.88, { pose: ch === "class_desk_slam" ? "desk_slam" : "point", emotion: spkEmo("Hùng", "khinh"), mouthOpen: spkLip("Hùng").open, viseme: spkLip("Hùng").viseme });
+        addChar("Linh", 2.05, 0, 0.18, -0.82, { pose: "idle", emotion: spkEmo("Linh", "lo"), mouthOpen: spkLip("Linh").open, viseme: spkLip("Linh").viseme });
+        camPos.set(ch === "class_snap_pencil" ? 0.22 : 1.05, 1.44, 3.85 * dMul); camLook.set(0.35, 1.02, 0.35);
       } else if (ch === "class_transfer_intro" || ch === "class_transfer_glare" || ch === "class_bow_90" || ch === "sys_panel_red") {
-        addChar("Bi", -1.15, 0, 1.52, 0.85, { pose: ch === "sys_panel_red" ? "flinch_back" : "idle", emotion: spkEmo("Bi", ch === "sys_panel_red" ? "soc" : "lo"), mouthOpen: biSpeak.open, viseme: biSpeak.viseme, ...biBase });
-        addChar("Long", ch === "class_bow_90" ? -0.1 : 0.85, 0, 1.45, -0.9, { pose: ch === "class_bow_90" ? "bow_90" : "cross_arms", emotion: spkEmo("Long", "lanh"), mouthOpen: spkLip("Long").open, viseme: spkLip("Long").viseme });
-        addChar("Thầy", -2.55, 0, 1.35, 0.72, { pose: ch === "class_transfer_intro" ? "point" : "idle", emotion: spkEmo("Thầy", "cuoi"), mouthOpen: spkLip("Thầy").open, viseme: spkLip("Thầy").viseme });
+        addChar("Bi", 0.0, 0, 0.12, 0.72, { pose: ch === "sys_panel_red" ? "flinch_back" : "idle", emotion: spkEmo("Bi", ch === "sys_panel_red" ? "soc" : "lo"), mouthOpen: biSpeak.open, viseme: biSpeak.viseme, ...biBase });
+        addChar("Long", ch === "class_bow_90" ? 1.05 : 1.18, 0, 0.55, -0.92, { pose: ch === "class_bow_90" ? "bow_90" : "cross_arms", emotion: spkEmo("Long", "lanh"), mouthOpen: spkLip("Long").open, viseme: spkLip("Long").viseme });
+        addChar("Thầy", -2.25, 0, 0.12, 0.72, { pose: ch === "class_transfer_intro" ? "point" : "idle", emotion: spkEmo("Thầy", "cuoi"), mouthOpen: spkLip("Thầy").open, viseme: spkLip("Thầy").viseme });
         if (ch === "sys_panel_red") {
-          camPos.set(-0.55, 1.48, 4.45 * dMul); camLook.set(-0.65, 1.32, 1.45); camFov = 40; camTag = "closeup_panel";
+          camPos.set(0.15, 1.48, 3.95 * dMul); camLook.set(0.25, 1.28, 0.25); camFov = 42; camTag = "closeup_panel";
         } else {
-          camPos.set(0.3, 1.42, 4.8 * dMul); camLook.set(-0.3, 1.12, 1.48);
+          camPos.set(0.45, 1.46, 4.35 * dMul); camLook.set(0.25, 1.08, 0.25); camFov = 42;
         }
       } else if (ch === "bedroom_calc_desk" || ch === "bedroom_desk_split" || ch === "bedroom_desk_tape") {
         addChar("Bi", 2.25, 0, -1.65, 0.65, { pose: ch === "bedroom_desk_split" ? "desk_slam" : "sit", emotion: spkEmo("Bi", ch === "bedroom_desk_split" ? "soc" : "nghi"), mouthOpen: biSpeak.open, viseme: biSpeak.viseme, ...biBase });
         camPos.set(0.95, 1.52, 1.85 * dMul); camLook.set(2.95, 0.95, -2.5);
       } else if (ch === "bedroom_rest_bed" || ch === "bedroom_midnight_purple") {
         addChar("Bi", -1.45, 0, -0.85, 0.35, { pose: ch === "bedroom_midnight_purple" ? "hero_rise" : "sit", emotion: spkEmo("Bi", ch === "bedroom_midnight_purple" ? "soc" : "cuoi"), mouthOpen: biSpeak.open, viseme: biSpeak.viseme, ...biBase });
-        camPos.set(0.4, 1.48, 2.75 * dMul); camLook.set(-0.85, 1.18, -1.05);
+        camPos.set(-0.75, 1.48, 3.45 * dMul); camLook.set(-1.02, 1.32, -0.85); camFov = 42;
         if (ev.sysPanel) camTag = "closeup_panel";
       } else if (ch === "living_jar_handover" || ch === "living_jar_shatter" || ch === "living_door_rip") {
         addChar("Bi", -0.35, 0, 0.35, 0.45, { pose: ch === "living_jar_shatter" ? "crush_jar" : ch === "living_door_rip" ? "flinch_back" : "idle", emotion: spkEmo("Bi", ch === "living_jar_shatter" || ch === "living_door_rip" ? "hoang" : "binh_thuong"), mouthOpen: biSpeak.open, viseme: biSpeak.viseme, ...biBase });

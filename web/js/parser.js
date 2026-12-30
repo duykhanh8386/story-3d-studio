@@ -1341,7 +1341,7 @@ function annotateBeats(parsed) {
         else if (b.location === "san_van_dong" || low.includes("rut sach") || low.includes("xuong dung 1")) { badge = "SỨC MẠNH: 1"; body = "256 → 64 → 8 → 1! Năng lượng rút sạch!"; x2PowerLabel = "×1"; }
         b.sysPanel = { theme: "red", title: "⚠ CẢNH BÁO LUẬT ẨN", body, badge };
         b.sfx.push("alarm_beep");
-      } else if (propKey === "bang_thong_bao_tim" || low.includes("bang thong bao mau tim") || low.includes("chuc mung ban da pha vo gioi han")) {
+      } else if (propKey === "bang_thong_bao_tim" || low.includes("muoi hai gio dem") || low.includes("bang thong bao mau tim") || low.includes("chuc mung ban da pha vo gioi han")) {
         b.sysPanel = {
           theme: "purple",
           title: "✦ PHÁ VỠ GIỚI HẠN — CẤP ĐỘ 2",
