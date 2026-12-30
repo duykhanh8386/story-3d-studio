@@ -477,6 +477,7 @@ function buildLopHoc(root, labels) {
   p1.position.set(-4.35, 2.82, -4.44);
   root.add(p1);
   root.add(makePottedPlant(-4.95, 0, -3.78, 1.15));
+  addCornerContactAO(root, 18, 14, -4.46, -8.76, 8.76);
 
   // Sunny windows with blue sky gradient outside
   for (const wz of [-2.2, 0.8]) {
@@ -743,11 +744,11 @@ function buildPhongNgu(root, timeOfDay = "sang") {
   floor.receiveShadow = true;
   root.add(floor);
 
-  // Two-tone cozy TOI bedroom walls (warm cream sprig wallpaper + sage wainscoting + crown molding!)
-  const wallTex = makeWallpaperTexture(isNight ? "#4f5f85" : "#efe2c2", isNight ? "#3f4e73" : "#d9c59a", 4, 2);
-  const wainsTex = makeWainscotTexture(isNight ? "#38516b" : "#7ca3b8", isNight ? "#2a3e54" : "#61869c", 6);
-  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.86 });
-  const wainsMat = new THREE.MeshStandardMaterial({ map: wainsTex, roughness: 0.72 });
+  // Two-tone cozy TOI bedroom walls (warm cream-peach wallpaper + pastel blue-sage wainscoting + chair rail!)
+  const wallTex = makeWallpaperTexture(isNight ? "#4f5f85" : "#f2dfd0", isNight ? "#3f4e73" : "#e0c8b8", 4, 2);
+  const wainsTex = makeWainscotTexture(isNight ? "#38516b" : "#7ca8b2", isNight ? "#2a3e54" : "#618b96", 6);
+  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.88 });
+  const wainsMat = new THREE.MeshStandardMaterial({ map: wainsTex, roughness: 0.76 });
 
   const backWall = new THREE.Mesh(new THREE.BoxGeometry(13, 4.6, 0.24), wallMat);
   backWall.position.set(0, 2.3, -3.8); backWall.receiveShadow = true; root.add(backWall);
@@ -1043,6 +1044,283 @@ function addWallArtFrame(root, x, y, z, w, h, frameHex, kind) {
   );
   art.position.set(x, y, z + 0.036);
   root.add(art);
+}
+
+// --- Exact Ảnh 1 TOI Nursery / Kindergarten Mural Room (`nha_tre`) ---
+function makeToiNurseryMuralTexture() {
+  const c = document.createElement("canvas");
+  c.width = 2048; c.height = 512;
+  const ctx = c.getContext("2d");
+
+  const sky = ctx.createLinearGradient(0, 0, 0, 512);
+  sky.addColorStop(0, "#ead6ce");
+  sky.addColorStop(0.45, "#e7d2ca");
+  sky.addColorStop(1, "#dfcac4");
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, 2048, 512);
+
+  // Peeking soft golden sun & pastel puffy clouds
+  ctx.fillStyle = "#e6b85c";
+  ctx.beginPath(); ctx.arc(140, 68, 56, 0, Math.PI * 2); ctx.fill();
+  const drawCloud = (cx, cy, s) => {
+    ctx.fillStyle = "rgba(255,248,244,0.68)";
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 48 * s, 24 * s, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx - 28 * s, cy + 8 * s, 32 * s, 18 * s, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + 30 * s, cy + 6 * s, 34 * s, 20 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  drawCloud(420, 92, 1.0);
+  drawCloud(890, 74, 1.15);
+  drawCloud(1520, 88, 1.05);
+  drawCloud(1880, 108, 0.85);
+
+  // Layer 1: far pale sage hills
+  ctx.fillStyle = "#b5c5af";
+  ctx.beginPath(); ctx.moveTo(0, 512);
+  for (let x = 0; x <= 2048; x += 32) {
+    const y = 218 + Math.sin(x * 0.0048) * 44 + Math.cos(x * 0.0022) * 26;
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(2048, 512); ctx.closePath(); ctx.fill();
+
+  // Layer 2: mid sage-green hills
+  ctx.fillStyle = "#8aa78e";
+  ctx.beginPath(); ctx.moveTo(0, 512);
+  for (let x = 0; x <= 2048; x += 32) {
+    const y = 286 + Math.sin(x * 0.0062 + 1.4) * 38 + Math.cos(x * 0.0031) * 18;
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(2048, 512); ctx.closePath(); ctx.fill();
+
+  // Round pastel lollipop trees along mid ridge
+  const drawTree = (tx, ty, r, col) => {
+    ctx.strokeStyle = "#8e735b"; ctx.lineWidth = 10; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(tx, ty + r * 1.45); ctx.lineTo(tx, ty); ctx.stroke();
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.ellipse(tx, ty - 6, r * 0.92, r * 1.08, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.16)";
+    ctx.beginPath(); ctx.ellipse(tx - r * 0.25, ty - r * 0.35, r * 0.34, r * 0.42, -0.25, 0, Math.PI * 2); ctx.fill();
+  };
+  for (const [tx, ty, r, col] of [
+    [260, 210, 32, "#7d9c76"], [620, 198, 28, "#88a682"], [980, 206, 34, "#74946e"],
+    [1380, 196, 30, "#86a480"], [1680, 208, 36, "#6f8f69"], [1920, 204, 28, "#7e9d77"],
+  ]) drawTree(tx, ty, r, col);
+
+  // Layer 3: foreground lush forest-sage meadow band
+  ctx.fillStyle = "#698d71";
+  ctx.beginPath(); ctx.moveTo(0, 512);
+  for (let x = 0; x <= 2048; x += 32) {
+    const y = 376 + Math.sin(x * 0.0055 + 2.8) * 24 + Math.cos(x * 0.0028 + 0.6) * 14;
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(2048, 512); ctx.closePath(); ctx.fill();
+
+  // Fluffy grazing sheep (white wool puffs + dark snout & legs — Exact Ảnh 1!)
+  const drawSheep = (sx, sy, sc = 1.0, flip = 1) => {
+    ctx.save(); ctx.translate(sx, sy); ctx.scale(flip * sc, sc);
+    ctx.strokeStyle = "#5c4d52"; ctx.lineWidth = 7; ctx.lineCap = "round";
+    for (const lx of [-18, -8, 10, 20]) {
+      ctx.beginPath(); ctx.moveTo(lx, 12); ctx.lineTo(lx, 30); ctx.stroke();
+    }
+    ctx.fillStyle = "#f4edf0";
+    for (const [px, py, pr] of [[-18, 0, 16], [0, -10, 20], [18, 0, 16], [-6, 8, 16], [10, 8, 15]]) {
+      ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = "#63545b";
+    ctx.beginPath(); ctx.ellipse(28, -2, 13, 10, 0.25, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#f4edf0";
+    ctx.beginPath(); ctx.arc(31, -4, 2.2, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  };
+  drawSheep(495, 315, 0.96, 1);
+  drawSheep(780, 326, 0.90, -1);
+  drawSheep(1220, 318, 0.94, 1);
+  drawSheep(1560, 330, 0.88, -1);
+
+  // Cute sleeping curled orange foxes with cream tail tip (Exact Ảnh 1!)
+  const drawFox = (fx, fy, sc = 1.0, flip = 1) => {
+    ctx.save(); ctx.translate(fx, fy); ctx.scale(flip * sc, sc);
+    ctx.fillStyle = "#d97a46";
+    ctx.beginPath(); ctx.ellipse(0, 8, 42, 26, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-28, -8, 22, 18, -0.15, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-44, -18); ctx.lineTo(-42, -38); ctx.lineTo(-26, -24); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-22, -22); ctx.lineTo(-12, -38); ctx.lineTo(-8, -18); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#f4dfd2";
+    ctx.beginPath(); ctx.ellipse(32, 10, 18, 12, -0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-34, -2, 10, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#523232";
+    ctx.beginPath(); ctx.arc(-44, -4, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#523232"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(-28, -8, 5, 0.2, Math.PI - 0.2); ctx.stroke();
+    ctx.restore();
+  };
+  drawFox(515, 424, 1.02, 1);
+  drawFox(1140, 434, 0.96, -1);
+  drawFox(1730, 426, 1.0, 1);
+
+  // Scattered tiny red, yellow & orange wildflowers along foreground meadow
+  const flCols = ["#e8a84a", "#d96e62", "#f5d76e", "#f4edf0"];
+  for (let i = 0; i < 64; i++) {
+    const fx = (i * 33.7 + 19) % 2040;
+    const fy = 408 + ((i * 29.3) % 86);
+    ctx.fillStyle = flCols[i % flCols.length];
+    ctx.beginPath(); ctx.arc(fx, fy, 4.5 + (i % 3) * 1.4, 0, Math.PI * 2); ctx.fill();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  return tex;
+}
+
+function makeOvalRugTexture(rings) {
+  const c = document.createElement("canvas");
+  c.width = 512; c.height = 512;
+  const ctx = c.getContext("2d");
+  ctx.clearRect(0, 0, 512, 512);
+  for (const r of rings) {
+    ctx.beginPath();
+    ctx.ellipse(256, 256, r.rx, r.ry, 0, 0, Math.PI * 2);
+    if (r.dash) {
+      ctx.strokeStyle = r.col; ctx.lineWidth = r.w || 6; ctx.setLineDash([14, 12]); ctx.stroke(); ctx.setLineDash([]);
+    } else {
+      ctx.fillStyle = r.col; ctx.fill();
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function buildHangingBackpack(x, y, z, color, accent) {
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  g.add(makeRoundedBox(0.50, 0.56, 0.16, color, 0, -0.28, 0.08, 0.78, 0.07));
+  g.add(makeRoundedBox(0.36, 0.24, 0.08, accent, 0, -0.38, 0.17, 0.80, 0.04));
+  for (const sx of [-1, 1]) {
+    g.add(makeRoundedBox(0.11, 0.34, 0.10, accent, sx * 0.27, -0.28, 0.07, 0.78, 0.04));
+  }
+  const loop = new THREE.Mesh(
+    new THREE.TorusGeometry(0.06, 0.018, 8, 16, Math.PI),
+    new THREE.MeshStandardMaterial({ color: accent, roughness: 0.7 })
+  );
+  loop.position.set(0, 0.01, 0.06);
+  g.add(loop);
+  return g;
+}
+
+function buildNhaTre(root) {
+  // Exact Ảnh 1 TOI Nursery / Playroom: cream upper wall + rolling hills/sheep/foxes mural + 4 backpacks rack + sage 2-porthole door + layered oval rugs!
+  const floorTex = makeWoodTexture("#cfa78c", "#c89f84", 2);
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(14, 11),
+    new THREE.MeshStandardMaterial({ color: 0xcca68b, map: floorTex.map, roughness: 0.92 })
+  );
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; root.add(floor);
+
+  const upperMat = new THREE.MeshStandardMaterial({ color: 0xf2dace, roughness: 0.92 });
+  const muralTexBack = makeToiNurseryMuralTexture();
+  const muralTexSide = muralTexBack.clone(); muralTexSide.needsUpdate = true; muralTexSide.repeat.set(0.85, 1);
+  const muralMatBack = new THREE.MeshStandardMaterial({ map: muralTexBack, roughness: 0.88 });
+  const muralMatSide = new THREE.MeshStandardMaterial({ map: muralTexSide, roughness: 0.88 });
+
+  const backUp = new THREE.Mesh(new THREE.BoxGeometry(13, 2.58, 0.24), upperMat);
+  backUp.position.set(0, 3.31, -3.8); backUp.castShadow = false; backUp.receiveShadow = true; root.add(backUp);
+  const backMural = new THREE.Mesh(new THREE.PlaneGeometry(12.8, 1.98), muralMatBack);
+  backMural.position.set(0, 1.03, -3.66); backMural.castShadow = false; backMural.receiveShadow = true; root.add(backMural);
+  root.add(makeRoundedBox(13, 0.09, 0.30, 0xb48052, 0, 2.02, -3.74, 0.62, 0.02));
+  root.add(makeRoundedBox(13, 0.14, 0.30, 0xb48052, 0, 0.07, -3.74, 0.62, 0.02));
+
+  for (const sx of [-1, 1]) {
+    const wx = sx * 5.6;
+    const sw = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.58, 11), upperMat);
+    sw.position.set(wx, 3.31, 0.4); sw.castShadow = false; sw.receiveShadow = true; root.add(sw);
+    const sm = new THREE.Mesh(new THREE.PlaneGeometry(10.8, 1.98), muralMatSide);
+    sm.position.set(wx - sx * 0.14, 1.03, 0.4);
+    sm.rotation.y = sx > 0 ? -Math.PI / 2 : Math.PI / 2;
+    sm.castShadow = false; sm.receiveShadow = true;
+    root.add(sm);
+    root.add(makeRoundedBox(0.30, 0.09, 11, 0xb48052, wx - sx * 0.05, 2.02, 0.4, 0.62, 0.02));
+    root.add(makeRoundedBox(0.30, 0.14, 11, 0xb48052, wx - sx * 0.05, 0.07, 0.4, 0.62, 0.02));
+  }
+
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(13, 11), new THREE.MeshStandardMaterial({ color: 0xf6e6de, roughness: 0.92 }));
+  ceil.rotation.x = Math.PI / 2; ceil.position.set(0, 4.55, 0.4); root.add(ceil);
+  addCornerContactAO(root, 12, 10, -3.62, -5.44, 5.44);
+
+  // Sage-teal door with 2 vertical round frosted porthole windows (Exact Ảnh 1!)
+  const doorG = new THREE.Group();
+  doorG.position.set(1.18, 0, -3.63);
+  doorG.add(makeRoundedBox(1.42, 2.48, 0.10, 0xc2956e, 0, 1.24, 0, 0.62, 0.02));
+  doorG.add(makeRoundedBox(1.18, 2.38, 0.09, 0x698886, 0, 1.19, 0.025, 0.72, 0.015));
+  for (const py of [1.72, 0.74]) {
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.04, 24), new THREE.MeshStandardMaterial({ color: 0xd4c8c2, roughness: 0.65 }));
+    rim.rotation.x = Math.PI / 2; rim.position.set(0, py, 0.068); doorG.add(rim);
+    const glass = new THREE.Mesh(new THREE.CircleGeometry(0.18, 24), new THREE.MeshStandardMaterial({ color: 0xe6e0de, emissive: 0xfff5f0, emissiveIntensity: 0.14, roughness: 0.25 }));
+    glass.position.set(0, py, 0.092); doorG.add(glass);
+  }
+  doorG.add(makeRoundedBox(0.20, 0.055, 0.06, 0xb48052, -0.44, 1.10, 0.09, 0.55, 0.015));
+  root.add(doorG);
+
+  // Wooden coat-peg rail + 4 colorful rounded kid backpacks (all 4 clearly framed!)
+  root.add(makeRoundedBox(4.35, 0.12, 0.08, 0xc2956e, -1.68, 1.66, -3.61, 0.62, 0.02));
+  const packs = [
+    [-3.18, 0xc95b6b, 0xaa4252],
+    [-2.02, 0x4f7958, 0x3b5e42],
+    [-1.34, 0x5e3e8c, 0x452a6b],
+    [-0.42, 0xc9732c, 0xa3591d],
+  ];
+  for (const [px, col, acc] of packs) {
+    const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.12, 10), new THREE.MeshStandardMaterial({ color: 0x9e6f46, roughness: 0.6 }));
+    peg.rotation.x = Math.PI / 2; peg.position.set(px, 1.66, -3.53); root.add(peg);
+    root.add(buildHangingBackpack(px, 1.66, -3.55, col, acc));
+  }
+
+  // Low wooden kindergarten bench underneath backpack rack
+  root.add(makeRoundedBox(4.35, 0.09, 0.54, 0xc2956e, -1.68, 0.36, -3.32, 0.65, 0.02));
+  for (const lx of [-3.60, -2.35, -1.00, 0.25]) {
+    root.add(makeRoundedBox(0.09, 0.36, 0.42, 0x9e6f46, lx, 0.18, -3.32, 0.65, 0.015));
+  }
+
+  // Layered pastel oval floor rugs (Exact Ảnh 1!)
+  const centerRug = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.6, 3.3),
+    new THREE.MeshBasicMaterial({
+      map: makeOvalRugTexture([
+        { rx: 246, ry: 214, col: "#df9d90" },
+        { rx: 222, ry: 192, col: "#f2e5d9" },
+        { rx: 198, ry: 170, col: "#9ab5a3" },
+        { rx: 174, ry: 148, col: "#f0e3d6" },
+        { rx: 156, ry: 132, col: "#9ab5a3", dash: true, w: 5 },
+        { rx: 120, ry: 100, col: "#ecc064" },
+      ]),
+      transparent: true,
+    })
+  );
+  centerRug.rotation.x = -Math.PI / 2; centerRug.position.set(-0.35, 0.010, -0.55); root.add(centerRug);
+
+  const rightRug = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.8, 2.7),
+    new THREE.MeshBasicMaterial({
+      map: makeOvalRugTexture([
+        { rx: 244, ry: 205, col: "#8d9aad" },
+        { rx: 214, ry: 178, col: "#9ba8ba" },
+      ]),
+      transparent: true,
+    })
+  );
+  rightRug.rotation.x = -Math.PI / 2; rightRug.position.set(3.25, 0.008, -1.05); root.add(rightRug);
+
+  const leftMat = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.75, 1.25),
+    new THREE.MeshBasicMaterial({ map: makeOvalRugTexture([{ rx: 240, ry: 200, col: "#e4be6e" }]), transparent: true })
+  );
+  leftMat.rotation.x = -Math.PI / 2; leftMat.position.set(-3.35, 0.009, -1.65); root.add(leftMat);
+
+  return { clock: null };
 }
 
 function buildPhongKhach(root) {
@@ -2147,10 +2425,10 @@ export function applyFreestyleToonEdges(envGroup, enabled = true) {
       return;
     }
     const gType = obj.geometry.type || "";
-    const isSimple = gType === "BoxGeometry" || gType === "RoundedBoxGeometry" || gType === "CylinderGeometry";
+    const isSimple = gType === "BoxGeometry" || gType === "RoundedBoxGeometry" || gType === "CylinderGeometry" || gType === "ExtrudeGeometry";
     if (!isSimple) return;
     const pos = obj.geometry.attributes && obj.geometry.attributes.position;
-    if (!pos || pos.count > 1200) return;
+    if (!pos || pos.count > 2400) return;
     const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
     if (!mat || mat.transparent || mat.isMeshBasicMaterial) return;
     // Skip huge sky/wall planes
@@ -2163,8 +2441,8 @@ export function applyFreestyleToonEdges(envGroup, enabled = true) {
       }
     }
     try {
-      const eGeo = new THREE.EdgesGeometry(obj.geometry, 34);
-      const eMat = new THREE.LineBasicMaterial({ color: 0x2a204f, transparent: true, opacity: 0.24 });
+      const eGeo = new THREE.EdgesGeometry(obj.geometry, 28);
+      const eMat = new THREE.LineBasicMaterial({ color: 0x241b4b, transparent: true, opacity: 0.34 });
       line = new THREE.LineSegments(eGeo, eMat);
       line.userData = { isFreestyleLine: true, noDepthFX: true };
       obj.add(line);
@@ -2197,6 +2475,7 @@ export function buildEnvironment3D(locationKey, timeOfDay = "sang", lang = "vi")
   else if (locationKey === "hanh_tinh") extra = buildHanhTinh(root);
   else if (locationKey === "thanh_pho_co") extra = buildThanhPhoCo(root);
   else if (locationKey === "hanh_lang") extra = buildHanhLang(root);
+  else if (locationKey === "nha_tre") extra = buildNhaTre(root, labels);
   else if (locationKey === "phong_ngu") extra = buildPhongNgu(root, timeOfDay);
   else if (locationKey === "cang_tin") extra = buildCangTin(root, labels);
   else if (locationKey === "san_truong") extra = buildSanTruong(root);
@@ -2228,6 +2507,7 @@ export function buildEnvironment3D(locationKey, timeOfDay = "sang", lang = "vi")
 
   const skyColor =
     customSky !== null ? (timeOfDay === "toi" ? 0x162038 : customSky) :
+    locationKey === "nha_tre" ? 0xf3dfd8 :
     locationKey === "hanh_tinh" ? 0x050914 :
     locationKey === "hai_dang" ? 0x071024 :
     timeOfDay === "toi" ? 0x2c3b5e :

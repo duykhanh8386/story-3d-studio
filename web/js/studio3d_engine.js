@@ -14,7 +14,6 @@ import { parseScript, buildTimeline } from "./parser.js";
 import { ScultaPropFactory } from "./sculta_props.js";
 import { createCharacter3D, computePoseState, applyPoseState, applyBlendedPose, poseCharacter } from "./characters3d.js";
 import { createToiCharacter3D, computeToiPoseState, applyToiPoseState, applyToiBlendedPose } from "./toi3d_character.js";
-import { createRicksCharacter3D, computeRicksPoseState, applyRicksPoseState, applyRicksBlendedPose } from "./ricks25d_character.js";
 import { buildEnvironment3D, applyFreestyleToonEdges } from "./scenes3d.js";
 import { buildTabletopPropInsert3D } from "./sets25d_kit.js";
 import { Vector2DEngine } from "./vector2d_engine.js";
@@ -542,7 +541,7 @@ export class Studio3DEngine {
   }
 
   _isToiMode() {
-    return this.styleMode === "stickman_25d" || this.styleMode === "ricks_25d" || this.styleMode === "toi_3d" || this.styleMode === "paper_cut_25d" || this.styleMode === "clay_stopmo_25d";
+    return this.styleMode === "stickman_25d" || this.styleMode === "paper_cut_25d" || this.styleMode === "clay_stopmo_25d";
   }
 
   _findPrimaryHeroName() {
@@ -585,7 +584,6 @@ export class Studio3DEngine {
   _rebuildCharactersSync() {
     if (!this.parsed) return;
     const isToi = this._isToiMode();
-    const isRicks = this.styleMode === "ricks_25d";
     this.characters.forEach((c) => this.scene.remove(c.root));
     this.characters.clear();
     this.primaryHeroName = this._findPrimaryHeroName();
@@ -594,30 +592,28 @@ export class Studio3DEngine {
     for (const s of this.parsed.scenes || []) (s.cast || []).forEach((n) => neededChars.add(n));
     for (const cName of neededChars) {
       const roleMeta = (this.parsed.roles && this.parsed.roles[cName]) || {};
-      const c = isRicks
-        ? createRicksCharacter3D(cName, roleMeta.roleType || "", cName === this.primaryHeroName)
-        : isToi
-          ? createToiCharacter3D(cName, roleMeta.roleType || "", cName === this.primaryHeroName)
-          : createCharacter3D(cName, roleMeta.roleType || "");
+      const c = isToi
+        ? createToiCharacter3D(cName, roleMeta.roleType || "", cName === this.primaryHeroName)
+        : createCharacter3D(cName, roleMeta.roleType || "");
       c.setVisualStyle ? c.setVisualStyle(this.styleMode) : (c.setToonMode && c.setToonMode(this.styleMode === "roblox_toon"));
       c.root.visible = false;
       this.scene.add(c.root);
       this.characters.set(cName, c);
     }
     this._builtToiMode = isToi;
-    this._builtRicksMode = isRicks;
   }
 
   setStyleMode(mode) {
-    if (mode === "stickman_25d" || mode === "ricks_25d" || mode === "toi_3d" || mode === "paper_cut_25d" || mode === "clay_stopmo_25d" || mode === "flat_2d_story" || mode === "roblox_toon" || mode === "roblox_pbr") this.styleMode = mode;
+    // Unify legacy ricks_25d & toi_3d straight into the single TOI 2.5D Stickman material!
+    if (mode === "ricks_25d" || mode === "toi_3d") mode = "stickman_25d";
+    if (mode === "stickman_25d" || mode === "paper_cut_25d" || mode === "clay_stopmo_25d" || mode === "flat_2d_story" || mode === "roblox_toon" || mode === "roblox_pbr") this.styleMode = mode;
     else this.styleMode = "roblox_cinema";
     const toon = this.styleMode === "roblox_toon";
     const isToi = this._isToiMode();
-    const isRicks = this.styleMode === "ricks_25d";
     if (this.renderer) {
-      this.renderer.toneMappingExposure = isRicks ? 0.88 : 0.92;
+      this.renderer.toneMappingExposure = isToi ? 0.90 : 0.92;
     }
-    if (this.parsed && (isToi !== this._builtToiMode || isRicks !== this._builtRicksMode)) {
+    if (this.parsed && isToi !== this._builtToiMode) {
       this._rebuildCharactersSync();
     } else {
       this.characters.forEach((c) => c.setVisualStyle ? c.setVisualStyle(this.styleMode) : (c.setToonMode && c.setToonMode(toon)));
@@ -629,13 +625,13 @@ export class Studio3DEngine {
       });
     }
     if (this.envGroup) {
-      applyFreestyleToonEdges(this.envGroup, isToi && !isRicks);
+      applyFreestyleToonEdges(this.envGroup, isToi);
     }
     if (this.bokehPass) {
       this.bokehPass.enabled = this.dofEnabled && (this.styleMode === "roblox_cinema" || isToi);
     }
     if (this.bloomPass) {
-      this.bloomPass.strength = isRicks ? 0.16 : isToi ? 0.14 : this.styleMode === "roblox_cinema" ? 0.22 : this.styleMode === "roblox_pbr" ? 0.14 : 0.06;
+      this.bloomPass.strength = isToi ? 0.14 : this.styleMode === "roblox_cinema" ? 0.22 : this.styleMode === "roblox_pbr" ? 0.14 : 0.06;
     }
     if (this.timeline) this.seek(this.curTime);
   }
@@ -704,17 +700,14 @@ export class Studio3DEngine {
   async _ensureCharacter(name) {
     const roleMeta = (this.parsed && this.parsed.roles && this.parsed.roles[name]) || {};
     const isToi = this._isToiMode();
-    const isRicks = this.styleMode === "ricks_25d";
-    if (this.characters.has(name) && this._builtToiMode === isToi && this._builtRicksMode === isRicks) {
+    if (this.characters.has(name) && this._builtToiMode === isToi) {
       const existing = this.characters.get(name);
       existing.setVisualStyle ? existing.setVisualStyle(this.styleMode) : (existing.setToonMode && existing.setToonMode(this.styleMode === "roblox_toon"));
       return existing;
     }
-    const c = isRicks
-      ? createRicksCharacter3D(name, roleMeta.roleType || "", name === this.primaryHeroName)
-      : isToi
-        ? createToiCharacter3D(name, roleMeta.roleType || "", name === this.primaryHeroName)
-        : createCharacter3D(name, roleMeta.roleType || "");
+    const c = isToi
+      ? createToiCharacter3D(name, roleMeta.roleType || "", name === this.primaryHeroName)
+      : createCharacter3D(name, roleMeta.roleType || "");
     c.setVisualStyle ? c.setVisualStyle(this.styleMode) : (c.setToonMode && c.setToonMode(this.styleMode === "roblox_toon"));
     c.root.visible = false;
     this.scene.add(c.root);
@@ -733,7 +726,6 @@ export class Studio3DEngine {
     this.characters.clear();
     this.primaryHeroName = this._findPrimaryHeroName();
     this._builtToiMode = this._isToiMode();
-    this._builtRicksMode = (this.styleMode === "ricks_25d");
 
     const neededChars = new Set(Object.keys(this.parsed.roles || {}));
     for (const s of this.parsed.scenes || []) (s.cast || []).forEach((n) => neededChars.add(n));
@@ -1150,16 +1142,16 @@ export class Studio3DEngine {
         return /\b(em be|baby|toddler|be bo|be na|be )\b/.test(`${nm.toLowerCase()} ${rt}`);
       };
       const cradledBabyName = (sofaHolderWho && cast.find((nm) => nm !== sofaHolderWho && isBabyName(nm))) || null;
-      const zBase = hasSofaInScene ? this.envMeta.sofaSeatZ : (loc === "hanh_lang" ? -1.4 : loc === "thanh_pho_co" ? -1.4 : loc === "lop_hoc" ? 0.5 : 0.25);
+      const zBase = hasSofaInScene ? this.envMeta.sofaSeatZ : (loc === "nha_tre" ? -0.35 : loc === "hanh_lang" ? -1.4 : loc === "thanh_pho_co" ? -1.4 : loc === "lop_hoc" ? 1.52 : 0.25);
       const n = cast.length;
       let hasSofaSeated = false;
 
       cast.forEach((name, idx) => {
         const isActor = name === actor;
         const isTarget = name === target;
-        const halfSpread = n === 2 ? 0.62 : Math.min(1.65, (n - 1) * 0.58);
+        const halfSpread = (loc === "nha_tre" && n === 2) ? 0.48 : (n === 2 ? 0.62 : Math.min(1.65, (n - 1) * 0.58));
         let x = n === 1 ? 0 : lerp(-halfSpread, halfSpread, idx / Math.max(1, n - 1));
-        let z = zBase + (idx % 2 === 0 ? 0.12 : -0.12);
+        let z = (loc === "nha_tre" && n === 2) ? zBase : (zBase + (idx % 2 === 0 ? 0.12 : -0.12));
         const charAct = Array.isArray(ev.actions) ? ev.actions.find((a) => a.who === name) : null;
         let pose = (charAct && charAct.action) || "idle";
         let emo = (charAct && charAct.emotion) || "binh_thuong";
@@ -1303,14 +1295,16 @@ export class Studio3DEngine {
         const actorXGuess = n === 1 ? 0 : (cast.indexOf(actor) === 0 ? -0.58 : 0.58);
         const faceTarget = isActor ? (target ? (x < 0 ? 0.82 : -0.82) : 0.12) : (x < actorXGuess ? 0.72 : -0.72);
         const isSofaSeated = hasSofaInScene && (pose === "sit" || pose === "use_phone" || pose === "phone" || pose === "cradle_baby");
-        const rotY = isSofaSeated ? ((pose === "use_phone" || pose === "phone") ? 0.04 : (pose === "cradle_baby" ? -0.58 : -0.18)) : (isHeroAction && isActor ? 0.08 : (mt === "pace_think" && isActor ? (Math.cos(u * Math.PI * 2) >= 0 ? 0.9 : -0.9) : (n === 1 ? 0.08 : faceTarget)));
-        const lookX = isHeroAction && isActor ? 0 : n === 1 ? 0 : (rotY >= 0 ? 0.35 : -0.35);
+        const rotY = (loc === "nha_tre" && n === 2)
+          ? (idx === 0 ? 0.08 : -0.08)
+          : isSofaSeated ? ((pose === "use_phone" || pose === "phone") ? 0.04 : (pose === "cradle_baby" ? -0.58 : -0.18)) : (isHeroAction && isActor ? 0.08 : (mt === "pace_think" && isActor ? (Math.cos(u * Math.PI * 2) >= 0 ? 0.9 : -0.9) : (n === 1 ? 0.08 : faceTarget)));
+        const lookX = (loc === "nha_tre" && n === 2) ? 0 : (isHeroAction && isActor ? 0 : n === 1 ? 0 : (rotY >= 0 ? 0.35 : -0.35));
         addChar(name, x, ySeat, z, rotY, { pose, emotion: emo, mouthOpen: talkLip.open, mouthWidth: talkLip.width ?? 1.0, viseme: talkLip.viseme, frozen: isFrozen && !isActor, lookX, ...extraPoseOpts });
         if (ev.type === "thought" && ev.speaker === name) thoughtAnchorName = name;
       });
 
-      // Dedicated @engine/kit spatial 2.5D staging when set exposes `marks` (v6.0.0!)
-      const kitMarks = this.styleMode === "ricks_25d" && this.envMeta && this.envMeta.marks;
+      // Unified TOI 2.5D @engine/kit spatial staging whenever set exposes `marks` (v7.0.0!)
+      const kitMarks = this._isToiMode() && this.envMeta && this.envMeta.marks;
       if (kitMarks) {
         const markOrder = n === 1
           ? [kitMarks.C || kitMarks.L]
@@ -1330,7 +1324,7 @@ export class Studio3DEngine {
           const lookX = n === 1 ? 0 : (mx < 0 ? 0.36 : -0.36);
 
           const chObj = this.characters.get(name);
-          const arch = chObj?.spec?.id || "";
+          const arch = chObj?.st?.archetype || "";
           const sceneEvsAll = (this.timeline && this.timeline.events) || [];
           const priorSwiped = loc === "hau_truong" && sceneEvsAll.some(
             (se) => se.sceneIndex === ev.sceneIndex && se.id < ev.id && (se.inferredPose === "swipe_bowl" || /hat bat|gat bat|do keo/i.test(se.text || ""))
@@ -1469,7 +1463,7 @@ export class Studio3DEngine {
       const userCam = this.beatCamOverrides[String(ev.id)] || "";
       const rawCamMode = userCam || ev.camOverride || choreoCamOverride || (customChoreo && customChoreo.cameraHint) || ev.cameraHint || "";
       const camMode = this._isToiMode() ? this._resolveSubShotCamera(ev, u, rawCamMode) : rawCamMode;
-      const isToiIndoor = this._isToiMode() && ["phong_ngu", "phong_khach", "lop_hoc", "hanh_lang", "cang_tin", "van_phong", "quan_ca_phe", "trung_tam_thuong_mai"].includes(loc);
+      const isToiIndoor = this._isToiMode() && ["nha_tre", "phong_ngu", "phong_khach", "lop_hoc", "hanh_lang", "cang_tin", "van_phong", "quan_ca_phe", "trung_tam_thuong_mai"].includes(loc);
       if (camMode === "flycam_pullback") {
         const pk = easeOutCubic(u);
         camPos.set(lerp(0.85, 2.85, pk), lerp(1.65, 4.65, pk) + groundY, lerp(3.8, 8.8, pk) * distMult);
@@ -1509,6 +1503,19 @@ export class Studio3DEngine {
         camLook.set(0.18, lerp(1.02, 1.15, craneK) + groundY, zBase - 0.35);
         camFov = 39;
         camTag = "establish_crane";
+      } else if (loc === "nha_tre" && camMode !== "top_down" && camMode !== "flycam_pullback") {
+        // Exact Ảnh 1 Nursery framing: keep BOTH seated toddler & hoodie buddy fully visible (6/6 heads!) + 4 backpacks, door & mural!
+        if (camMode === "closeup_emotion" || camMode === "closeup_speaker" || camMode === "ots_left" || camMode === "ots_right" || camMode === "ots_confront") {
+          camPos.set(0.08, 0.94 + groundY, (zBase + 2.95) * distMult);
+          camLook.set(-0.04, 0.72 + groundY, -1.35);
+          camFov = 35;
+          camTag = "closeup_emotion";
+        } else {
+          camPos.set(-0.55, 1.12 + groundY, (zBase + 3.75) * distMult);
+          camLook.set(-0.18, 0.92 + groundY, -1.65);
+          camFov = 38;
+          camTag = "wide";
+        }
       } else if (camMode === "diagonal_two_shot") {
         camPos.set(-1.55, 1.32 + groundY, (zBase + 3.65) * distMult);
         camLook.set(0.22, 1.15 + groundY, zBase - 0.15);
@@ -1595,10 +1602,17 @@ export class Studio3DEngine {
         // Telephoto closeup with dolly push-in, shallow DoF & clean headroom for hair + badges!
         const tx = aPos ? aPos.x : 0;
         const tz = aPos ? aPos.z : zBase;
-        const side = tx < 0 ? 0.56 : -0.56;
-        camPos.set(tx + side, 1.34 + groundY, (tz + 3.25 - easeOutCubic(u) * 0.20) * distMult);
-        camLook.set(tx, 1.24 + groundY, tz);
-        camFov = 31;
+        if (n === 1) {
+          // Exact Ảnh 2 chest-and-abs hero portrait framing (full shoulders, tank, abs & thumbs-up!)
+          camPos.set(tx + 0.14, 1.16 + groundY, (tz + 2.75 - easeOutCubic(u) * 0.12) * distMult);
+          camLook.set(tx + 0.04, 1.02 + groundY, tz);
+          camFov = 32;
+        } else {
+          const side = tx < 0 ? 0.56 : -0.56;
+          camPos.set(tx + side, 1.34 + groundY, (tz + 3.25 - easeOutCubic(u) * 0.20) * distMult);
+          camLook.set(tx, 1.24 + groundY, tz);
+          camFov = 31;
+        }
         camTag = "closeup_emotion";
       } else if (loc === "thanh_pho_co" && n >= 2) {
         camPos.set(-0.85, 1.36 + groundY, zBase + 3.25 * distMult);
@@ -1715,10 +1729,10 @@ export class Studio3DEngine {
       clock.hourHand.rotation.z = -phase / 12;
     }
 
-    // Ambient warm sunlit dust motes (hidden in ricks_25d — zero floating white polka-dot spheres!)
-    const isRicksEnv = this.styleMode === "ricks_25d";
+    // Ambient warm sunlit dust motes (hidden in unified @engine/kit 2.5D sets — clean illustrated frame!)
+    const isKitSet = Boolean(this._isToiMode() && this.envMeta && this.envMeta.marks);
     this.dustMotes.forEach((m) => {
-      m.visible = !isRicksEnv && ev.location !== "hanh_tinh";
+      m.visible = !isKitSet && ev.location !== "hanh_tinh";
       const d = m.userData;
       const mt = isFrozen ? 1.0 : this.curTime;
       m.position.set(
@@ -1832,6 +1846,16 @@ export class Studio3DEngine {
         this.dirLight.intensity = 1.55;
         this.rimLight.color.setHex(0x7cc4ff);
         this.rimLight.intensity = 0.65;
+      } else if (this._isToiMode() && ev.location === "nha_tre") {
+        // Soft warm rose-amber TOI Nursery lighting (Exact Ảnh 1 bounce mood!)
+        this.dirLight.color.setHex(0xffe8d6);
+        this.dirLight.intensity = 1.46;
+        this.dirLight.position.set(4.5, 7.2, 5.2);
+        this.hemiLight.color.setHex(0xf8dde4);
+        this.hemiLight.groundColor.setHex(0xd4a38a);
+        this.hemiLight.intensity = 0.90;
+        this.rimLight.color.setHex(0xffe4d6);
+        this.rimLight.intensity = 0.52;
       } else if (this._isToiMode()) {
         // TOI Warm Sun Key (#FFF2D6) + Cool Ambient Fill (#D8E6FF) + Warm Rim!
         this.dirLight.color.setHex(0xfff2d6);
@@ -1910,10 +1934,10 @@ export class Studio3DEngine {
       const ageSc = (c.isToi3D && c.st && c.st.isChild) ? 1.0 : rawAgeSc;
       c.root.scale.setScalar(ageSc);
 
-      // Strict narrator no-mouth-flap rule for ricks_25d!
+      // Strict narrator no-mouth-flap rule across unified TOI 2.5D!
       const isDirectSpeaker = Boolean(ev.type === "dialogue" && ev.speaker === name);
       const posePayload = { ...data.poseOpts, isSpeakingDirect: isDirectSpeaker };
-      if (c.isRicks25D && !isDirectSpeaker) posePayload.mouthOpen = 0;
+      if (c.isToi3D && !isDirectSpeaker) posePayload.mouthOpen = 0;
 
       const pData = prevState && prevState.chars.get(name);
       if (pData && blend < 0.999) {
@@ -1922,11 +1946,7 @@ export class Studio3DEngine {
         const moveDist = Math.hypot(dx, dz);
         c.root.position.set(lerp(pData.x, data.x, blend), lerp(pData.y, data.y, blend), lerp(pData.z, data.z, blend));
         c.root.rotation.set(0, lerpAngle(pData.rotY, data.rotY, blend), 0);
-        if (c.isRicks25D) {
-          const sA = computeRicksPoseState(c, { ...pData.poseOpts, isSpeakingDirect: isDirectSpeaker });
-          const sB = computeRicksPoseState(c, posePayload);
-          applyRicksBlendedPose(c, sA, sB, blend, { ...posePayload, moveSpeed: moveDist / 0.48 });
-        } else if (c.isToi3D) {
+        if (c.isToi3D) {
           const sA = computeToiPoseState(c, pData.poseOpts);
           const sB = computeToiPoseState(c, posePayload);
           applyToiBlendedPose(c, sA, sB, blend, { ...posePayload, moveSpeed: moveDist / 0.48 });
@@ -1938,10 +1958,7 @@ export class Studio3DEngine {
       } else {
         c.root.position.set(data.x, data.y, data.z);
         c.root.rotation.set(0, data.rotY, 0);
-        if (c.isRicks25D) {
-          const sB = computeRicksPoseState(c, posePayload);
-          applyRicksPoseState(c, sB, posePayload);
-        } else if (c.isToi3D) {
+        if (c.isToi3D) {
           const sB = computeToiPoseState(c, posePayload);
           applyToiPoseState(c, sB, posePayload);
         } else {
@@ -2012,7 +2029,7 @@ export class Studio3DEngine {
 
     // Apply per-beat cinematic push-in with measured stickman-shorts cubic-bezier curves + 1D sway
     const isClay = this.styleMode === "clay_stopmo_25d";
-    const isRicks = this.styleMode === "ricks_25d";
+    const isRicks = Boolean(this._isToiMode() && this.envMeta && this.envMeta.marks);
     const qT = isClay ? Math.floor(this.curTime * 12) / 12 : this.curTime;
     const qU = isClay ? Math.floor(u * 12) / 12 : u;
     const noise1 = (tVal, s = 1.0) => (Math.sin(tVal * 1.13 + s) * 0.55 + Math.sin(tVal * 2.37 + s * 2.1) * 0.30 + Math.sin(tVal * 4.19 + s * 0.7) * 0.15);
@@ -2172,10 +2189,10 @@ export class Studio3DEngine {
       ctx.drawImage(this.glCanvas, 0, 0, this.width, this.height);
       ctx.filter = "none";
 
-      // Soft warm/plum corner vignette framing the 3D scene (stickman-shorts #291B24 plum in ricks_25d!)
+      // Soft warm/rose-plum corner vignette framing the TOI 3D scene (exact Ảnh 1 soft atmospheric framing!)
       const vig = ctx.createRadialGradient(this.width / 2, this.height / 2, this.height * 0.34, this.width / 2, this.height / 2, this.width * 0.74);
       vig.addColorStop(0, "rgba(0,0,0,0)");
-      vig.addColorStop(1, isFrozen ? "rgba(14,116,144,0.34)" : isRewind ? "rgba(38,14,72,0.38)" : (isRicks ? "rgba(41,27,36,0.28)" : "rgba(36,27,75,0.16)"));
+      vig.addColorStop(1, isFrozen ? "rgba(14,116,144,0.34)" : isRewind ? "rgba(38,14,72,0.38)" : (isRicks ? "rgba(41,27,36,0.22)" : "rgba(90,56,74,0.22)"));
       ctx.fillStyle = vig;
       ctx.fillRect(0, 0, this.width, this.height);
 

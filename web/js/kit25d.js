@@ -185,12 +185,18 @@ export function wallTex(key, base, stripe, { w = 512, h = 512, stripes = 16 } = 
     ctx.fillStyle = base; ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = stripe;
     for (let i = 0; i < stripes; i++) ctx.fillRect(i * (w / stripes), 0, w / stripes / 2.5, h);
-    ctx.fillStyle = "rgba(255,240,220,0.08)";
+    ctx.fillStyle = "rgba(255,240,220,0.09)";
     for (let y = 16; y < h; y += 48) {
       for (let x = 12; x < w; x += w / stripes) {
         ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill();
       }
     }
+    // Warm TOI vertical bounce gradient + soft plum-indigo baseboard Contact AO!
+    const vGrad = ctx.createLinearGradient(0, 0, 0, h);
+    vGrad.addColorStop(0, "rgba(255,242,226,0.10)");
+    vGrad.addColorStop(0.55, "rgba(0,0,0,0)");
+    vGrad.addColorStop(1, "rgba(36,27,75,0.16)");
+    ctx.fillStyle = vGrad; ctx.fillRect(0, 0, w, h);
   });
 }
 

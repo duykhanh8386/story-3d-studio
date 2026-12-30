@@ -41,6 +41,7 @@ export function normalizeLocationInfo(raw) {
   if (s.includes("lang que") || s.includes("dong co") || s.includes("canh dong") || s.includes("meadow")) return { key: "lang_que", matched: true, custom: false };
   if (s.includes("hanh tinh") || s.includes("vu tru") || s.includes("than khi") || s.includes("thien ha") || s.includes("planet")) return { key: "hanh_tinh", matched: true, custom: false };
   if (s.includes("thanh pho co") || s.includes("co dai") || s.includes("vuong quoc") || s.includes("quang truong") || s.includes("lau dai") || s.includes("dau truong") || s.includes("de che")) return { key: "thanh_pho_co", matched: true, custom: false };
+  if (s.includes("nha tre") || s.includes("mam non") || s.includes("mau giao") || s.includes("lop mam") || s.includes("phong tre") || s.includes("phong choi") || s.includes("nursery") || s.includes("kindergarten") || s.includes("daycare") || s.includes("playroom")) return { key: "nha_tre", matched: true, custom: false, context: "nursery_playroom" };
   if (s.includes("hanh lang") || s.includes("tu do") || s.includes("locker") || s.includes("hallway")) return { key: "hanh_lang", matched: true, custom: false };
   if (s.includes("lop hoc") || s.includes("phong hoc") || s.includes("truong hoc")) return { key: "lop_hoc", matched: true, custom: false };
   if (s.includes("phong ngu") || s.includes("nha rieng") || s.includes("phong tro")) return { key: "phong_ngu", matched: true, custom: false };
@@ -140,6 +141,8 @@ export function normalizeEmotion(raw) {
   if (s.includes("gao") || s.includes("het") || s.includes("shout")) return "het";
   if (s.includes("xau ho") || s.includes("ngai") || s.includes("nguong") || s.includes("shy")) return "ngai";
   if (s.includes("suy nghi") || s.includes("dan do") || s.includes("nghi") || s.includes("think")) return "nghi";
+  if (/\bngu\b/.test(s) || s.includes("buon ngu") || s.includes("ngu ngon") || s.includes("nham mat") || s.includes("calm") || s.includes("sleep")) return "ngu";
+  if (s.includes("tu tin") || s.includes("nhay mat") || s.includes("nua mieng") || s.includes("smirk") || s.includes("confident")) return "nua";
   if (s.includes("that vong") || s.includes("buon") || s.includes("sad")) return "buon";
   if (s.includes("khoc") || s.includes("nuoc mat") || s.includes("cry")) return "khoc";
   if (s.includes("cuoi") || s.includes("vui") || s.includes("mung") || s.includes("happy")) return "cuoi";
@@ -154,6 +157,7 @@ export function normalizeActionInfo(raw) {
   if (!s) return { key: "", matched: true, custom: false };
   const extKey = Studio3DExtensions.matchAction2D(s);
   if (extKey) return { key: extKey, matched: true, custom: true };
+  if (s.includes("gio ngon cai") || s.includes("ngon cai") || s.includes("like") || s.includes("thumbs_up") || s.includes("thumbs up") || s.includes("tu tin")) return { key: "thumbs_up", matched: true, custom: false };
   if (s.includes("hat bat keo") || s.includes("gat bat keo") || s.includes("do bat keo") || s.includes("swipe_bowl") || s.includes("sweep bowl")) return { key: "swipe_bowl", matched: true, custom: false };
   if (s.includes("nhat keo") || s.includes("chon keo") || s.includes("tach keo") || s.includes("pick_candy")) return { key: "pick_candy", matched: true, custom: false };
   if (s.includes("soi bat keo") || s.includes("nhin bat keo") || s.includes("peer_bowl")) return { key: "peer_bowl", matched: true, custom: false };

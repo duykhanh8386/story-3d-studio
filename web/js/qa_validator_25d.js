@@ -10,6 +10,7 @@
 
 const SIGN_HEAVY_SETS = new Set(["phong_ban_do", "nga_tu_agloe", "hau_truong", "buu_dien", "ngan_hang_co", "nghi_vien", "sieu_thi_dien_may"]);
 const CONTEXT_MAP = {
+  nha_tre: "nursery_playroom",
   phong_ban_do: "drafting_office",
   nga_tu_agloe: "country_crossroads",
   hau_truong: "backstage",

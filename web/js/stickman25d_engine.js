@@ -2596,7 +2596,7 @@ export class Stickman25DEngine {
       const isActor = name === (ev.activeActor || ev.speaker);
       const isHumanActive = isActor || (ev.location === "duong_pho" && st.species === "human" && ev.autoProp === "hop_banh_dong");
       const activeProp = isHumanActive ? ((ev.prop && ev.prop.key) || ev.autoProp || "") : "";
-      drawItems.push({ name, st, proj, facing, pose, emotion, mouthOpen, activeProp, isActive: isHumanActive });
+      drawItems.push({ name, st, proj, facing, pose, emotion, mouthOpen, activeProp, isActive: isHumanActive, x: data.x, y: data.y, z: data.z, wx: data.x, wy: data.y, wz: data.z });
       const headPt = headAnchorMap && headAnchorMap[name];
       if (isHumanActive) activeScreen = headPt || proj;
       if (ev.type === "thought" && ev.speaker === name) {
