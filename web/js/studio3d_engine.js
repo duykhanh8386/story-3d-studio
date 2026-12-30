@@ -16,7 +16,7 @@ import { createCharacter3D, computePoseState, applyPoseState, applyBlendedPose, 
 import { createToiCharacter3D, computeToiPoseState, applyToiPoseState, applyToiBlendedPose } from "./toi3d_character.js";
 import { createToiTrue3DCharacter } from "./toi_true3d_character.js";
 import { applyToiTrue3DPose, applyToiTrue3DBlendedPose } from "./toi_motion_rig.js";
-import { createToiSSAOAndGradePass, harmonizeEnvironmentForToi } from "./toi_toon_pipeline.js";
+import { createToiSSAOAndGradePass, softenEnvironmentForToiPBR } from "./toi_toon_pipeline.js";
 import { computeToiCameraShot, resolveToiShotMode } from "./toi_camera_director.js";
 import { buildEnvironment3D, applyFreestyleToonEdges } from "./scenes3d.js";
 import { buildTabletopPropInsert3D } from "./sets25d_kit.js";
@@ -691,7 +691,7 @@ export class Studio3DEngine {
     for (const cName of neededChars) {
       const roleMeta = (this.parsed.roles && this.parsed.roles[cName]) || {};
       const c = isToi
-        ? createToiTrue3DCharacter(cName, roleMeta.roleType || "", cName === this.primaryHeroName)
+        ? createToiCharacter3D(cName, roleMeta.roleType || "", cName === this.primaryHeroName)
         : createCharacter3D(cName, roleMeta.roleType || "");
       c.setVisualStyle ? c.setVisualStyle(this.styleMode) : (c.setToonMode && c.setToonMode(this.styleMode === "roblox_toon"));
       c.root.visible = false;
@@ -709,8 +709,8 @@ export class Studio3DEngine {
     const toon = this.styleMode === "roblox_toon";
     const isToi = this._isToiMode();
     if (this.renderer) {
-      this.renderer.toneMapping = isToi ? THREE.LinearToneMapping : THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = isToi ? 0.96 : 0.92;
+      this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      this.renderer.toneMappingExposure = isToi ? 1.02 : 0.92;
     }
     if (this.toiSSAOPass) {
       this.toiSSAOPass.enabled = isToi;
@@ -727,7 +727,8 @@ export class Studio3DEngine {
       });
     }
     if (this.envGroup) {
-      applyFreestyleToonEdges(this.envGroup, isToi);
+      if (isToi) softenEnvironmentForToiPBR(this.envGroup);
+      applyFreestyleToonEdges(this.envGroup, this.styleMode === "roblox_toon");
     }
     if (this.bokehPass) {
       this.bokehPass.enabled = this.dofEnabled && (this.styleMode === "roblox_cinema" || isToi);
@@ -812,7 +813,7 @@ export class Studio3DEngine {
       return existing;
     }
     const c = isToi
-      ? createToiTrue3DCharacter(name, roleMeta.roleType || "", name === this.primaryHeroName)
+      ? createToiCharacter3D(name, roleMeta.roleType || "", name === this.primaryHeroName)
       : createCharacter3D(name, roleMeta.roleType || "");
     c.setVisualStyle ? c.setVisualStyle(this.styleMode) : (c.setToonMode && c.setToonMode(this.styleMode === "roblox_toon"));
     c.root.visible = false;
@@ -862,8 +863,8 @@ export class Studio3DEngine {
       });
     }
     this.scene.add(this.envGroup);
-    if (this._isToiMode()) harmonizeEnvironmentForToi(this.envGroup);
-    applyFreestyleToonEdges(this.envGroup, this._isToiMode());
+    if (this._isToiMode()) softenEnvironmentForToiPBR(this.envGroup);
+    applyFreestyleToonEdges(this.envGroup, this.styleMode === "roblox_toon");
     this.currentEnvKey = key;
     this.scene.background = new THREE.Color(this.envMeta.skyColor);
     const kitFog = this.envMeta.fog;
@@ -1532,14 +1533,14 @@ export class Studio3DEngine {
             pose = priorAct.action;
           }
           const isSofaPose = pose === "sit" || pose === "use_phone" || pose === "phone" || pose === "cradle_baby";
-          // Hide standalone baby ONLY in legacy flat 2D billboard mode; in True-3D keep real 3D baby nestled in Mom's lap!
-          if (!this._isToiMode() && cradledBabyName && name === cradledBabyName) {
+          // Hide duplicate standalone baby when Mom cradles them seamlessly in 2D composite puppet!
+          if (cradledBabyName && name === cradledBabyName) {
             return;
           }
           if (sofaHolderWho && name === sofaHolderWho && cradledBabyName) {
             const babyLip = lipFor(cradledBabyName);
             const babyEmo = (ev.speaker === cradledBabyName ? ev.emotion : "binh_thuong") || "binh_thuong";
-            extraPoseOpts = { cradleBaby: !this._isToiMode(), babyEmotion: babyEmo, babyMouthOpen: babyLip.open };
+            extraPoseOpts = { cradleBaby: true, babyEmotion: babyEmo, babyMouthOpen: babyLip.open };
           }
           if (isSofaPose) {
             hasSofaSeated = true;
@@ -1547,7 +1548,7 @@ export class Studio3DEngine {
             ySeat = this.envMeta.sofaSeatY || 0.0;
             const sofaAdults = cast.filter((nm) => nm !== cradledBabyName);
             const aIdx = sofaAdults.indexOf(name);
-            if (sofaAdults.length === 2) x = aIdx === 0 ? -0.88 : (sofaHolderWho ? 0.62 : 0.86);
+            if (sofaAdults.length === 2) x = aIdx === 0 ? -0.88 : 0.86;
             else if (sofaAdults.length >= 3) x = aIdx === 0 ? -1.04 : aIdx === 1 ? 0.0 : 1.04;
           }
         }
@@ -1573,15 +1574,31 @@ export class Studio3DEngine {
         if (ev.type === "thought" && ev.speaker === name) thoughtAnchorName = name;
       });
 
-      // True-3D cradled baby positioning: sit baby clearly beside/on Mom's lap so BOTH faces shine side-by-side!
-      if (this._isToiMode() && hasSofaInScene && sofaHolderWho && cradledBabyName && chars.has(sofaHolderWho) && chars.has(cradledBabyName)) {
-        const holder = chars.get(sofaHolderWho);
-        const baby = chars.get(cradledBabyName);
-        baby.x = holder.x + 0.38;
-        baby.y = holder.y + 0.02;
-        baby.z = holder.z + 0.20;
-        baby.rotY = -0.18;
-        baby.poseOpts.pose = "sit_floor";
+      // Daycare Image 1 spatial multi-character staging (adult near rug, toddlers peeking/climbing/at craft table!)
+      if (this._isToiMode() && loc === "nha_tre" && chars.size >= 2) {
+        const entries = [...chars.entries()];
+        const adults = entries.filter(([nm]) => {
+          const rt = (this.parsed?.roles?.[nm]?.roleType || "").toLowerCase();
+          return !/\b(em be|baby|toddler|be |be$|kid)\b/.test(`${nm.toLowerCase()} ${rt}`);
+        });
+        const kids = entries.filter(([nm]) => !adults.some(([an]) => an === nm));
+        if (adults.length > 0 && kids.length > 0) {
+          const a = adults[0][1];
+          a.x = 0.82; a.y = 0; a.z = 0.15; a.rotY = -0.18;
+          const kidSpots = [
+            [-2.35, 0, -0.35, 0.28, "peek_divider"],
+            [-0.95, 0, -1.55, 2.85, "climb_steps"],
+            [-0.45, 0, -1.45, 2.95, "climb_steps"],
+            [2.35, 0, -0.65, -0.45, "walk"],
+          ];
+          kids.forEach(([, kd], ki) => {
+            const sp = kidSpots[ki % kidSpots.length];
+            kd.x = sp[0]; kd.y = sp[1]; kd.z = sp[2]; kd.rotY = sp[3];
+            if (!["fall", "slip_trash", "cry", "sit_floor"].includes(kd.poseOpts.pose)) {
+              kd.poseOpts.pose = sp[4];
+            }
+          });
+        }
       }
 
       // Unified TOI 2.5D @engine/kit spatial staging whenever set exposes `marks` (v7.0.0!)
@@ -1825,23 +1842,24 @@ export class Studio3DEngine {
         camLook.set(0.4, 0.6 + groundY, -0.4);
         camTag = "race_side";
       } else if (hasSofaSeated && ["", "establish_crane", "wide", "wide_establish", "diagonal_two_shot", "medium_close", "sofa_two_shot"].includes(camMode)) {
-        // True 3/4 diagonal living-room sofa framing matching irlvsHaVVl4 #05!
+        // Authentic cozy teal sofa framing matching toi_survey_1 #05 & composite Mom+Bo frame!
         const push = easeOutCubic(u) * 0.14;
-        camPos.set(-0.78 + push * 0.22, 1.08 + groundY, (zBase + 3.28 - push * 0.35) * distMult);
-        camLook.set(0.06, 0.94 + groundY, -2.02);
+        camPos.set(-0.42 + push * 0.18, 1.16 + groundY, (zBase + 3.35 - push * 0.28) * distMult);
+        camLook.set(-0.02, 0.96 + groundY, -1.95);
         camFov = 35;
         camTag = "sofa_two_shot";
       } else if (loc === "nha_tre" && camMode !== "top_down" && camMode !== "flycam_pullback") {
-        // True 35° diagonal 3/4 Nursery framing: kitchen doorway + green door + sunlit patio glass & trees!
+        // Exact Image 1 Daycare Puppet-Theater 3/4 wide framing (stage + purple dividers + blinds + target rug!)
         if (camMode === "closeup_emotion" || camMode === "closeup_speaker" || camMode === "ots_left" || camMode === "ots_right" || camMode === "ots_confront") {
-          camPos.set(0.08, 0.90 + groundY, (zBase + 2.95) * distMult);
-          camLook.set(-0.04, 0.64 + groundY, -1.35);
-          camFov = 35;
+          camPos.set(0.35, 1.24 + groundY, (zBase + 3.25) * distMult);
+          camLook.set(0.65, 1.04 + groundY, 0.10);
+          camFov = 36;
           camTag = "closeup_emotion";
         } else {
-          camPos.set(-2.25, 1.54 + groundY, 3.05 * distMult);
-          camLook.set(0.35, 0.76 + groundY, -0.85);
-          camFov = 39;
+          // Pull slightly back & wider to reveal wood rafters, glowing paper lanterns, left sheep mural & full target rug!
+          camPos.set(-0.36, 1.62 + groundY, 5.18 * distMult);
+          camLook.set(-0.12, 1.24 + groundY, -1.65);
+          camFov = 42;
           camTag = "wide";
         }
       } else if (camMode === "establish_crane") {
@@ -2195,15 +2213,15 @@ export class Studio3DEngine {
         this.rimLight.color.setHex(0xffe4d6);
         this.rimLight.intensity = 0.52;
       } else if (this._isToiMode()) {
-        // TOI Warm Sun Key (#FFF2D6) + Cool Ambient Fill (#D8E6FF) + Warm Rim!
-        this.dirLight.color.setHex(0xfff2d6);
-        this.dirLight.intensity = 1.68;
-        this.dirLight.position.set(5.8, 7.6, 4.6);
-        this.hemiLight.color.setHex(0xd8e6ff);
-        this.hemiLight.groundColor.setHex(0xc8a47e);
-        this.hemiLight.intensity = 0.72;
-        this.rimLight.color.setHex(0xfff2d6);
-        this.rimLight.intensity = 0.65;
+        // TOI v10.0.0 Soft-Lit Matte PBR Cozy GI Lighting (matches Image 1 & irlvsHaVVl4!)
+        this.dirLight.color.setHex(0xffebd2);
+        this.dirLight.intensity = 1.46;
+        this.dirLight.position.set(5.4, 7.8, 4.8);
+        this.hemiLight.color.setHex(0xfff4ec);
+        this.hemiLight.groundColor.setHex(0xc9afb2);
+        this.hemiLight.intensity = 0.88;
+        this.rimLight.color.setHex(0xffe9d4);
+        this.rimLight.intensity = 0.42;
       } else {
         this.dirLight.color.setHex(0xfff1d6);
         this.dirLight.intensity = 1.62;

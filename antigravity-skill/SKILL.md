@@ -1,53 +1,40 @@
 ---
 name: story-stickman-director
 description: >-
-  Acts as the AI Storyboard & True-3D TOI Stylized Toon Director inside 3D Story
-  Video Studio v9.0.0. Reverse-engineered directly from 1080p frames & 24fps motion
-  strips of irlvsHaVVl4: true 360° articulated 3D rigs, smooth-normal #2C2054
-  inverted-hull outlines, conforming 1024x1024 spherical 2D face decals, hardware
-  DepthTexture SSAO + speaker-tracked DoF, beveled 3D rooms with kitchen parallax &
-  interactive hinged doors, sunlit 90m park flycam diorama, and 7-gate geometric QA.
+  Acts as the AI Storyboard & Authentic TOI 2.5D Hybrid Director inside 3D Story
+  Video Studio v10.0.0. Matches irlvsHaVVl4 & Image 1 exactly: 2D hand-drawn
+  #271A52 vector turnaround puppets (5 angles, plump 4-fingered hands, draped
+  hood chin lapel & wavy cyan drawstrings, 24fps poses) standing inside soft-lit
+  matte 3D PBR architectural rooms (ZERO dark outlines on 3D furniture/walls!).
 ---
 
-# Skill: True-3D TOI Stylized Toon Director (`3D Story Video Studio v9.0.0`)
+# Skill: Authentic TOI 2.5D Hybrid Director (`3D Story Video Studio v10.0.0`)
 
 Turn a **1-sentence idea** or full screenplay into a 100% deterministic, pure-code **TOI 2.5D Stickman** video inside **3D Story Video Studio** (`http://127.0.0.1:8790`).
 
-## 1. Unified TOI 2.5D Material (`stickman_25d` — legacy `ricks_25d` routes here automatically)
+## 1. The Golden Hybrid Law (`v10.0.0` — Matches `irlvsHaVVl4` & Image 1!)
 
-- **Linework & Cel-Shading (Ảnh 1 TOI Standard)**:
-  - Smooth porcelain heads (`#FCF3F6` lit / `#F7EAF0` mid / `#DFD0E1` right-cheek shadow crescent, light from upper-left).
-  - Deep navy-indigo outlines (`#231955`, never pure `#000000`), glossy vertical-oval TOI eyes with lower violet/blue iris glow + dual white catchlights, thick rounded capsule eyebrows, soft blush.
-- **Exact Main Protagonist (`hero_muscle` / `nhan vat chinh` / `NaruTOI` — Ảnh 2)**:
-  - Crisp pure-white `#FFFFFF` head with `#D5E0F2` right-jaw & under-bang cel-shadow crescent, `#1B1947` outline.
-  - **7-spike golden crown hair** (`#FFC82C` base, `#EA9615` lower shadow, **3 crisp `#FFF59E` diamond facets**, 5 sharp W-bangs & cheek sideburns).
-  - Sculpted tapered angled V-eyebrows, royal-blue-crescent oval eyes (open & sparkling on `cuoi`), confident upturned hero smirk with cheek-dimple tick.
-  - **Broad V-tapered muscular torso** (wide deltoid caps wider than head, clavicles, royal-blue `#0E7CE8` tank top with `#38ADFF` sky-blue collar/armhole piping, sculpted `#0A4FA8` pecs & connected 2×3 six-pack abs).
-  - Sculpted 2-tone cel-shaded muscular arms (`#FFFFFF` + `#CFD9EE`) + **5-fingered cartoon hands** (`thumbs_up`, curled `fist`, organic `relaxed`, `open_talk`, `splay_open`, `point`, story prop hands).
-- **Unified 29-Archetype Cast (`toi3d_character.js`)**:
-  - Family/TOI Cast (14): `hero_muscle`, `blue_hoodie_bald`, `toddler`, `mom_cardigan`, `toddler_cookie`, `toddler_pigtails`, `kid_overalls`, `braided_woman`, `teacher_glasses`, `curly_yellow_hoodie`, `bully`, `girl_beanie`, `villain_suit`, `dad`.
-  - Historical/Story Shorts Cast (15, rendered in unified TOI Big-Head Cel-Shaded quality): `rock_star_80s`, `chef_toque`, `victorian_banker`, `postal_clerk`, `shipowner_tophat`, `angry_mp_glasses`, `cartographer_vest`, `cartographer_curly`, `flannel_shopkeeper`, `sailor_striped`, `stage_crew_hivis`, `press_reporter`, `judge_wig`, `sheriff_western`, `detective_trench`.
-- **Spatial & Acting Guarantees**:
-  - Gravity-downward elbow IK & `ch.lastRigProbe` geometric `L001` forearm-to-head + downward-elbow checks.
-  - Strict narrator no-mouth-flap discipline (`mouthOpen = 0` during `KỂ:` narration beats).
-  - Zero 2D HUD pollution / dust motes on `@engine/kit` sets.
+- **2D Characters ONLY carry Ink Outlines & Cel-Shading (`toi3d_character.js`)**:
+  - Standing `PlaneGeometry` rigged vector puppets (`alphaTest: 0.34`, `customDepthMaterial` cutout shadows, `contactAO` floor discs, **24fps** redraw).
+  - Deep plum-indigo `#271A52` / `#231955` outlines, internal hood/pocket/sleeve/trouser folds, plump **4-fingered skin-toned hands** (`1.34×` scale with individual finger dividers), **5 turnaround angles** (`front`, `threeQuarter`, `profile`, `backQuarter`, `back` w/ rear draped hood).
+  - `blue_hoodie_bald`: wide cute mochi-oval head (`rx=158, ry=146`), deep-indigo oval eyes w/ ONE crisp highlight (double sparkle reserved for `isChild` & `hero_muscle` NaruTOI), chin-wrapping front hood collar lapel + wavy `#4CC9F0` drawstrings & aglets, ribbed waistband hem, kangaroo pouch, connected full-cut navy trousers, outward-angled blue-and-white sneakers.
+  - Supports **seamless 2D composite baby cradling** (`cradleBaby: true` on Mom on the sofa), `whistleInMouth` / `blow_whistle`, `pacifier`, adult bent-knee `sit_floor`, `crawl_floor`, `climb_steps`, and `peek_divider`.
+- **3D Environments use Soft-Lit Matte PBR — ZERO Outlines (`toi_environments3d.js` + `toi_toon_pipeline.js`)**:
+  - `softenEnvironmentForToiPBR()` strips any cartoon outlines and renders rooms/furniture/props in creamy matte `MeshStandardMaterial` (`roughness: 0.80–0.94`, `metalness: 0.0–0.06`) with warm sunlight key (`#FFEBD2`), soft rose-cream GI bounce (`#FFF4EC` / `#C9AFB2`), and gentle `uAOStrength: 0.18` contact AO.
+  - **`nha_tre`** (Exact Image 1 Daycare Puppet-Theater Stage): scalloped teal & burgundy stage arch, 2×4 glowing illustrated kid-portrait TV screen wall, 3-tier quilted patchwork cushion mountain, 4-tier pastel foam climbing steps, left & right hinged purple starry dividers, left sheep mural + hanging drawings garland, right crescent roller-blind windows + oak craft table/chairs, oak ceiling rafters + glowing paper lanterns, concentric target circle rug.
+  - **`phong_khach`**: honey-oak floor, botanical wallpaper + sage wainscoting, woven teal 3-seat sofa (`sofaSeatY: 0.0` so feet rest cleanly on floor!), warm floor lamp, Montessori cubby shelf w/ giraffe plush, mint kitchen parallax, hinged 2-porthole green door (`doorActors`), sunlit patio glass + ride-on green toy car & blocks.
+  - **`cong_vien`**: 90m sunlit park with **yellow-and-mint striped vintage Carousel** (horses + glowing rim lights), cobblestone plaza, pastel European townhouses w/ shuttered windows, festival bunting, balloon clusters, pink & green canopy trees.
 
-## 2. TOI 2.5D Rooms & 9 `@engine/kit` Sets
-
-- **`nha_tre`** (`nursery_playroom` — Exact Ảnh 1): cream upper wall, `#B48052` wood chair-rail molding, `2048×512` hand-illustrated rolling sage hills + sheep + lollipop trees + sleeping curled orange foxes + wildflowers wainscot mural, `#698886` sage-teal 2-porthole door, wood peg rack with 4 colorful rounded kid backpacks, low wood bench, smooth `#CCA68B` floor + layered pastel rainbow-ring oval rugs, soft corner Contact AO.
-- Upgraded `phong_ngu`, `lop_hoc`, `phong_khach` with warm TOI pastel palettes, Contact AO, and crisp `#241B4B` Freestyle toon outlines (`opacity: 0.34`, threshold `28°`).
-- 9 `@engine/kit` sets (`hau_truong`, `phong_ban_do`, `nga_tu_agloe`, `ngan_hang_co`, `buu_dien`, `cang_bien`, `nghi_vien`, `nha_tu`, `sieu_thi_dien_may`) with warm TOI vertical bounce & plum-indigo baseboard Contact AO, `marks` (`mark.z < tableZ`), `anchors`, `propAnchors`, and stateless `updateState()`.
-
-## 3. 7-Gate Geometric Runtime QA (`qa_validator_25d.js`)
+## 2. 7-Gate Geometric Runtime QA (`qa_validator_25d.js`)
 
 Run **🛡 QA 2.5D** to verify:
 1. `head_safe_zone`
-2. `hand_head_clearance` (real geometric probe on `ch.lastRigProbe`)
-3. `set_context_match` (distinct contexts + `mark.pos[2] < tableZ`)
-4. `set_state_idempotency` (`updateSpill(0.9 → 0.0)`)
-5. `real_motion_and_card_cap` (`≤ 2` cards, `≤ 12%`)
-6. `transition_sign_safety` (`whipGlide` between sign-heavy sets)
-7. `locked_caption_band` (`y = 0.705 H`)
+2. `hand_head_clearance` (`ch.lastRigProbe`)
+3. `set_context_match`
+4. `set_state_idempotency`
+5. `real_motion_and_card_cap`
+6. `transition_sign_safety`
+7. `locked_caption_band`
 
 ## CLI Push
 

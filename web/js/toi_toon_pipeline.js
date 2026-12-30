@@ -274,28 +274,58 @@ export function applyToiRoomOutlines(envGroup, enabled = true, thickness = 0.008
   });
 }
 
-// Harmonize ANY non-toon MeshStandardMaterial opaque room/furniture mesh into unified TOI cel-shading
-export function harmonizeEnvironmentForToi(envGroup) {
+// Soft-Lit Matte 3D PBR harmonization for TOI 2.5D worlds (v10.0.0):
+// In irlvsHaVVl4 & Image 1, ONLY the 2D vector characters carry ink outlines & cel-shading.
+// 3D rooms, sofas, curtains, dividers & props MUST have ZERO dark outlines & soft matte shading!
+export function softenEnvironmentForToiPBR(envGroup) {
   if (!envGroup) return;
+  const toRemove = [];
   envGroup.traverse((obj) => {
-    if (!obj.isMesh || !obj.material || obj.userData?.isToiOutline || obj.userData?.noDepthFX) return;
+    if (obj.userData?.isToiOutline || obj.userData?.isFreestyleLine) {
+      obj.visible = false;
+      toRemove.push(obj);
+      return;
+    }
+    if (!obj.isMesh || !obj.material || obj.userData?.noDepthFX || obj.userData?.noSoftenPBR) return;
     if (Array.isArray(obj.material)) return;
     const mat = obj.material;
-    if (mat.isMeshToonMaterial || mat.isMeshBasicMaterial || mat.isShaderMaterial) return;
-    if (mat.transparent) return;
-    if ((mat.emissiveIntensity || 0) > 0.2) return;
-    if (!mat.isMeshStandardMaterial && !mat.isMeshPhongMaterial && !mat.isMeshLambertMaterial) return;
-    try {
+    if (mat.isMeshBasicMaterial || mat.isShaderMaterial) return;
+    const isHugePlane = (obj.geometry?.type === "PlaneGeometry" || obj.geometry?.type === "CircleGeometry");
+    if (mat.isMeshToonMaterial) {
       const hex = mat.color ? mat.color.getHex() : 0xffffff;
-      obj.material = createToiToonMaterial(hex, {
+      const pbr = new THREE.MeshStandardMaterial({
+        color: hex,
         map: mat.map || null,
+        bumpMap: mat.bumpMap || null,
+        bumpScale: mat.bumpScale || 0.008,
+        emissive: mat.emissive ? mat.emissive.clone() : new THREE.Color(0x000000),
+        emissiveMap: mat.emissiveMap || null,
+        emissiveIntensity: mat.emissiveIntensity || 0.0,
+        roughness: 0.86,
+        metalness: 0.02,
+        transparent: Boolean(mat.transparent),
+        opacity: mat.opacity !== undefined ? mat.opacity : 1.0,
+        alphaTest: mat.alphaTest || 0,
         side: mat.side || THREE.FrontSide,
-        shadowTint: 0x867ead,
-        rimStrength: 0.08,
       });
-    } catch (_) {}
+      obj.material = pbr;
+      obj.receiveShadow = true;
+      if (!isHugePlane && !mat.transparent) obj.castShadow = true;
+    } else if (mat.isMeshStandardMaterial) {
+      if ((mat.emissiveIntensity || 0) <= 0.25) {
+        mat.roughness = Math.max(mat.roughness ?? 0.86, 0.80);
+        mat.metalness = Math.min(mat.metalness ?? 0.02, 0.06);
+      }
+      obj.receiveShadow = true;
+      if (!isHugePlane && !mat.transparent) obj.castShadow = true;
+    }
   });
+  for (const ch of toRemove) {
+    if (ch.parent) ch.parent.remove(ch);
+  }
 }
+
+export const harmonizeEnvironmentForToi = softenEnvironmentForToiPBR;
 
 // Custom Screen-Space Contact Ambient Occlusion (SSAO) + TOI Warm Cozy Color Grading ShaderPass
 export function createToiSSAOAndGradePass(depthTexture, width = 1280, height = 720) {
@@ -306,12 +336,12 @@ export function createToiSSAOAndGradePass(depthTexture, width = 1280, height = 7
       uResolution: { value: new THREE.Vector2(width, height) },
       uCameraNear: { value: 0.1 },
       uCameraFar: { value: 100.0 },
-      uAOStrength: { value: 0.38 },
-      uAORadius: { value: 2.6 },
-      uAOColor: { value: new THREE.Color(0x463560) },
-      uWarmth: { value: 0.012 },
-      uSaturation: { value: 1.06 },
-      uContrast: { value: 1.03 },
+      uAOStrength: { value: 0.18 },
+      uAORadius: { value: 2.2 },
+      uAOColor: { value: new THREE.Color(0x5b4668) },
+      uWarmth: { value: 0.014 },
+      uSaturation: { value: 1.05 },
+      uContrast: { value: 1.02 },
       uEnabled: { value: 1.0 },
     },
     vertexShader: `
@@ -369,12 +399,12 @@ export function createToiSSAOAndGradePass(depthTexture, width = 1280, height = 7
           for (int i = 0; i < 8; i++) {
             float sd1 = linearizeDepth(texture2D(tDepth, vUv + dirs[i] * texel).x);
             float diff1 = centerD - sd1;
-            occ += smoothstep(0.055, 0.16, diff1) * (1.0 - smoothstep(0.32, 0.95, diff1));
+            occ += smoothstep(0.065, 0.18, diff1) * (1.0 - smoothstep(0.32, 0.90, diff1));
             float sd2 = linearizeDepth(texture2D(tDepth, vUv + dirs[i] * texel * 2.1).x);
             float diff2 = centerD - sd2;
-            occ += 0.5 * smoothstep(0.085, 0.22, diff2) * (1.0 - smoothstep(0.40, 1.30, diff2));
+            occ += 0.45 * smoothstep(0.095, 0.24, diff2) * (1.0 - smoothstep(0.40, 1.25, diff2));
           }
-          occ = clamp((occ / 12.0) * uAOStrength, 0.0, 0.30);
+          occ = clamp((occ / 12.0) * uAOStrength, 0.0, 0.16);
         }
 
         // Apply rich plum-tinted contact AO at corners, baseboards, furniture legs & character feet

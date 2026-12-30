@@ -8,7 +8,7 @@ import { createCharacter3D, poseCharacter } from "./characters3d.js";
 import { Studio3DExtensions } from "./custom_extensions.js";
 import { KIT25D } from "./kit25d.js";
 import { applyToiRoomOutlines } from "./toi_toon_pipeline.js";
-import { buildToiLivingOrNursery, buildToiPark } from "./toi_environments3d.js";
+import { buildToiDaycareTheaterRoom, buildToiLivingOrNursery, buildToiPark } from "./toi_environments3d.js";
 import {
   buildPhongBanDo,
   buildNgaTuAgloe,
@@ -3050,8 +3050,8 @@ export const SCENE_HELPERS = {
   addSunShafts,
 };
 
-// Blender-style Freestyle 2.0px toon outline edges (#2a204f) on simple architectural/prop meshes
-export function applyFreestyleToonEdges(envGroup, enabled = true) {
+// TOI v10.0.0: 3D rooms use soft-lit matte PBR with ZERO dark outlines (only 2D puppets have ink outlines!).
+export function applyFreestyleToonEdges(envGroup, enabled = false) {
   applyToiRoomOutlines(envGroup, enabled, 0.0085);
 }
 
@@ -3081,7 +3081,7 @@ export function buildEnvironment3D(locationKey, timeOfDay = "sang", lang = "vi")
   else if (locationKey === "hanh_tinh") extra = buildHanhTinh(root);
   else if (locationKey === "thanh_pho_co") extra = buildThanhPhoCo(root);
   else if (locationKey === "hanh_lang") extra = buildHanhLang(root);
-  else if (locationKey === "nha_tre") extra = buildToiLivingOrNursery(root, "nursery", timeOfDay === "toi");
+  else if (locationKey === "nha_tre") extra = buildToiDaycareTheaterRoom(root, timeOfDay === "toi");
   else if (locationKey === "phong_ngu") extra = buildPhongNgu(root, timeOfDay);
   else if (locationKey === "cang_tin") extra = buildCangTin(root, labels);
   else if (locationKey === "san_truong") extra = buildSanTruong(root);

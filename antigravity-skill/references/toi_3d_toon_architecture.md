@@ -1,20 +1,16 @@
-# TOI True-3D Stylized Toon Architecture (`v9.0.0`)
+# TOI 2.5D Hybrid Architecture (`Studio3D v10.0.0`)
 
-Reverse-engineered directly from **1080p full-video survey (`22 min`, `835` shots, `36` key scenes)** and **6 exact `24fps` motion strips** of `https://www.youtube.com/watch?v=irlvsHaVVl4`.
+Reverse-engineered directly from `irlvsHaVVl4` (`toi_survey_1..3.jpg`, `toi_24fps_seq1..6.jpg`) and user reference Image 1 (`media_1798603783759_37330b8d.jpg`).
 
-## Measured Reference Metrics (`irlvsHaVVl4`)
-- **Editing Rhythm**: Mean shot `1.58s` | Median `1.4s` (p25 `1.0s`, p75 `1.8s`) | `37.95 shots/min`
-- **Camera Motion**: `53%` smoothly moving / `47%` subtle-static (organic float + dolly push + crane pullback)
-- **Outline Ink**: Deep plum-indigo `#2C2054` (measured median `#3D2F60` lit / `#241B4B` shadow — NEVER `#000000`)
-- **Blink Timing**: Smooth `4–5 frames` (`180–190ms`) eyelid interpolation (open → half → closed → half → open)
-- **Gesture Easing**: `5–6 frames` (`200–250ms`) snappy overshoot (`cubic-bezier(0.34, 1.56, 0.64, 1)`)
+## Key Visual Split (Why `v10.0.0` replaces `v9.0.0` True-3D Characters)
+| Layer | Correct TOI Look (`v10.0.0`) | What `v9.0.0` got wrong |
+|---|---|---|
+| **Characters** | 2D hand-drawn `#271A52` vector turnaround puppets on 3D `PlaneGeometry` (`toi3d_character.js`), `alphaTest: 0.34`, `customDepthMaterial` cutout shadows, `24fps` redraw, 5 turnaround angles (`front`/`threeQuarter`/`profile`/`backQuarter`/`back`) | 3D capsule/sphere meshes looked like blocky Roblox toys missing internal clothing ink folds |
+| **3D Rooms & Props** | Soft-lit matte PBR (`MeshStandardMaterial`, `roughness 0.82–0.92`, `metalness 0.0–0.05`) with **ZERO dark outlines** & warm rose-cream GI bounce (`softenEnvironmentForToiPBR`) | Posterized toon shader & `#2C2054` outlines on furniture, walls, cushions, and trees |
+| **Post-Processing** | Subtle contact SSAO (`uAOStrength: 0.18`, threshold `0.065`) + warm cozy grade (`uWarmth: 0.014` masked off bright highlights) + speaker-tracked DoF | Heavy `0.38` AO creating harsh dark borders |
 
-## 5 Core Modules (`v9.0.0`)
-
-| Module | File | Responsibility |
-| --- | --- | --- |
-| **Toon Shader & SSAO** | `web/js/toi_toon_pipeline.js` | Soft 2.5-step cel shader with chromatic mauve/periwinkle shadow tint + warm floor bounce, position-welded smooth-normal `#2C2054` inverted-hull `BackSide` outlines, WebGL2 `UnsignedIntType` hardware `DepthTexture` Screen-Space Contact AO (`ToiSSAOAndGradePass`) + warm cozy color grading. |
-| **True-3D Character Rig** | `web/js/toi_true3d_character.js` | 100% solid rotatable 360° 3D rigs (zero flat billboard planes): big ellipsoid/pear-cheeked cranium, conforming `1024×1024` transparent spherical front face decal updated at full 24/30/60fps, 3D hair geometry (incl. 7-spike golden crown NaruTOI hair w/ 3 lemon diamonds, bun, pigtails, purple curl), articulated 3D spine/arms/hands (`propSocket`: phone/cookie/mic/pencil)/legs/shoes, `solveIK3D`, and live `lastRigProbe`. |
-| **True-3D Architectural Rooms** | `web/js/toi_environments3d.js` | Open-plan `nha_tre` & `phong_khach` matching `irlvsHaVVl4` (botanical cream wallpaper, sage wainscoting, honey oak planks, stitched 3-cushion teal sofa + warm floor lamp + 4 frames + Montessori shelf, furnished mint-tiled kitchen behind open doorway, sliding patio door w/ 3D trees & sunbeams, hinged interactive green 2-porthole `doorActors`), plus full `90m×90m` sunlit `cong_vien` park diorama w/ cherry blossoms, benches, carousel & townhouses. |
-| **24/30/60fps Motion Rig** | `web/js/toi_motion_rig.js` | Distance-locked 3D walk/run cycles, obstacle-free 3D L-path door walk & close/open reach, seated sofa/chair bends (`use_phone`, `cradle_baby`), floor-sitting toddler legs, smooth 190ms eyelid blinks, eye-first gaze, and full expressive story acting poses. |
-| **Cinematic Camera Director** | `web/js/toi_camera_director.js` | Never flat orthogonal front-wall framing (`22°–42°` 3/4 perspective clamped inside `cameraZones`), `establishing_3_4_wide`, `ots_left`/`ots_right` (shallow DoF), `closeup` (`aperture 0.00028–0.00035`), `close_door` unobstructed hallway angle, `flycam_pullback` (11.2m park aerial diorama), and explicit `beatCamOverrides` priority. |
+## Key Modules
+- `web/js/toi3d_character.js`: 29-archetype 2D vector puppet rig (`blue_hoodie_bald`, `hero_muscle`, `mom_cardigan` w/ composite cradled baby, `toddler`, `toddler_cookie`, `toddler_pigtails`, `kid_overalls`, etc.), plump 4-fingered hands, chin-wrapping hoodie collar & wavy `#4CC9F0` drawstrings, ribbed waistband, kangaroo pouch, rear hood, `whistleInMouth`, `pacifier`, bent-knee `sit_floor`, `crawl_floor`, `climb_steps`, `peek_divider`.
+- `web/js/toi_environments3d.js`: `buildToiDaycareTheaterRoom` (`nha_tre` — Image 1 stage/screens/cushions/steps/dividers/mural/blinds/table/lanterns/rug), `buildToiLivingOrNursery` (`phong_khach` — `sofaSeatY: 0.0`, woven teal sofa, giraffe shelf, kitchen parallax, hinged door, patio glass), `buildToiPark` (`cong_vien` — yellow-mint striped Carousel, townhouses, bunting, balloons).
+- `web/js/toi_toon_pipeline.js`: `softenEnvironmentForToiPBR()` + `createToiSSAOAndGradePass()`.
+- `web/js/studio3d_engine.js`: `ACESFilmicToneMapping` (`1.02`), soft rose-cream GI lighting, Image 1 daycare multi-character staging & camera framing, composite Mom+Bo sofa cradling.

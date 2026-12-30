@@ -345,9 +345,9 @@ function resolveToiOutfit(name, roleType = "", isPrimaryHero = false) {
     return {
       archetype: "blue_hoodie_bald",
       hairStyle: "bald",
-      shirt: "#0d5be1", shirtShade: "#0943b2", shirtHi: "#3b86ff", shirtTrim: "#3cc7e8",
-      pants: "#181d33", pantsShade: "#101324", pantsStripe: "#273052",
-      shoe: "#eef2ff", shoeAcc: "#2b6cd4",
+      shirt: "#0d5be1", shirtShade: "#0943b2", shirtHi: "#3b86ff", shirtTrim: "#4cc9f0",
+      pants: "#141934", pantsShade: "#0d1124", pantsStripe: "#2a3663",
+      shoe: "#2563eb", shoeAcc: "#2b6cd4",
       headScale: 1.03, height: 1.0, isChild: false, muscular: false, noBlush: true,
     };
   }
@@ -1076,30 +1076,32 @@ function drawToiHand(ctx, x, y, ang, type, tone, sideSign = 1) {
     ctx.rotate(-1.26);
     roundRectPath(ctx, -20, -56, 46, 82, 9);
     ctx.fillStyle = "#283848"; ctx.fill();
-    ctx.strokeStyle = inkC; ctx.lineWidth = 5.0; ctx.stroke();
+    ctx.strokeStyle = inkC; ctx.lineWidth = 5.2; ctx.stroke();
     roundRectPath(ctx, -14, -48, 34, 64, 6);
     ctx.fillStyle = "#4b6b78"; ctx.fill();
     roundRectPath(ctx, -11, -43, 28, 52, 4);
     ctx.fillStyle = "#88d4f7"; ctx.fill();
     ctx.restore();
-    drawFinger(-12, -2, 16, 30, -0.68);
-    drawFinger(16, -22, 28, 13.5, 0.06);
-    drawFinger(17, -8, 30, 13.5, 0.04);
-    drawFinger(15, 6, 28, 13.5, 0.08);
-    drawFinger(10, 19, 24, 12.5, 0.16);
+    ctx.save(); ctx.scale(1.16, 1.16);
+    drawFinger(-12, -2, 18, 30, -0.68);
+    drawFinger(16, -21, 30, 15.2, 0.06);
+    drawFinger(18, -7, 32, 15.2, 0.04);
+    drawFinger(16, 7, 30, 15.0, 0.08);
+    drawFinger(10, 20, 26, 14.0, 0.16);
+    ctx.restore();
     ctx.restore();
     return;
   }
 
   if (type === "splay_open" || type === "wave") {
-    // Cohesive organic palm + 5 connected proportional fingers (zero floating hotdogs!)
+    // Cohesive organic palm + 5 connected proportional fingers (scaled up TOI expressiveness!)
     ctx.save();
-    ctx.scale(1.08, 1.08);
-    drawFinger(-23, -16, 17, 34, -0.68);
-    drawFinger(-12, -32, 16, 38, -0.24);
-    drawFinger(3, -37, 16, 42, 0.02);
-    drawFinger(17, -32, 15.5, 38, 0.28);
-    drawFinger(28, -20, 14, 30, 0.56);
+    ctx.scale(1.24, 1.24);
+    drawFinger(-24, -16, 18, 35, -0.68);
+    drawFinger(-12, -33, 17, 40, -0.24);
+    drawFinger(3, -39, 17, 44, 0.02);
+    drawFinger(18, -33, 16.5, 40, 0.28);
+    drawFinger(29, -20, 15, 32, 0.56);
     ctx.beginPath(); ctx.ellipse(2, -4, 28, 25, 0, 0, Math.PI * 2);
     ctx.fillStyle = tone.skinLit; ctx.fill();
     ctx.save(); ctx.clip();
@@ -1107,41 +1109,42 @@ function drawToiHand(ctx, x, y, ang, type, tone, sideSign = 1) {
     ctx.beginPath(); ctx.ellipse(8, 6, 20, 16, 0, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
     ctx.beginPath(); ctx.ellipse(2, -4, 28, 25, 0, 0, Math.PI * 2);
-    ctx.strokeStyle = inkC; ctx.lineWidth = 5.2; ctx.stroke();
-    // Clean palm seam hiding inner finger butt lines
-    ctx.fillStyle = tone.skinLit;
-    ctx.beginPath(); ctx.ellipse(2, -9, 22, 16, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = inkC; ctx.lineWidth = 4.8; ctx.stroke();
     ctx.restore();
     ctx.restore();
     return;
   }
 
   if (type === "open_talk") {
-    drawFinger(20, -18, 30, 14, -0.34);
-    drawFinger(27, -5, 34, 14, -0.05);
-    drawFinger(25, 8, 32, 13.5, 0.22);
-    drawFinger(18, 19, 26, 13, 0.42);
-    ctx.beginPath(); ctx.ellipse(8, 0, 23, 21, 0, 0, Math.PI * 2);
+    ctx.save(); ctx.scale(1.24, 1.24);
+    drawFinger(20, -18, 32, 15, -0.34);
+    drawFinger(28, -5, 36, 15.2, -0.05);
+    drawFinger(26, 8, 34, 14.6, 0.22);
+    drawFinger(18, 19, 28, 14.0, 0.42);
+    ctx.beginPath(); ctx.ellipse(8, 0, 24, 22, 0, 0, Math.PI * 2);
     ctx.fillStyle = tone.skinLit; ctx.fill();
     ctx.save(); ctx.clip();
     ctx.fillStyle = tone.skinShade;
     ctx.beginPath(); ctx.ellipse(12, 8, 17, 13, 0, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
-    ctx.beginPath(); ctx.ellipse(8, 0, 23, 21, 0, 0, Math.PI * 2);
-    ctx.strokeStyle = inkC; ctx.lineWidth = 5.0; ctx.stroke();
-    drawFinger(8, -20, 24, 13.5, -0.92);
+    ctx.beginPath(); ctx.ellipse(8, 0, 24, 22, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = inkC; ctx.lineWidth = 4.8; ctx.stroke();
+    drawFinger(8, -20, 25, 14.2, -0.92);
+    ctx.restore();
     ctx.restore();
     return;
   }
 
   if (type === "point") {
-    drawFinger(32, -8, 44, 14.5, 0.02);
-    drawFinger(17, 6, 23, 12.5, 0.12, true);
-    drawFinger(13, 16, 21, 12, 0.18, true);
-    ctx.beginPath(); ctx.ellipse(8, 0, 21, 19, 0, 0, Math.PI * 2);
+    ctx.save(); ctx.scale(1.22, 1.22);
+    drawFinger(34, -8, 48, 15.2, 0.02);
+    drawFinger(18, 6, 24, 13.5, 0.12, true);
+    drawFinger(13, 17, 22, 13.0, 0.18, true);
+    ctx.beginPath(); ctx.ellipse(8, 0, 22, 20, 0, 0, Math.PI * 2);
     ctx.fillStyle = tone.skinLit; ctx.fill();
-    ctx.strokeStyle = inkC; ctx.lineWidth = 5.0; ctx.stroke();
-    drawFinger(2, -14, 19, 12.5, -0.65);
+    ctx.strokeStyle = inkC; ctx.lineWidth = 4.8; ctx.stroke();
+    drawFinger(2, -14, 20, 13.5, -0.65);
+    ctx.restore();
     ctx.restore();
     return;
   }
@@ -1199,23 +1202,38 @@ function drawToiHand(ctx, x, y, ang, type, tone, sideSign = 1) {
     return;
   }
 
-  // "relaxed" — sculpted cohesive cartoon hand with adjacent fingers & shaded palm!
+  // "relaxed" — Image 1 exact plump cohesive 4-fingered cartoon hand (short crisp dividers, zero skeleton gaps!)
   ctx.save();
-  ctx.scale(1.10, 1.10);
-  drawFinger(22, -14, 26, 13.5, -0.34);
-  drawFinger(30, -4, 30, 13.5, -0.08);
-  drawFinger(29, 7, 28, 13, 0.14);
-  drawFinger(22, 17, 23, 12.5, 0.36, true);
-  ctx.beginPath(); ctx.ellipse(10, 1, 25, 22, 0, 0, Math.PI * 2);
+  ctx.scale(1.24, 1.24);
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  // 4 plump touching fingers drawn first (overlapping palm seamlessly)
+  const fingers = [
+    [22, -13, 28, 15.6, -0.14, false],
+    [28,  -3, 31, 15.8, -0.02, false],
+    [26,   7, 29, 15.4,  0.08, false],
+    [20,  16, 24, 14.4,  0.22, true],
+  ];
+  for (const [fx, fy, fw, fh, frot, sh] of fingers) {
+    ctx.save();
+    ctx.translate(fx, fy); ctx.rotate(frot);
+    roundRectPath(ctx, -fw / 2, -fh / 2, fw, fh, fh * 0.48);
+    ctx.fillStyle = sh ? tone.skinShade : tone.skinLit; ctx.fill();
+    ctx.strokeStyle = inkC; ctx.lineWidth = 4.5; ctx.stroke();
+    ctx.restore();
+  }
+  // Soft rounded palm base covering inner finger roots cleanly
+  ctx.beginPath(); ctx.ellipse(9, 0, 26, 23, 0, 0, Math.PI * 2);
   ctx.fillStyle = tone.skinLit; ctx.fill();
   ctx.save(); ctx.clip();
   ctx.fillStyle = tone.skinShade;
-  ctx.beginPath(); ctx.ellipse(14, 8, 18, 14, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(12, 11, 22, 14, 0, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
-  ctx.beginPath(); ctx.ellipse(10, 1, 25, 22, 0, 0, Math.PI * 2);
-  ctx.strokeStyle = inkC; ctx.lineWidth = 4.9; ctx.stroke();
+  ctx.strokeStyle = inkC; ctx.lineWidth = 4.6; ctx.stroke();
+  // Smooth inner palm cap hiding inner finger butt arcs while keeping crisp outer dividers!
   ctx.fillStyle = tone.skinLit;
-  ctx.beginPath(); ctx.ellipse(13, -1, 19, 16, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(12, -2, 20, 17, 0, 0, Math.PI * 2); ctx.fill();
+  // Subtle rounded thumb tucked along upper edge
+  drawFinger(4, -18, 22, 13.8, -0.68);
   ctx.restore();
   ctx.restore();
 }
@@ -1245,14 +1263,28 @@ function drawShoe(ctx, x, y, facing, color, accent, isSlide = false) {
   ctx.translate(x, y);
   ctx.scale(facing, 1);
   if (isSlide) {
-    roundRectPath(ctx, -30, -16, 66, 21, 10);
-    ctx.fillStyle = "#e8effc"; ctx.fill();
+    // Image 1 exact chunky white sole + cobalt-blue casual shoe + pale lavender-white toe box!
+    roundRectPath(ctx, -32, -12, 72, 18, 8);
+    ctx.fillStyle = "#f4f6fc"; ctx.fill();
     ctx.strokeStyle = INK; ctx.lineWidth = 4.6; ctx.stroke();
-    roundRectPath(ctx, -18, -15, 30, 12, 4);
-    ctx.fillStyle = accent; ctx.fill();
-    ctx.strokeStyle = INK; ctx.lineWidth = 3.6; ctx.stroke();
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(-16, -10.5, 26, 3);
+    ctx.beginPath();
+    ctx.moveTo(-29, -8);
+    ctx.quadraticCurveTo(-29, -28, -2, -26);
+    ctx.lineTo(26, -15);
+    ctx.quadraticCurveTo(38, -11, 37, -5);
+    ctx.lineTo(-29, -5);
+    ctx.closePath();
+    ctx.fillStyle = "#2b6cd4"; ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 4.6; ctx.stroke();
+    // Pale white toe cap stripe
+    ctx.beginPath();
+    ctx.moveTo(10, -21);
+    ctx.lineTo(28, -14);
+    ctx.quadraticCurveTo(36, -11, 35, -6);
+    ctx.lineTo(6, -6);
+    ctx.closePath();
+    ctx.fillStyle = "#eef2fc"; ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 3.4; ctx.stroke();
   } else {
     ctx.beginPath();
     ctx.moveTo(-27, 2);
@@ -1300,12 +1332,12 @@ function drawToiFace(ctx, hx, hy, rx, ry, view, face, mouthOpen, mouthWidth, bli
   const { isChild = false, isPhonePose = false, isHero = false, isBaldHoodie = false, isFemale = false, hasCookieCrumb = false, glasses = false, tone = getTonePalette("warm_indoor"), lookX = 0, lookY = 0, t = 0 } = opts;
 
   const shiftX = view === "threeQuarter" ? 28 : view === "profile" ? 68 : 0;
-  // Low-set chibi eyes leaving ~58% upper forehead dome (exact Ảnh 2 & Ảnh 6 secret!)
-  const eyeY = hy + ry * (isChild ? 0.21 : isBaldHoodie ? 0.22 : 0.19);
-  const browY = eyeY - (isChild ? 46 : isBaldHoodie ? 54 : 50) + face.browY * 24;
+  // Low-set chibi eyes leaving ~58% upper forehead dome (exact Image 1 & irlvsHaVVl4!)
+  const eyeY = hy + ry * (isChild ? 0.21 : isBaldHoodie ? 0.17 : 0.18);
+  const browY = eyeY - (isChild ? 38 : isBaldHoodie ? 41 : 40) + face.browY * 20;
   // Tucked chibi mouth close to the lower eye line
-  const mouthY = eyeY + (isChild ? 36 : isBaldHoodie ? 48 : 44);
-  const eyeSep = view === "threeQuarter" ? (isChild ? 44 : 48) : (isChild ? 56 : isBaldHoodie ? 58 : 54);
+  const mouthY = eyeY + (isChild ? 36 : isBaldHoodie ? 46 : 42);
+  const eyeSep = view === "threeQuarter" ? (isChild ? 44 : 46) : (isChild ? 56 : isBaldHoodie ? 54 : 52);
   const eyeSlots = view === "profile"
     ? [{ ex: hx + shiftX, scX: 0.78, idx: 0 }]
     : [
@@ -1358,7 +1390,7 @@ function drawToiFace(ctx, hx, hy, rx, ry, view, face, mouthOpen, mouthWidth, bli
     });
   } else {
     ctx.strokeStyle = inkC;
-    ctx.lineWidth = isBaldHoodie ? 14.8 : isChild ? 10.2 : 10.8;
+    ctx.lineWidth = isBaldHoodie ? 15.5 : isChild ? 10.2 : 10.8;
     ctx.lineCap = "round";
     eyeSlots.forEach((sl) => {
       const bw = (isChild ? 20 : isBaldHoodie ? 33 : 27) * sl.scX;
@@ -1400,19 +1432,28 @@ function drawToiFace(ctx, hx, hy, rx, ry, view, face, mouthOpen, mouthWidth, bli
     const irisSc = face.co || 1.0;
     const ix = sl.ex + gx;
     const iy = eyeY + gy;
-    ctx.fillStyle = isHero ? "#14173e" : "#1b1046";
+    ctx.fillStyle = isHero ? "#14173e" : "#221646";
     ctx.fillRect(sl.ex - erx - 2, eyeY - ery - 2, erx * 2 + 4, ery * 2 + 4);
     if (irisSc < 0.85) {
       ctx.fillStyle = "#fffdf8";
       ctx.fillRect(sl.ex - erx - 2, eyeY - ery - 2, erx * 2 + 4, ery * 2 + 4);
-      ctx.fillStyle = isHero ? "#14173e" : "#1b1046";
+      ctx.fillStyle = isHero ? "#14173e" : "#221646";
       ctx.beginPath(); ctx.ellipse(ix, iy, erx * irisSc, ery * irisSc, 0, 0, Math.PI * 2); ctx.fill();
     }
-    ctx.fillStyle = isHero ? "#2b56ad" : "#4d3c94";
-    ctx.beginPath(); ctx.ellipse(ix, iy + ery * 0.66 * irisSc, erx * 0.86 * irisSc, ery * 0.42 * irisSc, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath(); ctx.ellipse(ix - erx * 0.30 * irisSc, iy - ery * 0.28 * irisSc, erx * 0.34 * irisSc, ery * 0.28 * irisSc, -0.22, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(ix + erx * 0.28 * irisSc, iy + ery * 0.22 * irisSc, Math.max(3.6, erx * 0.16 * irisSc), 0, Math.PI * 2); ctx.fill();
+    // Authentic TOI eye speculars: muted deep-violet lower tint & ONE crisp highlight on non-hero adults;
+    // keep vivid violet glow & double sparkle dot on children & NaruTOI hero!
+    if (isChild || isHero) {
+      ctx.fillStyle = isHero ? "#2b56ad" : "#4d3c94";
+      ctx.beginPath(); ctx.ellipse(ix, iy + ery * 0.66 * irisSc, erx * 0.86 * irisSc, ery * 0.42 * irisSc, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.ellipse(ix - erx * 0.30 * irisSc, iy - ery * 0.28 * irisSc, erx * 0.34 * irisSc, ery * 0.28 * irisSc, -0.22, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(ix + erx * 0.28 * irisSc, iy + ery * 0.22 * irisSc, Math.max(3.6, erx * 0.16 * irisSc), 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.fillStyle = "rgba(72, 52, 138, 0.34)";
+      ctx.beginPath(); ctx.ellipse(ix, iy + ery * 0.66 * irisSc, erx * 0.84 * irisSc, ery * 0.38 * irisSc, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.ellipse(ix - erx * 0.30 * irisSc, iy - ery * 0.28 * irisSc, erx * 0.33 * irisSc, ery * 0.26 * irisSc, -0.22, 0, Math.PI * 2); ctx.fill();
+    }
 
     // Variable upper eyelid drop (half-lid / smug / phone gaze!)
     if (open < 0.78) {
@@ -1644,6 +1685,32 @@ function drawToiFace(ctx, hx, hy, rx, ry, view, face, mouthOpen, mouthWidth, bli
     ctx.fillStyle = "#d99d4e"; ctx.strokeStyle = INK; ctx.lineWidth = 3.0;
     ctx.beginPath(); ctx.arc(mx + 22, mouthY + 8, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
+  // Image 1 exact golden-amber whistle held snugly right between lips!
+  if (opts.whistleInMouth) {
+    ctx.save();
+    ctx.translate(mx + 2, mouthY + 2);
+    ctx.rotate(0.14);
+    ctx.fillStyle = "#f6ad3c"; ctx.strokeStyle = inkC; ctx.lineWidth = 5.0; ctx.lineJoin = "round";
+    ctx.beginPath(); ctx.arc(0, 10, 14.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    roundRectPath(ctx, -8, -9, 24, 16, 6);
+    ctx.fillStyle = "#e08e20"; ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(-1, 10, 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = "#b45309"; ctx.fill();
+    ctx.restore();
+  }
+  // Cute cyan baby pacifier (irlvsHaVVl4 #02, #04!)
+  if (opts.pacifier) {
+    ctx.save();
+    ctx.translate(mx, mouthY + 6);
+    ctx.fillStyle = "#4cc9f0"; ctx.strokeStyle = inkC; ctx.lineWidth = 4.6;
+    ctx.beginPath(); ctx.ellipse(0, 0, 22, 16, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2);
+    ctx.fillStyle = "#88d4f7"; ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 12, 11, 0, Math.PI * 2);
+    ctx.strokeStyle = "#4cc9f0"; ctx.lineWidth = 6; ctx.stroke();
+    ctx.strokeStyle = inkC; ctx.lineWidth = 3.6; ctx.stroke();
+    ctx.restore();
+  }
 }
 
 // Exact Ảnh 2 ("NaruTOI") 7-spike golden crown hair with 3 crisp pale-lemon diamond facets & 5 sharp W-bangs!
@@ -1762,9 +1829,9 @@ function drawHeadAssembly(ctx, st, hx, hy, view, tone, face, mouthOpen, mouthWid
   const isMom = st.archetype === "mom_cardigan";
   const isBack = view === "back" || view === "backQuarter";
 
-  // TRUE BIG-HEAD CHIBI RADII (~1.48x torso width!)
-  const rx = (isChild ? (st.bigEars ? 156 : 166) : isBaldHoodie ? 152 : isHero ? 148 : 144) * st.headScale;
-  const ry = (isChild ? 148 : isBaldHoodie ? 158 : isHero ? 140 : 138) * st.headScale;
+  // TRUE BIG-HEAD CHIBI RADII (Image 1 wide cute mochi oval on bald hoodie!)
+  const rx = (isChild ? (st.bigEars ? 156 : 166) : isBaldHoodie ? 158 : isHero ? 148 : 144) * st.headScale;
+  const ry = (isChild ? 148 : isBaldHoodie ? 146 : isHero ? 140 : 138) * st.headScale;
 
   // Big cute round ears (Ảnh 6 overalls kid!)
   if (st.bigEars) {
@@ -1874,7 +1941,9 @@ function drawHeadAssembly(ctx, st, hx, hy, view, tone, face, mouthOpen, mouthWid
     isChild, isHero, isBaldHoodie, isFemale: Boolean(st.isFemale), noBlush: st.noBlush,
     hasCookieCrumb: Boolean(st.hasCookie), glasses: Boolean(st.glasses), glassesColor: st.glassesColor,
     rockSunglasses: Boolean(st.sunglasses && !opts.sunglassesOff),
-    mustache: st.mustache, mustacheColor: st.hair, tone, ...opts,
+    mustache: st.mustache, mustacheColor: st.hair,
+    whistleInMouth: Boolean(opts.whistleInMouth), pacifier: Boolean(opts.pacifier),
+    tone, ...opts,
   });
 
   // Pencil tucked behind ear (Cartographers)
@@ -2523,22 +2592,33 @@ function drawTorso(ctx, st, tx, topY, botY, view, tone, isChairSit) {
 
   if (st.archetype === "blue_hoodie_bald" || st.archetype === "curly_yellow_hoodie" || st.hoodie) {
     if (!isBack) {
+      // Ribbed bottom hoodie waistband hem with subtle vertical ticks (Image 1!)
+      roundRectPath(ctx, tx - hw * 0.96, botY - 8, w * 0.96, 26, 8);
+      ctx.fillStyle = st.shirtShade; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 4.6; ctx.stroke();
+      ctx.strokeStyle = "rgba(35,25,85,0.34)"; ctx.lineWidth = 2.2;
+      for (let rx = tx - hw * 0.72; rx <= tx + hw * 0.72; rx += 22) {
+        ctx.beginPath(); ctx.moveTo(rx, botY - 4); ctx.lineTo(rx, botY + 14); ctx.stroke();
+      }
+      // Rounded trapezoid kangaroo pouch pocket w/ slanted side openings
       ctx.beginPath();
-      ctx.moveTo(tx - 58, botY - 56); ctx.lineTo(tx + 58, botY - 56);
-      ctx.lineTo(tx + 68, botY - 4); ctx.lineTo(tx - 68, botY - 4); ctx.closePath();
-      ctx.fillStyle = st.shirtShade; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 4.2; ctx.stroke();
-      // Ảnh 1 crisp blue vertical specular pill highlight bars on hoodie body
-      ctx.strokeStyle = "rgba(96,175,255,0.68)"; ctx.lineWidth = 7.0; ctx.lineCap = "round";
+      ctx.moveTo(tx - 54, botY - 62); ctx.lineTo(tx + 54, botY - 62);
+      ctx.lineTo(tx + 68, botY - 10); ctx.lineTo(tx - 68, botY - 10); ctx.closePath();
+      ctx.fillStyle = st.shirtShade; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 4.4; ctx.stroke();
+      // Subtle blue vertical specular pill highlight bars on hoodie torso
+      ctx.strokeStyle = "rgba(96,175,255,0.62)"; ctx.lineWidth = 6.5; ctx.lineCap = "round";
       ctx.beginPath(); ctx.moveTo(tx - hw * 0.66, topY + 56); ctx.lineTo(tx - hw * 0.72, botY - 48); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(tx + hw * 0.66, topY + 58); ctx.lineTo(tx + hw * 0.72, botY - 68); ctx.stroke();
-      for (const sx of [-1, 1]) {
-        ctx.strokeStyle = INK; ctx.lineWidth = 15.5; ctx.lineCap = "round";
-        ctx.beginPath(); ctx.moveTo(tx + sx * 24, topY + 14);
-        ctx.bezierCurveTo(tx + sx * 52, topY + 50, tx + sx * 8, topY + 84, tx + sx * 30, topY + 118); ctx.stroke();
-        ctx.strokeStyle = st.shirtTrim || "#3cc7e8"; ctx.lineWidth = 8.6; ctx.stroke();
-        roundRectPath(ctx, tx + sx * 30 - 8, topY + 114, 16, 26, 5);
-        ctx.fillStyle = st.shirtTrim || "#3cc7e8"; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 4.0; ctx.stroke();
-      }
+    } else {
+      // Rear draped hood pouch with center seam & soft fold lines (irlvsHaVVl4 seq3!)
+      ctx.beginPath();
+      ctx.moveTo(tx - hw * 0.72, topY + 2);
+      ctx.quadraticCurveTo(tx, topY - 12, tx + hw * 0.72, topY + 2);
+      ctx.quadraticCurveTo(tx + hw * 0.48, topY + 86, tx, topY + 94);
+      ctx.quadraticCurveTo(tx - hw * 0.48, topY + 86, tx - hw * 0.72, topY + 2);
+      ctx.closePath();
+      ctx.fillStyle = st.shirtShade; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = OUTER_INK; ctx.stroke();
+      ctx.strokeStyle = "rgba(35,25,85,0.38)"; ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.moveTo(tx, topY + 6); ctx.lineTo(tx, topY + 90); ctx.stroke();
     }
   } else if (st.suit && !isBack) {
     ctx.beginPath(); ctx.moveTo(tx - 24, topY); ctx.lineTo(tx, topY + 82); ctx.lineTo(tx + 24, topY); ctx.closePath();
@@ -2560,15 +2640,50 @@ function drawTorso(ctx, st, tx, topY, botY, view, tone, isChairSit) {
 
 function drawOpenHoodCollar(ctx, st, hx, topY) {
   if (!(st.archetype === "blue_hoodie_bald" || st.archetype === "curly_yellow_hoodie" || st.hoodie)) return;
-  const cy = topY - 12;
+  const cy = topY - 10;
   ctx.save();
   ctx.lineJoin = "round"; ctx.lineCap = "round";
-  ctx.beginPath(); ctx.ellipse(hx, cy, 134, 64, 0, 0, Math.PI * 2);
+  ctx.beginPath(); ctx.ellipse(hx, cy, 138, 66, 0, 0, Math.PI * 2);
   ctx.fillStyle = st.shirt; ctx.fill();
-  ctx.save(); ctx.clip(); ctx.fillStyle = st.shirtShade || "#063b8e";
-  ctx.beginPath(); ctx.ellipse(hx, cy - 6, 110, 48, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-  ctx.beginPath(); ctx.ellipse(hx, cy, 134, 64, 0, 0, Math.PI * 2);
+  ctx.save(); ctx.clip(); ctx.fillStyle = "#083a88";
+  ctx.beginPath(); ctx.ellipse(hx, cy - 8, 114, 50, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  ctx.beginPath(); ctx.ellipse(hx, cy, 138, 66, 0, 0, Math.PI * 2);
   ctx.strokeStyle = INK; ctx.lineWidth = OUTER_INK; ctx.stroke();
+  ctx.restore();
+}
+
+// Image 1 exact front-wrapping hoodie collar lapels hugging bottom chin curve + wavy cyan drawstrings & aglets!
+function drawFrontHoodChinLapel(ctx, st, hx, topY, view) {
+  if (!(st.archetype === "blue_hoodie_bald" || st.archetype === "curly_yellow_hoodie" || st.hoodie)) return;
+  if (view === "back" || view === "backQuarter") return;
+  ctx.save();
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  const sxOff = view === "threeQuarter" ? 14 : view === "profile" ? 28 : 0;
+  const cy = topY + 2;
+  // Two soft overlapping collar flaps hugging chin/neck
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(hx + sxOff + s * 88, cy - 12);
+    ctx.quadraticCurveTo(hx + sxOff + s * 54, cy + 36, hx + sxOff + s * 6, cy + 30);
+    ctx.quadraticCurveTo(hx + sxOff + s * 18, cy + 2, hx + sxOff + s * 64, cy - 16);
+    ctx.closePath();
+    ctx.fillStyle = s < 0 ? st.shirt : st.shirtShade; ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 4.8; ctx.stroke();
+  }
+  // Stitched eyelets & thick wavy #4CC9F0 drawstrings with trapezoid aglets!
+  for (const s of [-1, 1]) {
+    const ex = hx + sxOff + s * 24;
+    ctx.fillStyle = "#083a88";
+    ctx.beginPath(); ctx.arc(ex, cy + 20, 6.2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 16.0;
+    ctx.beginPath(); ctx.moveTo(ex, cy + 22);
+    ctx.bezierCurveTo(ex + s * 28, cy + 56, ex - s * 18, cy + 88, ex + s * 8, cy + 122); ctx.stroke();
+    ctx.strokeStyle = st.shirtTrim || "#4cc9f0"; ctx.lineWidth = 9.2; ctx.stroke();
+    // Trapezoid cyan aglet tip
+    roundRectPath(ctx, ex + s * 8 - 8.5, cy + 118, 17, 26, 5);
+    ctx.fillStyle = st.shirtTrim || "#4cc9f0"; ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 4.2; ctx.stroke();
+  }
   ctx.restore();
 }
 
@@ -2706,6 +2821,15 @@ function renderToiPuppet(ctx, st, view, flipX, poseName, opts, tone) {
   } else if (poseName === "bow_90") {
     bodyRot = 0.85 * clamp01(smoothstep(0, 0.35, u));
     bodyYOff = 38 * clamp01(smoothstep(0, 0.35, u));
+  } else if (poseName === "peek_divider") {
+    bodyRot = 0.14 + Math.sin(t * 2.2 + seed) * 0.04;
+    bodyYOff = Math.sin(t * 2.2 + seed) * 6;
+  } else if (poseName === "crawl_floor") {
+    bodyRot = 0.42;
+    bodyYOff = 48 + Math.abs(Math.sin(t * 6.5 + seed)) * -10;
+  } else if (poseName === "climb_steps") {
+    bodyRot = 0.10;
+    bodyYOff = Math.abs(Math.sin(t * 9.0 + seed)) * -20;
   }
   d.translate(0, bodyYOff);
   d.rotate(bodyRot);
@@ -2746,16 +2870,35 @@ function renderToiPuppet(ctx, st, view, flipX, poseName, opts, tone) {
       drawBabyFloorFoot(d, sx * 80, -38, tone, Boolean(st.bareFeet), st.shoe);
     }
   } else if (isFloorSit) {
+    // Authentic irlvsHaVVl4 #03/#07 bent-knee floor-sit: raised knees & sneakers planted flat on rug!
+    roundRectPath(d, -legSpread - 40, hipY - 14, (legSpread + 40) * 2, 74, 24);
+    d.fillStyle = st.pantsShade; d.fill(); d.strokeStyle = INK; d.lineWidth = OUTER_INK; d.stroke();
     for (const sx of [-1, 1]) {
-      drawTaperedClothSegment(d, sx * legSpread, hipY + 12, sx * (legSpread + 26), -22, 36, 32, st.pants, st.pantsShade, { inkW: OUTER_INK, sideSign: sx });
-      drawShoe(d, sx * (legSpread + 30), 0, 1, st.shoe, st.shoeAcc || st.pantsShade, isSlide);
+      const kX = sx * (legSpread + 32);
+      const kY = hipY - 46;
+      const aX = sx * (legSpread + 66);
+      drawTaperedClothSegment(d, sx * legSpread, hipY + 12, kX, kY, 41, 39, st.pants, st.pantsShade, { inkW: OUTER_INK, sideSign: sx });
+      drawTaperedClothSegment(d, kX, kY, aX, -18, 39, 34, st.pants, st.pantsShade, { crease: true, inkW: OUTER_INK, stripe: st.pantsStripe, sideSign: sx });
+      drawShoe(d, aX, 0, view === "front" ? sx : 1, st.shoe, st.shoeAcc || st.pantsShade, isSlide);
+    }
+  } else if (poseName === "crawl_floor") {
+    for (const sx of [-1, 1]) {
+      drawTaperedClothSegment(d, sx * 36, hipY + 8, sx * 76, -24, 34, 28, st.pants, st.pantsShade, { inkW: OUTER_INK, sideSign: sx });
+      drawShoe(d, sx * 88, -8, 1, st.shoe, st.shoeAcc || st.pantsShade, false);
     }
   } else if (!st.dress && !st.cardigan) {
-    const stride = walkS * 66;
-    drawTaperedClothSegment(d, -legSpread, hipY + 2, -legSpread - stride, -18, 38, 30, st.pants, st.pantsShade, { crease: true, inkW: OUTER_INK, stripe: st.pantsStripe, sideSign: -1 });
-    drawShoe(d, -legSpread - stride, 0, 1, st.shoe, st.shoeAcc || st.pantsShade, isSlide);
-    drawTaperedClothSegment(d, legSpread, hipY + 2, legSpread + stride, -18, 38, 30, st.pants, st.pantsShade, { crease: true, inkW: OUTER_INK, stripe: st.pantsStripe, sideSign: 1 });
-    drawShoe(d, legSpread + stride, 0, 1, st.shoe, st.shoeAcc || st.pantsShade, isSlide);
+    // Connected full-cut navy trouser bridge (zero stick-leg gap, matches Image 1!)
+    const stride = poseName === "climb_steps" ? Math.sin(t * 9.0 + seed) * 38 : walkS * 66;
+    const footLiftL = poseName === "climb_steps" ? Math.max(0, Math.sin(t * 9.0 + seed)) * -42 : 0;
+    const footLiftR = poseName === "climb_steps" ? Math.max(0, -Math.sin(t * 9.0 + seed)) * -42 : 0;
+    roundRectPath(d, -legSpread - 38, hipY - 12, (legSpread + 38) * 2, 68, 18);
+    d.fillStyle = st.pants; d.fill(); d.strokeStyle = INK; d.lineWidth = OUTER_INK; d.stroke();
+    const fL = view === "front" && Math.abs(stride) < 6 ? -1 : 1;
+    const fR = view === "front" && Math.abs(stride) < 6 ? 1 : 1;
+    drawTaperedClothSegment(d, -legSpread, hipY + 8, -legSpread - stride, -18 + footLiftL, 44, 36, st.pants, st.pantsShade, { crease: true, inkW: OUTER_INK, stripe: st.pantsStripe, sideSign: -1 });
+    drawShoe(d, -legSpread - stride, footLiftL, fL, st.shoe, st.shoeAcc || st.pantsShade, isSlide);
+    drawTaperedClothSegment(d, legSpread, hipY + 8, legSpread + stride, -18 + footLiftR, 44, 36, st.pants, st.pantsShade, { crease: true, inkW: OUTER_INK, stripe: st.pantsStripe, sideSign: 1 });
+    drawShoe(d, legSpread + stride, footLiftR, fR, st.shoe, st.shoeAcc || st.pantsShade, isSlide);
   } else {
     for (const sx of [-1, 1]) {
       drawTaperedClothSegment(d, sx * 38, -88, sx * 38, -16, 18, 15, tone.skinMid, tone.skinShade, { inkW: 4.8, sideSign: sx });
@@ -2801,7 +2944,14 @@ function renderToiPuppet(ctx, st, view, flipX, poseName, opts, tone) {
   // --- 4. HEAD ---
   drawHeadAssembly(d, st, 0, headY, view, tone, face, mouthOpen, mouthWidth, blink, {
     isPhonePose: isPhone, lookX, lookY, t, emotion, sunglassesOff: Boolean(opts.sunglassesOff),
+    whistleInMouth: Boolean(opts.whistleInMouth || poseName === "blow_whistle"),
+    pacifier: Boolean(opts.pacifier || (st.archetype === "toddler" && (emotion === "ngu" || poseName === "crawl_floor"))),
   });
+
+  // Front-wrapping hoodie chin lapel & wavy #4CC9F0 cyan drawstrings drawn OVER bottom edge of head!
+  if (!st.muscular) {
+    drawFrontHoodChinLapel(d, st, 0, topY + (isPhone ? 24 : 14), view);
+  }
 
   // Trackside black mud splatter across cheeks/forehead rim (keeping eyes crystal clear!)
   if (mudFace) {
@@ -2887,9 +3037,13 @@ function renderToiPuppet(ctx, st, view, flipX, poseName, opts, tone) {
     } else if (st.hasCookie && (isFloorSit || poseName === "idle" || poseName === "eat_cookie")) {
       armL = [-shX - 18, shY + 128, "relaxed", [-shX - 38, shY + 72]];
       armR = [30, shY + 74, "hold_cookie", [shX + 42, shY + 92]];
-    } else if (isPhone) {
+    } else if (isPhone && view !== "back" && view !== "backQuarter") {
       armL = [-14, shY + 114, "hold_phone", [-shX - 36, shY + 118]];
       armR = [56, hipY + 66, "relaxed", [shX + 40, shY + 118]];
+    } else if (isPhone && (view === "back" || view === "backQuarter")) {
+      // Rear turnaround view: keep arms tucked gently at sides so rear draped hood stays crisp & unobstructed!
+      armL = [-shX - 20, shY + 176, "relaxed", [-shX - 28, shY + 98]];
+      armR = [shX + 20, shY + 176, "relaxed", [shX + 28, shY + 98]];
     } else if (poseName === "cradle_baby") {
       armL = [38, shY + 118, "clasp", [-48, shY + 120]];
       armR = [66, shY + 122, "clasp", [shX + 40, shY + 110]];
@@ -2906,6 +3060,17 @@ function renderToiPuppet(ctx, st, view, flipX, poseName, opts, tone) {
     } else if (poseName === "hold_head" || poseName === "cover_mouth") {
       armL = [-54, headY + 28, "clasp", [-shX - 64, shY + 28]];
       armR = [54, headY + 28, "clasp", [shX + 64, shY + 28]];
+    } else if (poseName === "peek_divider") {
+      armL = [-shX - 24, shY + 128, "open_talk", [-shX - 54, shY + 90]];
+      armR = [shX + 42, shY + 116, "relaxed", [shX + 54, shY + 88]];
+    } else if (poseName === "crawl_floor") {
+      const cr = Math.sin(t * 6.5 + seed) * 28;
+      armL = [-shX + 12, shY + 172 + cr, "splay_open", [-shX - 18, shY + 96]];
+      armR = [shX + 36, shY + 172 - cr, "splay_open", [shX + 48, shY + 96]];
+    } else if (poseName === "climb_steps") {
+      const cl = Math.sin(t * 9.0 + seed) * 32;
+      armL = [-shX - 38, shY + 72 - cl, "open_talk", [-shX - 68, shY + 86]];
+      armR = [shX + 38, shY + 72 + cl, "open_talk", [shX + 68, shY + 86]];
     } else if (poseName === "walk" || poseName === "run" || poseName === "jog_heavy" || poseName === "sprint_arrow" || poseName === "walk_out") {
       armL = [-shX - 28 + walkS * 58, shY + 178, poseName === "sprint_arrow" ? "fist" : "relaxed", [-shX - 38, shY + 92]];
       armR = [shX + 28 - walkS * 58, shY + 178, poseName === "sprint_arrow" ? "fist" : "relaxed", [shX + 38, shY + 92]];
@@ -3201,14 +3366,13 @@ export function createToiCharacter3D(name, roleType = "", isPrimaryHero = false)
     _redrawIfNeeded() {
       const o = ch.lastPoseOpts;
       const isClay = ch.visualStyle === "clay_stopmo_25d";
-      const isStatic = o.pose === "idle" || o.pose === "sit" || o.pose === "sit_floor" || o.pose === "use_phone" || o.pose === "cradle_baby";
-      const fpsQ = isClay ? 12 : (isStatic ? 10 : 18);
+      const fpsQ = isClay ? 12 : 24;
       const tQ = Math.floor((o.t || 0) * fpsQ);
       const uQ = Math.floor(clamp01(o.u || 0) * (isClay ? 12 : 24));
       const mQ = Math.round(clamp01(o.mouthOpen || 0) * 8);
       const mwQ = Math.round((o.mouthWidth || 1.0) * 5);
       const bmQ = Math.round(clamp01(o.babyMouthOpen || 0) * 8);
-      const key = `${ch.visualStyle}|${ch.curView}|${ch.curFlipX}|${ch.curTone}|${o.pose}|${o.motionMode || ""}|${o.emotion}|${o.prevEmotion}|${Math.round((o.emoBlend ?? 1) * 5)}|${mQ}|${mwQ}|${o.blink ? 1 : 0}|${o.cradleBaby ? 1 : 0}|${o.babyEmotion || ""}|${bmQ}|${o.babyBlink ? 1 : 0}|${o.sunglassesOff ? 1 : 0}|${o.duckBoxers ? 1 : 0}|${o.mudFace ? 1 : 0}|${o.goldenAura ? 1 : 0}|${Math.round((o.lookX || 0) * 3)}|${Math.round((o.lookY || 0) * 3)}|${tQ}|${uQ}`;
+      const key = `${ch.visualStyle}|${ch.curView}|${ch.curFlipX}|${ch.curTone}|${o.pose}|${o.motionMode || ""}|${o.emotion}|${o.prevEmotion}|${Math.round((o.emoBlend ?? 1) * 5)}|${mQ}|${mwQ}|${o.blink ? 1 : 0}|${o.cradleBaby ? 1 : 0}|${o.babyEmotion || ""}|${bmQ}|${o.babyBlink ? 1 : 0}|${o.whistleInMouth ? 1 : 0}|${o.pacifier ? 1 : 0}|${o.sunglassesOff ? 1 : 0}|${o.duckBoxers ? 1 : 0}|${o.mudFace ? 1 : 0}|${o.goldenAura ? 1 : 0}|${Math.round((o.lookX || 0) * 8)}|${Math.round((o.lookY || 0) * 8)}|${tQ}|${uQ}`;
       if (key === ch.lastDrawKey) return;
       ch.lastDrawKey = key;
       const tUse = isClay ? (tQ / 12) : (o.t || 0);
@@ -3267,6 +3431,8 @@ export function applyToiPoseState(c, st, opts = {}) {
     babyBlink: Boolean(st.babyBlink),
     lookX: opts.lookX !== undefined ? opts.lookX : (st.lookX || 0),
     lookY: opts.lookY !== undefined ? opts.lookY : (st.lookY || 0),
+    whistleInMouth: Boolean(opts.whistleInMouth || st.whistleInMouth),
+    pacifier: Boolean(opts.pacifier || st.pacifier),
     duckBoxers: Boolean(opts.duckBoxers || st.duckBoxers),
     mudFace: Boolean(opts.mudFace || st.mudFace),
     goldenAura: Boolean(opts.goldenAura || st.goldenAura),
