@@ -87,7 +87,12 @@ const RICKS_POSES = {
   point_at_wall_map: { front: [0.84, -0.18], back: [0.14, 0.80], finger: "front" },
   inspect_map:       { front: [0.68, 0.34],  back: [0.16, 0.78], prop: "magnifier" },
   hold_letter:       { front: [0.27, 0.54],  back: [0.15, 0.80], prop: "letter" },
-  swipe_bowl:        { front: [0.84, 0.38],  back: [0.20, 0.76], tilt: 0.10, finger: "front" },
+  swipe_bowl:        { front: [0.72, 0.28],  back: [0.24, 0.46], tilt: 0.12 },
+  pick_candy:        { front: [0.30, 0.56],  back: [0.20, 0.68], tilt: 0.08 },
+  peer_bowl:         { front: [0.30, 0.58],  back: [0.18, 0.68], tilt: 0.12 },
+  write_map:         { front: [0.34, 0.48],  back: [0.16, 0.78], tilt: 0.10, prop: "pencil" },
+  weigh_parcel:      { front: [0.42, 0.50],  back: [0.18, 0.74], tilt: 0.08 },
+  startle_pulse:     { front: [0.17, 0.80],  back: [0.15, 0.80] },
   flash_photo:       { front: [0.66, 0.32],  back: [0.34, 0.34], prop: "camera" },
   wave_hand:         { front: [0.62, -0.14], back: [0.15, 0.80] },
   shout:             { front: [0.66, -0.04], back: [0.58, 0.04] },
@@ -134,11 +139,11 @@ const ARCHETYPE_SPECS = {
     hair: { style: "shaggy_rock", color: "#DFB048", shine: true },
     outfit: {
       shirt: { color: "#C8342E", pattern: "buffalo_plaid", colors: ["#C8342E", "#1F161A"], sleeves: "long" },
-      jacket: { color: "#28222B", lapels: true, biker: true },
-      scarf: { color: "#C8342E", plaid: true },
+      jacket: { color: "#1E1B24", lapels: true, biker: true, accent: "#C82838" },
+      scarf: { color: "#D62C38", plaid: true },
       pants: { color: "#222430" }, shoes: { color: "#1C181C" },
     },
-    accessories: ["rock_scarf"],
+    accessories: ["rock_scarf", "rock_sunglasses"],
   },
   chef_toque: {
     id: "chef_toque", bodyType: "stocky", height_heads: 3.12,
@@ -276,7 +281,7 @@ const ARCHETYPE_SPECS = {
       vest: { type: "waistcoat", color: "#5C3D28", buttons: "#D9B45A" },
       pants: { color: "#3C322A" }, shoes: { color: "#281C14" },
     },
-    accessories: ["cowboy_hat", "mustache_small"],
+    accessories: ["cowboy_hat", "mustache_small", "sheriff_star"],
   },
   detective_trench: {
     id: "detective_trench", bodyType: "tall", height_heads: 3.20,
@@ -577,7 +582,7 @@ function drawTorsoClothes(ctx, cx, torsoTop, T, bw, D, R, ow, outfit, accessorie
     ctx.moveTo(x0, y0); ctx.lineTo(cx - bw * 0.2, y0); ctx.lineTo(cx, vY); ctx.lineTo(cx + bw * 0.2, y0);
     ctx.lineTo(x1, y0); ctx.lineTo(x1, y1); ctx.lineTo(x0, y1); ctx.closePath(); ctx.fill();
     if (jacket.lapels) {
-      ctx.fillStyle = shade(jacket.color, jacket.biker ? 0.14 : -0.26);
+      ctx.fillStyle = jacket.accent || shade(jacket.color, jacket.biker ? 0.14 : -0.26);
       for (const s of [-1, 1]) {
         ctx.beginPath();
         ctx.moveTo(cx + s * bw * 0.2, y0);
@@ -589,8 +594,27 @@ function drawTorsoClothes(ctx, cx, torsoTop, T, bw, D, R, ow, outfit, accessorie
       }
     }
     if (jacket.biker) {
+      if (jacket.accent) {
+        ctx.fillStyle = jacket.accent;
+        ctx.fillRect(x0, y0 + D * 0.03, x1 - x0, D * 0.075);
+        ctx.fillRect(x0, torsoTop + T * 0.78, x1 - x0, D * 0.065);
+        ctx.fillStyle = "#E8C65B";
+        ctx.fillRect(cx - D * 0.07, torsoTop + T * 0.77, D * 0.14, D * 0.085);
+      }
       ctx.strokeStyle = "#C9CFD6"; ctx.lineWidth = ow * 0.55;
       ctx.beginPath(); ctx.moveTo(cx + 0.08 * D, vY * 0.55 + torsoTop * 0.45); ctx.lineTo(cx + 0.04 * D, y1); ctx.stroke();
+    }
+    if (accessories.includes("sheriff_star")) {
+      const sx = cx - facing * bw * 0.24, sy = torsoTop + T * 0.34, sr = 0.075 * D;
+      ctx.fillStyle = "#E8C24A"; ctx.strokeStyle = RICKS_OUT; ctx.lineWidth = ow * 0.45;
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const rr = i % 2 === 0 ? sr : sr * 0.48;
+        const aa = -Math.PI / 2 + (i * Math.PI) / 5;
+        if (i === 0) ctx.moveTo(sx + Math.cos(aa) * rr, sy + Math.sin(aa) * rr);
+        else ctx.lineTo(sx + Math.cos(aa) * rr, sy + Math.sin(aa) * rr);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
     }
     ctx.strokeStyle = RICKS_OUT; ctx.lineWidth = ow * 0.7;
     ctx.beginPath(); ctx.moveTo(cx, vY); ctx.lineTo(cx, y1); ctx.stroke();
@@ -848,6 +872,21 @@ function drawHeadAndFace(ctx, o) {
     ctx.beginPath(); ctx.moveTo(eyes[0] + 0.235 * R, eyeY - 0.02 * R); ctx.quadraticCurveTo(fx, eyeY - 0.07 * R, eyes[1] - 0.235 * R, eyeY - 0.02 * R); ctx.stroke();
   }
 
+  // 1980s rock-star shades (come off automatically when angry / surprised / swiping bowl!)
+  if (accessories.includes("rock_sunglasses") && !o.sunglassesOff && o.exprKey !== "angry" && o.exprKey !== "surprised") {
+    ctx.save();
+    for (const ex of eyes) {
+      roundRectPath(ctx, ex - 0.235 * R, eyeY - 0.15 * R, 0.47 * R, 0.30 * R, 0.08 * R, 0.08 * R);
+      ctx.fillStyle = "#191521"; ctx.fill();
+      ctx.strokeStyle = RICKS_OUT; ctx.lineWidth = ow * 0.85; ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,0.52)"; ctx.lineWidth = ow * 0.45;
+      ctx.beginPath(); ctx.moveTo(ex - 0.13 * R, eyeY - 0.08 * R); ctx.lineTo(ex + 0.03 * R, eyeY + 0.08 * R); ctx.stroke();
+    }
+    ctx.strokeStyle = RICKS_OUT; ctx.lineWidth = ow * 0.85;
+    ctx.beginPath(); ctx.moveTo(fx - 0.04 * R, eyeY - 0.06 * R); ctx.lineTo(fx + 0.04 * R, eyeY - 0.06 * R); ctx.stroke();
+    ctx.restore();
+  }
+
   // Hair-matched brows
   const [inner, outer] = expr.brow || [0, 0];
   ctx.strokeStyle = shade(col, -0.45);
@@ -977,6 +1016,113 @@ function drawHeadAndFace(ctx, o) {
   }
 }
 
+export function computeRicksMotion(poseKey, seed, opts = {}) {
+  const clamp01 = (v) => Math.max(0, Math.min(1, v));
+  const smooth = (v) => { const k = clamp01(v); return k * k * (3 - 2 * k); };
+  const mix2 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+  const pulse = (x, at, d = 0.36) => Math.sin(Math.PI * clamp01((x - at) / d)) ** 2;
+
+  const t = opts.t || 0;
+  const u = clamp01(opts.u || 0);
+  const phase = (seed * 0.173) % TAU;
+  const air = Math.sin(3.8 * t + phase);
+  const mode = opts.motionMode || poseKey || "idle";
+
+  const m = {
+    front: null,
+    back: null,
+    lean: 0.013 * air,
+    roll: 0.028 * Math.sin(3.0 * t + phase),
+    drop: 0,
+    breath: 0.012 * air,
+    tie: 0.055 * air,
+    hair: 0.012 * Math.sin(3.8 * t + phase - 0.6),
+    swing: 0,
+    gaze: opts.lookX || 0,
+    gazeY: opts.lookY || 0,
+    pencilAngle: 0,
+    sunglassesOff: Boolean(opts.sunglassesOff),
+    overridePose: null,
+  };
+
+  if (mode === "talk" || (opts.isSpeakingDirect && (mode === "idle" || mode === "default"))) {
+    const enter = smooth(u / 0.18);
+    const exit = 1 - smooth((u - 0.84) / 0.16);
+    const env = enter * exit;
+    const syll = 0.5 + 0.5 * Math.sin(t * 7.2 + phase);
+    m.front = mix2([0.18, 0.78], [0.42 + syll * 0.06, 0.48 - syll * 0.04], env);
+    m.back = [0.16, 0.78];
+    m.lean += 0.025 * env;
+  } else if (mode === "pick_candy") {
+    const cyc = (t * 0.92 + (seed % 7) * 0.13) % 1;
+    const dip = smooth(cyc / 0.30) * (1 - smooth((cyc - 0.38) / 0.18));
+    const lift = smooth((cyc - 0.36) / 0.24) * (1 - smooth((cyc - 0.72) / 0.22));
+    let F = [0.24, 0.64];
+    F = mix2(F, [0.20, 0.54], dip);
+    F = mix2(F, [0.46, 0.48], lift);
+    m.front = F;
+    m.back = [0.19, 0.72];
+    m.lean += 0.06 + 0.04 * dip;
+    m.drop = 0.025 * dip;
+    m.gazeY = 0.62;
+    m.gaze = 0.15 + 0.32 * lift;
+  } else if (mode === "peer_bowl") {
+    const look = smooth(u / 0.36);
+    m.front = mix2([0.22, 0.72], [0.30, 0.60], look);
+    m.back = [0.18, 0.72];
+    m.lean += 0.04 + 0.11 * look;
+    m.drop = 0.03 * look;
+    m.gaze = 0.22;
+    m.gazeY = 0.72 * look + 0.24 * (1 - look);
+  } else if (mode === "swipe_bowl") {
+    const wind = smooth(u / 0.16);
+    const sweep = smooth((u - 0.14) / 0.28);
+    const settle = smooth((u - 0.46) / 0.32);
+    let F = [0.28, 0.60];
+    F = mix2(F, [-0.10, 0.48], wind);
+    F = mix2(F, [0.92, 0.34], sweep);
+    F = mix2(F, [0.76, 0.30], settle);
+    m.front = F;
+    m.back = mix2([0.20, 0.68], [0.26, 0.48], sweep);
+    m.lean += -0.06 * wind + 0.22 * sweep - 0.06 * settle;
+    m.gaze = 0.55;
+    m.gazeY = 0.52;
+    m.sunglassesOff = true;
+  } else if (mode === "write_map") {
+    const osc = Math.sin(t * 9.5 + phase);
+    m.front = [0.32 + 0.035 * osc, 0.48 + 0.025 * Math.cos(t * 7.2 + phase)];
+    m.back = [0.18, 0.74];
+    m.lean += 0.10;
+    m.gazeY = 0.58;
+    m.pencilAngle = 0.12 * osc;
+  } else if (mode === "inspect_map") {
+    const pan = Math.sin(t * 2.1 + phase);
+    m.front = [0.54 + 0.08 * pan, 0.42 + 0.04 * Math.cos(t * 1.7 + phase)];
+    m.back = [0.17, 0.76];
+    m.lean += 0.11;
+    m.gazeY = 0.60;
+  } else if (mode === "weigh_parcel") {
+    const tap = pulse(u, 0.25, 0.35);
+    m.front = mix2([0.26, 0.68], [0.44, 0.48], tap);
+    m.back = [0.18, 0.74];
+    m.lean += 0.07 + 0.04 * tap;
+    m.gazeY = 0.54;
+  } else if (mode === "startle_pulse") {
+    const p = pulse(u, 0.06, 0.38);
+    m.front = mix2([0.17, 0.80], [0.38, 0.46], p);
+    m.back = mix2([0.15, 0.80], [0.32, 0.50], p);
+    m.lean -= 0.08 * p;
+    m.overridePose = "idle";
+  } else if (mode === "hold_letter") {
+    m.front = [0.27 + 0.02 * Math.sin(t * 2.5 + phase), 0.54 + 0.015 * Math.cos(t * 2.0 + phase)];
+    m.back = [0.15, 0.80];
+    m.gazeY = 0.24;
+  } else if (mode === "walk" || mode === "run") {
+    m.swing = Math.cos(((t * (mode === "run" ? 3.8 : 2.3) + seed * 0.1) % 4) * Math.PI) * 0.45;
+  }
+  return m;
+}
+
 export function drawRicksCharacter(ctx, L, spec, state = {}) {
   const R = L.R, D = L.D, ow = 0.083 * R;
   ctx.clearRect(0, 0, L.W, L.H);
@@ -984,9 +1130,8 @@ export function drawRicksCharacter(ctx, L, spec, state = {}) {
   const facing = state.facing === -1 ? -1 : 1;
   const exprKey = RICKS_EXPRESSIONS[state.emotion] ? state.emotion : (EMO_MAP[state.emotion] || "neutral");
   const expr = RICKS_EXPRESSIONS[exprKey] || RICKS_EXPRESSIONS.neutral;
-  const poseKey = RICKS_POSES[state.pose] ? state.pose : "default";
-  const pose = RICKS_POSES[poseKey];
-  const seated = poseKey === "sit" || poseKey === "sit_floor";
+  const rawPoseKey = RICKS_POSES[state.pose] ? state.pose : "default";
+  const seated = rawPoseKey === "sit" || rawPoseKey === "sit_floor";
   const body = RICKS_BODY[spec.bodyType] || RICKS_BODY.average;
   const outfit = spec.outfit || {};
   const accessories = spec.accessories || [];
@@ -994,14 +1139,23 @@ export function drawRicksCharacter(ctx, L, spec, state = {}) {
   const t = state.t || 0;
   const u = Math.max(0, Math.min(1, state.u || 0));
   const seed = state.seed || 0;
-  const air = Math.sin(3.8 * t + seed * 0.17);
+  const m = computeRicksMotion(rawPoseKey, seed, {
+    t, u,
+    motionMode: state.motionMode || rawPoseKey,
+    isSpeakingDirect: Boolean(state.isSpeakingDirect),
+    lookX: state.lookX || 0,
+    lookY: state.lookY || 0,
+    sunglassesOff: Boolean(state.sunglassesOff),
+  });
+  const poseKey = m.overridePose && RICKS_POSES[m.overridePose] ? m.overridePose : rawPoseKey;
+  const pose = RICKS_POSES[poseKey];
   const isWalking = poseKey === "walk" || poseKey === "run";
   const walkQ = isWalking ? ((t * (poseKey === "run" ? 3.8 : 2.3) + seed * 0.1) % 4) : 0;
-  const breathD = 0.012 * air;
-  const leanRad = (pose.tilt || 0) * facing + (0.013 * air + (isWalking ? (poseKey === "run" ? 0.12 : 0.06) : 0)) * facing;
-  const headRoll = (pose.headTilt || 0) * facing + 0.028 * Math.sin(3 * t + seed * 0.17) * facing;
-  const hairAngle = 0.014 * Math.sin(3.8 * t + seed * 0.17 - 0.6);
-  const tieAngle = 0.055 * air + (isWalking ? Math.cos(walkQ * Math.PI) * 0.25 : 0);
+  const breathD = m.breath;
+  const leanRad = ((pose.tilt || 0) * 0.55 + m.lean + (isWalking ? (poseKey === "run" ? 0.12 : 0.06) : 0)) * facing;
+  const headRoll = ((pose.headTilt || 0) + m.roll) * facing;
+  const hairAngle = m.hair;
+  const tieAngle = m.tie + (isWalking ? Math.cos(walkQ * Math.PI) * 0.25 : 0);
 
   const cx = L.W / 2;
   const T = (L.h - 0.88 * D) * body.torsoShare;
@@ -1009,7 +1163,7 @@ export function drawRicksCharacter(ctx, L, spec, state = {}) {
   const tw = body.tw * D;
   const bw = tw * body.bottomBulge;
   const ground = L.contactY;
-  const hipDrop = seated ? Lg - 0.04 * D : 0;
+  const hipDrop = seated ? Lg - 0.04 * D : m.drop * D;
   const bobD = isWalking ? Math.abs(Math.sin(walkQ * Math.PI)) * 0.045 : 0;
   const torsoBottom = ground - Lg + hipDrop - bobD * D;
   const torsoTop = torsoBottom - T + breathD * D;
@@ -1093,21 +1247,21 @@ export function drawRicksCharacter(ctx, L, spec, state = {}) {
   drawTorsoClothes(ctx, cx, torsoTop, T, bw, D, R, ow, outfit, accessories, facing, pantsColor);
   ctx.restore();
 
-  // ---- ARMS & L001 HAND CLEARANCE ----
+  // ---- ARMS: AUTHENTIC GRAVITY-DOWNWARD ELBOW IK (draw.js:377) + L001 CLEARANCE ----
   const shoulderY = torsoTop + 0.17 * D;
   const shoulderX = tw / 2 - 0.07 * D;
   const sleeve = sleeveStyle(outfit);
-  const swing = isWalking ? Math.cos(walkQ * Math.PI) * 0.35 : (poseKey === "talk" ? Math.sin(t * 5.2 + seed) * 0.12 : 0);
+  const swing = isWalking ? Math.cos(walkQ * Math.PI) * 0.35 : m.swing;
   const hands = {};
+  const rigProbe = { headCX, headCY, R, poseKey, handOverHead: Boolean(pose.handOverHead), front: null, back: null };
   const arms = [
-    { side: facing, target: pose.front, isFront: true },
-    { side: -facing, target: pose.back, isFront: false },
+    { side: facing, target: m.front || pose.front, isFront: true },
+    { side: -facing, target: m.back || pose.back, isFront: false },
   ];
   for (const arm of arms) {
     const sx = cx + arm.side * shoulderX, sy = shoulderY;
     let [tx, ty] = arm.target;
     if (isWalking) { tx += 0.22 * swing * (arm.isFront ? 1 : -1); ty -= 0.10 * Math.abs(swing); }
-    if (poseKey === "swipe_bowl" && arm.isFront) { tx += Math.sin(u * Math.PI) * 0.24; ty -= Math.sin(u * Math.PI) * 0.10; }
     if (poseKey === "wave_hand" && arm.isFront) { tx = Math.max(0.54, tx) + Math.sin(t * 9.0) * 0.10; }
     let hx = sx + arm.side * tx * D, hy = sy + ty * D;
     // L001 strict non-face-touching head clearance
@@ -1122,9 +1276,13 @@ export function drawRicksCharacter(ctx, L, spec, state = {}) {
     const c1 = ang + Math.acos(cosA), c2 = ang - Math.acos(cosA);
     const e1 = [sx + a * Math.cos(c1), sy + a * Math.sin(c1)];
     const e2 = [sx + a * Math.cos(c2), sy + a * Math.sin(c2)];
-    const score = (e) => (e[0] - cx) * arm.side * 0.45 + 0.95 * e[1];
-    const el = score(e1) > score(e2) ? e1 : e2;
+    // Exact stickman-shorts gravity-downward elbow rule (NO horizontal crab-claw arms `───┐`!)
+    // For downward-hanging or outward hands, pick the LOWER-on-canvas elbow (larger Y).
+    const el = (tx >= -0.02)
+      ? (arm.side > 0 ? e1 : e2)
+      : (e1[1] >= e2[1] ? e1 : e2);
     const hand = [sx + dm * Math.cos(ang), sy + dm * Math.sin(ang)];
+    rigProbe[arm.isFront ? "front" : "back"] = { sx, sy, ex: el[0], ey: el[1], hx: hand[0], hy: hand[1] };
     const armW = 0.054 * D;
     capsule(ctx, sx, sy, el[0], el[1], armW); strokeFill(ctx, sleeve.upper, ow * 0.9);
     if (sleeve.plaid) plaidLimb(ctx, sx, sy, el[0], el[1], armW, sleeve.plaid, D);
@@ -1156,7 +1314,7 @@ export function drawRicksCharacter(ctx, L, spec, state = {}) {
     }
     ctx.restore();
   } else if (pose.prop === "pencil") {
-    drawPencil(ctx, fh.x + fh.side * 0.02 * D, fh.y - 0.02 * D, fh.side * 0.45, 0.42 * D, ow);
+    drawPencil(ctx, fh.x + fh.side * 0.02 * D, fh.y - 0.02 * D, fh.side * (0.45 + m.pencilAngle), 0.42 * D, ow);
   } else if (pose.prop === "magnifier") {
     ctx.save(); ctx.translate(fh.x + fh.side * 0.18 * D, fh.y - 0.10 * D);
     capsule(ctx, -fh.side * 0.14 * D, 0.14 * D, 0, 0, 0.028 * D); strokeFill(ctx, "#5A3824", ow * 0.65);
@@ -1192,11 +1350,12 @@ export function drawRicksCharacter(ctx, L, spec, state = {}) {
   if (headRoll) {
     ctx.translate(headCX, headCY + R); ctx.rotate(headRoll); ctx.translate(-headCX, -(headCY + R));
   }
-  const look = { dx: state.lookX || 0, dy: state.lookY || 0, face: 0.32, lidUp: Math.max(0, -(state.lookY || 0)) * 0.22 };
+  const look = { dx: m.gaze || 0, dy: m.gazeY || 0, face: 0.32, lidUp: Math.max(0, -(m.gazeY || 0)) * 0.22 };
   drawHeadAndFace(ctx, {
-    x: headCX, y: headCY, R, ow, spec, expr, look, facing,
+    x: headCX, y: headCY, R, ow, spec, expr, exprKey, look, facing,
     blink: !!state.blink, accessories, hairAngle,
     mouthOpen: state.mouthOpen || 0, isSpeakingDirect: !!state.isSpeakingDirect,
+    sunglassesOff: m.sunglassesOff,
   });
   ctx.restore();
 
@@ -1209,6 +1368,7 @@ export function drawRicksCharacter(ctx, L, spec, state = {}) {
     drawHand(h, false);
   }
   ctx.restore();
+  return rigProbe;
 }
 
 let SHARED_RICKS_AO = null;
@@ -1356,7 +1516,8 @@ export function createRicksCharacter3D(name, roleType = "", isPrimaryHero = fals
     visualStyle: "ricks_25d",
     curFacing: 1,
     lastDrawKey: "",
-    lastPoseOpts: { pose: "idle", emotion: "neutral", mouthOpen: 0, isSpeakingDirect: false, blink: false, t: 0, u: 0, frozen: false, lookX: 0, lookY: 0 },
+    lastRigProbe: null,
+    lastPoseOpts: { pose: "idle", motionMode: "", emotion: "neutral", mouthOpen: 0, isSpeakingDirect: false, blink: false, t: 0, u: 0, frozen: false, lookX: 0, lookY: 0, sunglassesOff: false },
     setVisualStyle() { ch.visualStyle = "ricks_25d"; },
     setStasisAura({ frozen = false }) { ch.lastPoseOpts.frozen = Boolean(frozen); },
     updateViewForCamera(camera) {
@@ -1385,11 +1546,12 @@ export function createRicksCharacter3D(name, roleType = "", isPrimaryHero = fals
       const tQ = Math.floor((o.t || 0) * 15);
       const uQ = Math.floor((o.u || 0) * 20);
       const mQ = o.isSpeakingDirect ? Math.round((o.mouthOpen || 0) * 6) : 0;
-      const key = `${ch.curFacing}|${o.pose}|${o.emotion}|${mQ}|${o.isSpeakingDirect ? 1 : 0}|${o.blink ? 1 : 0}|${Math.round((o.lookX || 0) * 3)}|${Math.round((o.lookY || 0) * 3)}|${tQ}|${uQ}`;
+      const key = `${ch.curFacing}|${o.pose}|${o.motionMode || ""}|${o.emotion}|${mQ}|${o.isSpeakingDirect ? 1 : 0}|${o.blink ? 1 : 0}|${Math.round((o.lookX || 0) * 3)}|${Math.round((o.lookY || 0) * 3)}|${o.sunglassesOff ? 1 : 0}|${tQ}|${uQ}`;
       if (key === ch.lastDrawKey) return;
       ch.lastDrawKey = key;
-      drawRicksCharacter(ctx, L, spec, {
+      ch.lastRigProbe = drawRicksCharacter(ctx, L, spec, {
         pose: o.pose || "idle",
+        motionMode: o.motionMode || o.pose || "idle",
         emotion: o.emotion || "neutral",
         facing: ch.curFacing,
         mouthOpen: o.isSpeakingDirect ? (o.mouthOpen || 0) : 0,
@@ -1397,6 +1559,7 @@ export function createRicksCharacter3D(name, roleType = "", isPrimaryHero = fals
         blink: Boolean(o.blink),
         lookX: o.lookX || 0,
         lookY: o.lookY || 0,
+        sunglassesOff: Boolean(o.sunglassesOff),
         t: o.t || 0,
         u: o.u || 0,
         seed,
@@ -1413,6 +1576,7 @@ export function computeRicksPoseState(c, opts = {}) {
   const closed = emo === "cuoi" || emo === "haha" || emo === "happy" || emo === "proud" || emo === "ngu" || emo === "asleep";
   return {
     pose: opts.pose || "idle",
+    motionMode: opts.motionMode || opts.pose || "idle",
     u: opts.u || 0,
     t,
     emotion: emo,
@@ -1422,6 +1586,7 @@ export function computeRicksPoseState(c, opts = {}) {
     frozen: Boolean(opts.frozen),
     lookX: opts.lookX || 0,
     lookY: opts.lookY || 0,
+    sunglassesOff: Boolean(opts.sunglassesOff),
   };
 }
 
@@ -1431,6 +1596,7 @@ export function applyRicksPoseState(c, st, opts = {}) {
   c.headGroup.position.set(0, isSit ? 1.18 : 1.48, 0);
   c.lastPoseOpts = {
     pose,
+    motionMode: opts.motionMode || st.motionMode || pose,
     emotion: opts.emotion || st.emotion || "neutral",
     mouthOpen: (opts.isSpeakingDirect || st.isSpeakingDirect) ? (opts.mouthOpen ?? st.mouthOpen ?? 0) : 0,
     isSpeakingDirect: Boolean(opts.isSpeakingDirect ?? st.isSpeakingDirect),
@@ -1440,6 +1606,7 @@ export function applyRicksPoseState(c, st, opts = {}) {
     frozen: Boolean(opts.frozen || st.frozen),
     lookX: opts.lookX ?? st.lookX ?? 0,
     lookY: opts.lookY ?? st.lookY ?? 0,
+    sunglassesOff: Boolean(opts.sunglassesOff ?? st.sunglassesOff),
   };
   c._redrawIfNeeded();
 }

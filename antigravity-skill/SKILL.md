@@ -2,59 +2,68 @@
 name: story-stickman-director
 description: >-
   Acts as the AI Storyboard & 2.5D/3D Stylized Toon Director inside 3D Story
-  Video Studio v5.0.0 ("Stickman Shorts 2.5D Master Edition"). Supports BOTH
-  TOI Big-Head 2.5D/3D (14 archetypes, 16 expressions, Paper-Cut, Clay 12fps)
-  AND Story Shorts 2.5D (ricks_25d: 3.17x head ratio, #FCF2EF skin, #291B24
-  tapered ink, 80/20 lit MeshStandardMaterial, upright-depth billboardTilt,
-  16 layered archetypes, 7 angled hybrid 2.5D sets + tabletop macro prop inserts,
-  measured cubic-bezier camera curves, dissolveCut/whipGlide/actionCut,
-  shorts_locked 1-3 word captions @ 70.5% H, real CC OGG BGM/SFX @ -14 LUFS,
-  7-gate QA validator, 16-shot Storyboard Contact Sheet, & 9:16 Shorts Cover).
+  Video Studio v6.0.0 ("Authentic @engine/kit Spatial 2.5D Edition"). Supports
+  BOTH TOI Big-Head 2.5D/3D (14 archetypes, 16 expressions, Paper-Cut, Clay 12fps)
+  AND Story Shorts 2.5D (`ricks_25d` using authentic `@engine/kit` port `kit25d.js`,
+  spatial Z-layering `z_table > z_char > z_back_wall`, gravity-downward elbow IK,
+  cue-driven `motion_lib.js` acting, 9 ep_001..ep_005 sets with in-set macro camera
+  anchors, zero 2D HUD pollution over 3D, real CC OGG BGM/SFX @ -14 LUFS, and
+  geometric 7-gate runtime QA probes).
 ---
 
-# Skill: 2.5D/3D Stylized Toon & Story Shorts Director (`3D Story Video Studio v5.0.0`)
+# Skill: 2.5D/3D Stylized Toon & Authentic `@engine/kit` Director (`3D Story Video Studio v6.0.0`)
 
 Turn a **1-sentence idea** or full screenplay into a 100% deterministic, pure-code **2.5D/3D** video inside **3D Story Video Studio** (`http://127.0.0.1:8790`).
 
 ## 1. Visual & Rendering Modes (Pure-Code)
 
 - `stickman_25d` (`toi_3d`): TOI Big-Head Chibi (`#241B4B` plum-indigo tapered ink, 80/20 lit `MeshStandardMaterial`, upright-depth `billboardTilt`, crimson `💢` anger vein, L001 hand clearance, speaker-tracked DoF).
-- `ricks_25d` (**NEW v5.0.0** — Story Shorts 2.5D): `3.17×` head diameters tall, warm porcelain skin `#FCF2EF`, `#291B24` `ow = 0.083 * R` tapered `0.75:1.0:1.6` outline, 80/20 lit `MeshStandardMaterial`, upright-depth `billboardTilt`, Gaussian `#1A1016` contact shadow, half-lidded default eyes + hair-matched brows, rare 2-frame seeded blink (`12–20s`), **strict narrator no-mouth-flap** (`mouthOpen` only on direct character dialogue!).
-- `paper_cut_25d`: Tactile die-cut cream paper border (`#F6EEDD`) + brass joint rivets.
-- `clay_stopmo_25d`: Strict `12fps` stop-motion quantization + warm sculpted clay sheen.
+- `ricks_25d` (**Upgraded v6.0.0** — Authentic `@engine/kit` Story Shorts 2.5D):
+  - `3.17×` head diameters tall, warm porcelain skin `#FCF2EF`, `#291B24` `ow = 0.083 * R` tapered `0.75:1.0:1.6` outline, 80/20 lit `MeshStandardMaterial`, upright-depth `billboardTilt`, Gaussian `#1A1016` contact shadow.
+  - **Gravity-downward elbow IK (`draw.js:377`)**: `tx >= -0.02 ? (arm.side > 0 ? e1 : e2) : (e1[1] >= e2[1] ? e1 : e2)`. Resting arms hang naturally `[0.17, 0.80]`; bent arms bend downward under gravity — NEVER upward crab-claw arms (`───┐`).
+  - **Zero 2D Overlay Pollution**: `dustMotes` hidden and `stickman25d.renderOverlay` bypassed completely in `ricks_25d`. No 2D SVG stickers, speed arcs, or fake 2D table legs plastered over the 3D stage.
+  - **Strict Spatial Z-Layering**: Characters stand on `set.marks` (`z = -0.62 .. +0.15`) **behind** foreground tables, counters, candy bowls, drafting maps, parcel scales, dispatch desks, and prison bars (`tableZ = +0.18 .. +1.17`).
+  - **Strict narrator no-mouth-flap**: `mouthOpen` only animates on direct character dialogue.
 
-## 2. Character Systems
+## 2. Continuous Cue-Driven Acting (`ricks25d_character.js`)
 
-- **16 Story Shorts 2.5D Archetypes** (`ricks25d_character.js`): `rock_star_80s`, `chef_toque`, `victorian_banker`, `postal_clerk`, `shipowner_tophat`, `angry_mp_glasses`, `cartographer_vest`, `cartographer_curly`, `flannel_shopkeeper`, `sailor_striped`, `stage_crew_hivis`, `press_reporter`, `judge_wig`, `sheriff_western`, `detective_trench`, plus smart fallbacks.
-- **14 TOI Big-Head Archetypes** (`toi3d_character.js`): `nhan vat chinh` (Hero Muscle Ảnh 1), `dau troc, ao hoodie xanh` (Ảnh 2 left), `me` (Mom Cardigan + cradled baby Ảnh 2 right), `em be an banh` (Léo Ảnh 6), `be gai toc hai chum` (Bé Na Ảnh 6), `em be` (Bé Bo Ảnh 2), `cau be ao yem` (Tí Ảnh 6), `chi toc tet` (Chị Mai Ảnh 6), `co giao`, `ao vang toc xoan`, `dau gau`, `ban nu`, `bo`, `trum vest`.
+Never freeze listeners in `surprised_back`. Drive every frame with `computeRicksMotion(spec, seed, opts)`:
+- `idle`: subtle breathing, sway, `gaze`/`gazeY` tracking partner or table prop.
+- `talk`: smooth phrase-envelope hand gesture (`[0.19, 0.75] → [0.44, 0.48]`).
+- `walk` / `run`: planted-foot `walkSteps`.
+- `pick_candy`, `peer_bowl`, `swipe_bowl` (3-phase wind-up → sweep → angry sunglasses off), `write_map`, `inspect_map`, `weigh_parcel`.
+- `startle_pulse`: brief 0.35s pulse returning cleanly to relaxed `[0.17, 0.80]`.
 
-## 3. 7 New Hybrid 2.5D Sets & Tabletop Prop Inserts (`sets25d_kit.js`)
+## 3. 9 Authentic `@engine/kit` Sets & In-Set Macro Anchors (`kit25d.js` + `sets25d_kit.js`)
 
-All desks/tables angled `14°–20°` (L004), distinct `context` per set (A2), strictly stateless prop animations (`updateSpill(0)` resets cleanly on scrubbing, A4):
-- `phong_ban_do` (`drafting_office`) — 2048×1448 road map (`AGLOE`), banker desk lamp
-- `hau_truong` (`backstage`) — vanity mirror bulbs, 1980 tour poster, 70-candy M&M glass bowl (`updateSpill(u)`)
-- `buu_dien` (`post_office`) — Bank of Vernal Parcel Post, vintage brass scale, mail cubbies
-- `ngan_hang_co` (`western_street`) — brick bank, sky dome, parallax hills, spoked wagon
-- `cang_bien` (`harbour`) — dusk skyline, animated ocean waves, faceted steamship with Plimsoll `⊖` mark
-- `nghi_vien` (`parliament`) — green gallery seats, angled dispatch bench
-- `nha_tu` (`prison`) — mortar brick cell, iron bars, warm wall sconce
-- **Tabletop 3D Macro Prop Inserts** (`CẬN:`): `ban_do`, `kinh_lup`, `bat_keo`, `to_bao`, `hop_dong`, `can_buu_pham`, `vach_tau`.
+Every set returns `{ context, fog, marks, tableZ, anchors, propAnchors, updateState, updateEnv, updateSpill }`:
+1. `hau_truong` (`backstage`, `ep_004`): 18-bulb vanity mirror, door, `VAN HALEN • 1980`, foreground table `z = 1.17` (70 M&Ms bowl, saucer, 16-sheet contract, `NO BROWN M&M'S`), front red carpet spill `z = 2.30`. Anchors: `macro_bowl`, `carpet_floor`, `rider_page`.
+2. `phong_ban_do` (`drafting_office`, `ep_001`): cut-out mullioned window + dusk skyline, globe, clock, tilted foreground drafting table `z = 0.18` with `AGLOE` blocks, `handSprite + pencil`, `magnifier`. Anchors: `map_write`, `map_magnifier`.
+3. `nga_tu_agloe` (`country_crossroads`, `ep_001`): dusk Catskills `skyDome`, 3 painted `hillTexture` rings, vintage car, **`AGLOE GENERAL STORE`** storefront.
+4. `ngan_hang_co` (`western_street`, `ep_002`): warm Utah haze, smooth `hillTexture` ring (NO pyramids), 2-story red-brick `BANK OF VERNAL`, `DRY GOODS`, `HOTEL`, scaffolding, `PARCEL POST` crate + dropping brick, 10-spoke freight wagon.
+5. `buu_dien` (`post_office`, `ep_002`): teal walls, **60 mail pigeonholes**, foreground counter `z = 0.28` with rotating dial scale & `50 LB BRICKS`. Anchor: `weigh_close`.
+6. `cang_bien` (`harbour`, `ep_003`): sea fog, rippled water, **7.2m faceted steamship** (`-12.5°`, 13 portholes, smoke funnel, Plimsoll `⊖` line), foreground stone quay + gantry. Anchor: `hull_mark`.
+7. `nghi_vien` (`parliament`, `ep_003`): tiered green benches, foreground oak dispatch desk `z = 0.85` with red boxes & bill. Anchor: `dispatch_bill`.
+8. `nha_tu` (`prison`, `ep_003`): moonlit stone cell, **foreground iron cell bars `z = 0.52`** in front of prisoner (`z = -0.32`), `DESERTION • GUILTY`.
+9. `sieu_thi_dien_may` (`appliance_store`, `ep_005`): checkered floor, `APPLIANCES` racks, red vacuum + `£100` tag, `2 FREE FLIGHTS` pod.
 
-## 4. Camera Curves, Transitions & Locked Captions (`studio3d_engine.js`)
+## 4. Custom Scene Generation (`antigravity_bridge.py`)
 
-- Measured cubic-bezier curves: `easeGlide25D (0.365,0.05,0.61,0.953)`, `easePan25D (0.405,0.07,0.61,0.956)`, `easeZoom25D (0.30,0.01,0.60,0.93)` + 1D noise sway.
-- Transitions: `dissolveCut` (7f), `whipGlide` (6f smear, also auto-used between two sign-heavy sets per L005), `actionCut` on impact beats.
-- `shorts_locked` caption style: 1–3 word chunks, 20ms early lead-in, strictly locked at `x = 0.502 W, y = 0.705 H` (`0.69–0.72 H`).
+When extending `studio3d` for a new user script in `2.5D` / `3D` mode:
+- Use `helpers.K` (`kit25d.js`) to build pure 3D spatial sets returning `{ skyColor, context, tableZ, marks: { L, R, C }, anchors, propAnchors, updateState }`.
+- Enforce `z_foreground_prop (+0.25..+1.15) > z_character_marks (-0.65..+0.15) > z_back_wall (-2.5..-3.1)`.
+- Emit `"props2d": []`, `"overlays2d": []` — NEVER generate flat 2D badges/tables in 2.5D/3D mode.
 
-## 5. Real CC Acoustic Audio Mastering (`audio_engine.py`)
+## 5. 7-Gate Geometric Runtime QA (`qa_validator_25d.js`)
 
-- Real CC `.ogg` assets in `engine/assets/audio/`: `bgm/{covert_affair,dark_times}.ogg` (`bi_an`/`dark_twist`), `sfx/{camera_shutter,candy_scatter,glass_clink,glass_crash,howling_wind,ocean_waves,stamp_thud,truck_engine,wood_crack,wood_creak}.ogg`.
-- Processing: TTS trim (`top_db=45, pre=40ms, post=60ms, fade=12ms`), BS.1770 K-weighted Voice `-14.0 LUFS`, Welch PSD 3–6 kHz harshness cut (`4240 Hz, Q=0.7`), SFX `-12 dB` below Voice, BGM `18–22 dB` below Voice (ducked `-3.8 dB` under speech + `0.26s` pre-twist mute), master ceiling `-1.0 dBTP` (`0.891`).
-
-## 6. 7-Gate QA, Storyboard Sheet & 9:16 Shorts Viral Cover (`qa_validator_25d.js`)
-
-- Click **🛡 QA 2.5D** or **🎞 Storyboard** in the Stage toolbar to run all 7 gates (`head_safe_zone`, `hand_head_clearance`, `set_context_match`, `set_state_idempotency`, `real_motion_and_card_cap`, `transition_sign_safety`, `locked_caption_band`) and download a 16-shot contact sheet `.jpg`.
-- Open **🖼 Thumbnail** → **📱 Shorts Viral Cover (9:16 + Khoanh Đỏ & Mũi Tên)** to generate a `720×1280` cover with crimson top secret pill, 2-line white+gold headline, red curved arrow + dashed circle, and expressive reaction character.
+Run **🛡 QA 2.5D** to verify:
+1. `head_safe_zone`
+2. `hand_head_clearance` (real geometric probe on `ch.lastRigProbe`: forearm-to-head distance `>= 0.78 * R` + downward elbow check!)
+3. `set_context_match` (distinct contexts + spatial Z-layering `mark.pos[2] < tableZ`)
+4. `set_state_idempotency` (`updateSpill(0.9 → 0.0)`)
+5. `real_motion_and_card_cap` (`≤ 2` cards, `≤ 12%`)
+6. `transition_sign_safety` (`whipGlide` between sign-heavy sets)
+7. `locked_caption_band` (`y = 0.705 H`)
 
 ## CLI Push
 

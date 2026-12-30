@@ -1,748 +1,958 @@
-// Module 2B — Stickman Shorts 2.5D Hybrid Set & Prop Kit (v5.0.0)
-// Distilled from stickman-shorts-engine (sets/common.js, sets/props.js, kit/props_lib.js, kit/maps.js,
-// ep_001 drafting_room, ep_002 stage/post/vernal, ep_003 harbour, ep_004 backstage):
-//  - Cached procedural CanvasTexture sets with wood grain, wallpaper stripes, mortar brick & dust specks
-//  - 2048x1448 vintage road map texture (AGLOE General Store!) + newspaper + contract textures
-//  - Atmospheric depth: skyDome25D, parallaxHillRing, duskSkylineParallax, animatedWaterPlane
-//  - Practical warm lights: bankerDeskLamp, warmWallSconce, vanityMirrorBulbs
-//  - Signature animated hero props (strictly stateless update(t/u) per A4!):
-//      * glassCandyBowl3D (70 colorful M&Ms + brown candies + stateless updateSpill(u))
-//      * facetedSteamship3D (Plimsoll ⊖ mark, funnels, smoke puffs, updateWave(t, storm))
-//      * vintageParcelScale (brass dial + tray)
-//      * spokedWagon3D (western/postal wooden wagon)
-//  - 7 richly framed angled (14°–20°) hybrid 2.5D sets with distinct palettes & set.context (A2):
-//      phong_ban_do | hau_truong | buu_dien | ngan_hang_co | cang_bien | nghi_vien | nha_tu
-//  - buildTabletopPropInsert3D(propKey, labelText) for dramatic macro prop cut-in shots!
-
+// Module 2B — Authentic @engine/kit Spatial 2.5D Sets for 3D Story Video Studio (v6.0.0)
+// Directly modeled on stickman-shorts-engine episodes ep_001..ep_005:
+//  - Strict real-world Z-layering: z_foreground_table_or_bars > z_character_marks > z_back_wall
+//  - Smooth painted hillTexture parallaxRings (ZERO polygon cone pyramids!)
+//  - In-set 3D macro camera anchors (keep room, walls, lighting & characters alive!)
+//  - Strictly stateless updateState({ t, u, ev, idx, events, propKey, isFrozen }) (A4)
+//  - 9 complete sets:
+//      hau_truong | phong_ban_do | nga_tu_agloe | ngan_hang_co | buu_dien |
+//      cang_bien | nghi_vien | nha_tu | sieu_thi_dien_may
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import * as K from "./kit25d.js";
 
-const RBOX = (w, h, d, r = 0.03) => new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w * 0.4, h * 0.4, d * 0.4));
-const TEX_CACHE = new Map();
+const T = THREE;
+const clamp = K.clamp;
+const smooth = K.smooth;
+const lerp = K.lerp;
 
-function seededRng(seed) {
-  let s = (seed * 1664525 + 1013904223) >>> 0;
-  return () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
-}
-
-function makeCanvasTex(key, w, h, draw, { repeat = [1, 1], srgb = true } = {}) {
-  const fullKey = `${key}|${w}x${h}|${repeat[0]}x${repeat[1]}`;
-  if (TEX_CACHE.has(fullKey)) return TEX_CACHE.get(fullKey);
-  const c = document.createElement("canvas");
-  c.width = w; c.height = h;
-  draw(c.getContext("2d"), w, h);
-  const tex = new THREE.CanvasTexture(c);
-  if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(repeat[0], repeat[1]);
-  tex.anisotropy = 4;
-  TEX_CACHE.set(fullKey, tex);
-  return tex;
-}
-
-export function woodPlanks25DTex(base = "#7D5636", dark = "#52351E", repeat = [3, 3]) {
-  return makeCanvasTex(`wood25d:${base}:${dark}`, 512, 512, (ctx, w, h) => {
-    const r = seededRng(41);
-    ctx.fillStyle = base; ctx.fillRect(0, 0, w, h);
-    const rows = 8, rh = h / rows;
-    for (let i = 0; i < rows; i++) {
-      const y = i * rh;
-      ctx.fillStyle = i % 2 ? "rgba(255,240,210,0.06)" : "rgba(20,10,5,0.07)";
-      ctx.fillRect(0, y, w, rh);
-      for (let g = 0; g < 18; g++) {
-        ctx.fillStyle = r() > 0.5 ? dark : "rgba(255,220,175,0.12)";
-        ctx.globalAlpha = 0.16 + r() * 0.14;
-        ctx.fillRect(0, y + r() * rh, w, 1 + r() * 2.5);
-      }
-      ctx.globalAlpha = 1;
-      ctx.strokeStyle = dark; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
-      const jx = (i * 173 + 64) % w;
-      ctx.beginPath(); ctx.moveTo(jx, y); ctx.lineTo(jx, y + rh); ctx.stroke();
-    }
-  }, { repeat });
-}
-
-export function wallStripeFleurTex(base = "#4B3B45", stripe = "#3E2F39", motif = "#695561", repeat = [3, 1.5]) {
-  return makeCanvasTex(`fleur:${base}:${stripe}:${motif}`, 256, 256, (ctx, w, h) => {
-    ctx.fillStyle = base; ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = stripe;
-    for (let x = 0; x < w; x += 32) ctx.fillRect(x, 0, 14, h);
-    ctx.fillStyle = motif; ctx.globalAlpha = 0.36;
-    for (let y = 32; y < h; y += 64) {
-      for (let x = 23; x < w; x += 64) {
-        ctx.beginPath();
-        ctx.moveTo(x, y - 10); ctx.lineTo(x + 7, y); ctx.lineTo(x, y + 10); ctx.lineTo(x - 7, y);
-        ctx.closePath(); ctx.fill();
-      }
-    }
-    ctx.globalAlpha = 1;
-  }, { repeat });
-}
-
-export function mortarBrick25DTex(brick = "#8C4A32", mortar = "#C7B8A3", repeat = [4, 2]) {
-  return makeCanvasTex(`brick:${brick}:${mortar}`, 512, 256, (ctx, w, h) => {
-    const r = seededRng(77);
-    ctx.fillStyle = mortar; ctx.fillRect(0, 0, w, h);
-    const rows = 8, cols = 8, bw = w / cols, bh = h / rows;
-    for (let ry = 0; ry < rows; ry++) {
-      const off = (ry % 2) * (bw * 0.5);
-      for (let cx = -1; cx <= cols; cx++) {
-        const shade = (r() - 0.5) * 0.14;
-        ctx.fillStyle = brick;
-        ctx.fillRect(cx * bw + off + 3, ry * bh + 3, bw - 6, bh - 6);
-        ctx.fillStyle = shade > 0 ? `rgba(255,235,210,${shade})` : `rgba(20,10,8,${-shade})`;
-        ctx.fillRect(cx * bw + off + 3, ry * bh + 3, bw - 6, bh - 6);
-      }
-    }
-  }, { repeat });
-}
-
-export function speckGround25DTex(base = "#8E7A62", speck = "#5C4D3B", repeat = [4, 4]) {
-  return makeCanvasTex(`speck:${base}:${speck}`, 256, 256, (ctx, w, h) => {
-    const r = seededRng(91);
-    ctx.fillStyle = base; ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 420; i++) {
-      ctx.fillStyle = r() > 0.45 ? speck : "rgba(255,245,220,0.22)";
-      ctx.globalAlpha = 0.25 + r() * 0.35;
-      ctx.beginPath(); ctx.arc(r() * w, r() * h, 1 + r() * 3.5, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-  }, { repeat });
-}
-
-export function roadMap25DTexture(title = "CATSKILLS · 1937", fakeTown = "AGLOE") {
-  return makeCanvasTex(`roadmap:${title}:${fakeTown}`, 2048, 1448, (ctx, w, h) => {
-    const r = seededRng(1937);
-    ctx.fillStyle = "#ECE1C2"; ctx.fillRect(0, 0, w, h);
-    // Warm parchment vignette
-    const vg = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.25, w * 0.5, h * 0.5, w * 0.65);
-    vg.addColorStop(0, "rgba(255,250,232,0.1)"); vg.addColorStop(1, "rgba(130,98,60,0.34)");
-    ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
-    // Contour rings
-    ctx.strokeStyle = "rgba(138,108,74,0.28)"; ctx.lineWidth = 3;
-    for (let i = 0; i < 14; i++) {
-      const cx = 300 + r() * (w - 600), cy = 260 + r() * (h - 520), rad = 90 + r() * 200;
-      for (let k = 1; k <= 3; k++) {
-        ctx.beginPath(); ctx.ellipse(cx, cy, rad * k * 0.42, rad * k * 0.28, r(), 0, Math.PI * 2); ctx.stroke();
-      }
-    }
-    // River
-    ctx.strokeStyle = "#79A8BE"; ctx.lineWidth = 22; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(0, h * 0.72); ctx.bezierCurveTo(w * 0.3, h * 0.58, w * 0.58, h * 0.80, w, h * 0.44); ctx.stroke();
-    // Highway network
-    const roads = [
-      [[0, 320], [520, 480], [1040, 620], [1640, 420], [w, 290]],
-      [[240, 0], [520, 480], [760, 1020], [920, h]],
-      [[1040, 620], [1280, 920], [1780, 1180], [w, 1280]],
-      [[1040, 620], [1160, 260], [1340, 0]],
-    ];
-    for (const pts of roads) {
-      ctx.strokeStyle = "#C94A38"; ctx.lineWidth = 10;
-      ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
-      ctx.strokeStyle = "#F5E9C8"; ctx.lineWidth = 2.5;
-      ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
-    }
-    // Fold creases
-    ctx.strokeStyle = "rgba(80,58,34,0.22)"; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
-    // Fake town pin + red dashed circle!
-    const px = 1040, py = 620;
-    ctx.fillStyle = "#B8292F"; ctx.strokeStyle = "#291B24"; ctx.lineWidth = 6;
-    ctx.beginPath(); ctx.arc(px, py, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.setLineDash([20, 14]); ctx.strokeStyle = "#B8292F"; ctx.lineWidth = 8;
-    ctx.beginPath(); ctx.arc(px, py, 96, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-    ctx.font = "bold 74px Georgia, serif"; ctx.fillStyle = "#291B24"; ctx.textAlign = "center";
-    ctx.fillText(fakeTown, px, py - 118);
-    // Border & title cartouche
-    ctx.strokeStyle = "#3A2C22"; ctx.lineWidth = 18; ctx.strokeRect(36, 36, w - 72, h - 72);
-    ctx.fillStyle = "#F7EFE0"; ctx.fillRect(88, 86, 620, 150);
-    ctx.strokeStyle = "#3A2C22"; ctx.lineWidth = 8; ctx.strokeRect(88, 86, 620, 150);
-    ctx.fillStyle = "#291B24"; ctx.font = "bold 54px Georgia, serif"; ctx.textAlign = "left";
-    ctx.fillText(title, 120, 178);
-    // Compass rose
-    const rx = w - 210, ry = 210;
-    ctx.strokeStyle = "#3A2C22"; ctx.lineWidth = 6;
-    ctx.beginPath(); ctx.arc(rx, ry, 86, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = "#C94A38";
-    ctx.beginPath(); ctx.moveTo(rx, ry - 76); ctx.lineTo(rx + 20, ry); ctx.lineTo(rx, ry + 76); ctx.lineTo(rx - 20, ry); ctx.closePath(); ctx.fill(); ctx.stroke();
-  }, { repeat: [1, 1] });
-}
-
-export function newspaper25DTexture(headline = "COFFIN SHIPS EXPOSED!", sub = "HARBOUR BOARD CALLS EMERGENCY VOTE") {
-  return makeCanvasTex(`news:${headline}:${sub}`, 1024, 720, (ctx, w, h) => {
-    ctx.fillStyle = "#EFE7D2"; ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = "#291B24"; ctx.lineWidth = 10; ctx.strokeRect(26, 26, w - 52, h - 52);
-    ctx.fillStyle = "#291B24"; ctx.font = "bold 46px Georgia, serif"; ctx.textAlign = "center";
-    ctx.fillText("THE DAILY CHRONICLE", w / 2, 102);
-    ctx.fillRect(60, 122, w - 120, 8);
-    ctx.font = "bold 62px Impact, 'Arial Black', sans-serif";
-    ctx.fillStyle = "#B8292F";
-    ctx.fillText(headline.slice(0, 26), w / 2, 210);
-    ctx.fillStyle = "#291B24"; ctx.font = "bold 28px Georgia, serif";
-    ctx.fillText(sub.slice(0, 44), w / 2, 264);
-    ctx.fillStyle = "#8C7D68"; ctx.fillRect(80, 300, 420, 280);
-    ctx.strokeStyle = "#291B24"; ctx.lineWidth = 5; ctx.strokeRect(80, 300, 420, 280);
-    ctx.fillStyle = "#3A3129";
-    for (let i = 0; i < 12; i++) ctx.fillRect(540, 308 + i * 24, i === 11 ? 260 : 396, 10);
-    for (let i = 0; i < 3; i++) ctx.fillRect(80, 610 + i * 22, w - 160, 10);
-  }, { repeat: [1, 1] });
-}
-
-export function contract25DTexture(title = "RIDER · ARTICLE 126", clause = "NO BROWN M&M'S") {
-  return makeCanvasTex(`contract:${title}:${clause}`, 800, 1040, (ctx, w, h) => {
-    ctx.fillStyle = "#FAF3E2"; ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = "#291B24"; ctx.lineWidth = 10; ctx.strokeRect(32, 32, w - 64, h - 64);
-    ctx.fillStyle = "#291B24"; ctx.font = "bold 46px Georgia, serif"; ctx.textAlign = "center";
-    ctx.fillText(title, w / 2, 130);
-    ctx.fillStyle = "#5C4D42";
-    for (let i = 0; i < 8; i++) ctx.fillRect(90, 210 + i * 44, w - 180, 12);
-    // Highlighted rider clause
-    ctx.fillStyle = "rgba(255, 224, 96, 0.72)"; ctx.fillRect(72, 570, w - 144, 120);
-    ctx.strokeStyle = "#B8292F"; ctx.lineWidth = 6; ctx.strokeRect(72, 570, w - 144, 120);
-    ctx.fillStyle = "#B8292F"; ctx.font = "bold 44px 'Arial Black', sans-serif";
-    ctx.fillText(clause, w / 2, 646);
-    for (let i = 0; i < 3; i++) ctx.fillRect(90, 740 + i * 44, w - 260, 12);
-    // Red wax stamp
-    ctx.fillStyle = "#B8292F"; ctx.beginPath(); ctx.arc(w - 160, h - 140, 56, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#6E161A"; ctx.lineWidth = 6; ctx.stroke();
-  }, { repeat: [1, 1] });
-}
-
-export function makeSignTex(text, bg = "#2B2118", fg = "#F5DFB0", w = 768, h = 192, fs = 58) {
-  return makeCanvasTex(`sign:${text}:${bg}:${fg}`, w, h, (ctx, cw, ch) => {
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, cw, ch);
-    ctx.strokeStyle = fg; ctx.lineWidth = 10; ctx.strokeRect(10, 10, cw - 20, ch - 20);
-    ctx.fillStyle = fg; ctx.font = `bold ${fs}px Georgia, "Times New Roman", sans-serif`;
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    const lines = String(text).split("\n");
-    lines.forEach((ln, i) => ctx.fillText(ln, cw / 2, ch / 2 + (i - (lines.length - 1) / 2) * fs * 1.15));
-  }, { repeat: [1, 1] });
-}
-
-// ----------------------------------------------------------------------------- Atmospheric Builders
-
-export function skyDome25D(top = "#24344D", mid = "#58728F", bot = "#E8B685", radius = 48) {
-  const c = document.createElement("canvas");
-  c.width = 64; c.height = 512;
-  const ctx = c.getContext("2d");
-  const g = ctx.createLinearGradient(0, 0, 0, 512);
-  g.addColorStop(0.0, top); g.addColorStop(0.52, mid); g.addColorStop(0.76, bot); g.addColorStop(1.0, bot);
-  ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 512);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  const dome = new THREE.Mesh(
-    new THREE.SphereGeometry(radius, 24, 16),
-    new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, depthWrite: false })
-  );
-  dome.userData.noDepthFX = true;
-  return dome;
-}
-
-export function parallaxHillRing(radius = 28, color = 0x3D4C5E, height = 5.5) {
-  const g = new THREE.Group();
-  const r = seededRng(505);
-  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.95 });
-  for (let i = 0; i < 18; i++) {
-    const a = (i / 18) * Math.PI * 2;
-    const h = height * (0.65 + r() * 0.7);
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(4.5 + r() * 3, h, 7), mat);
-    cone.position.set(Math.sin(a) * radius, h * 0.42, Math.cos(a) * radius);
-    cone.rotation.y = r() * Math.PI;
-    g.add(cone);
-  }
-  return g;
-}
-
-export function duskSkylineParallax(z = -15) {
-  const g = new THREE.Group();
-  const r = seededRng(88);
-  const bMat = new THREE.MeshStandardMaterial({ color: 0x262B38, roughness: 0.9 });
-  const winMat = new THREE.MeshBasicMaterial({ color: 0xFFD98A });
-  for (let i = -8; i <= 8; i++) {
-    const bw = 1.6 + r() * 1.4, bh = 3.5 + r() * 5.8;
-    const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 1.4), bMat);
-    b.position.set(i * 2.1, bh * 0.5 - 0.1, z - r() * 4);
-    g.add(b);
-    for (let wy = 0.8; wy < bh - 0.6; wy += 0.9) {
-      if (r() > 0.35) {
-        const w = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.32), winMat);
-        w.position.set(b.position.x + (r() - 0.5) * bw * 0.5, wy, b.position.z + 0.72);
-        g.add(w);
-      }
-    }
-  }
-  return g;
-}
-
-export function animatedWaterPlane(w = 48, d = 32, color = 0x2D5268) {
-  const geo = new THREE.PlaneGeometry(w, d, 24, 16);
-  geo.rotateX(-Math.PI / 2);
-  const pos = geo.attributes.position;
-  const baseY = new Float32Array(pos.count);
-  for (let i = 0; i < pos.count; i++) baseY[i] = pos.getY(i);
-  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.24, metalness: 0.18, flatShading: true });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.receiveShadow = true;
-  mesh.userData.updateWater = (t, storm = 0) => {
-    const amp = 0.08 + storm * 0.22;
-    for (let i = 0; i < pos.count; i++) {
-      const px = pos.getX(i), pz = pos.getZ(i);
-      pos.setY(i, baseY[i] + Math.sin(px * 0.55 + t * 2.1) * amp + Math.cos(pz * 0.72 + t * 1.6) * amp * 0.65);
-    }
-    pos.needsUpdate = true;
-    geo.computeVertexNormals();
-  };
-  return mesh;
-}
-
-// ----------------------------------------------------------------------------- Practical Warm Lights
-
-export function bankerDeskLamp(x = 0, y = 0, z = 0, shadeColor = 0x1F6B48) {
-  const g = new THREE.Group();
+function grp(parent, x = 0, y = 0, z = 0, name = "") {
+  const g = new T.Group();
   g.position.set(x, y, z);
-  const brass = new THREE.MeshStandardMaterial({ color: 0xC8A14B, roughness: 0.35, metalness: 0.65 });
-  g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.05, 16), brass));
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.42, 10), brass);
-  stem.position.y = 0.22; g.add(stem);
-  const shade = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.09, 0.18, 0.14, 16, 1, false, 0, Math.PI),
-    new THREE.MeshStandardMaterial({ color: shadeColor, emissive: shadeColor, emissiveIntensity: 0.45, roughness: 0.3, side: THREE.DoubleSide })
-  );
-  shade.rotation.z = Math.PI * 0.5; shade.position.set(0, 0.44, 0.05);
-  g.add(shade);
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), new THREE.MeshBasicMaterial({ color: 0xFFF2C8 }));
-  bulb.position.set(0, 0.40, 0.05); g.add(bulb);
-  const pt = new THREE.PointLight(0xFFD28C, 2.2, 5.5, 2);
-  pt.position.set(0, 0.36, 0.08);
-  g.add(pt);
+  if (name) g.name = name;
+  parent.add(g);
   return g;
 }
 
-export function warmWallSconce(x, y, z, rotY = 0) {
-  const g = new THREE.Group();
-  g.position.set(x, y, z); g.rotation.y = rotY;
-  const plate = new THREE.Mesh(RBOX(0.16, 0.28, 0.05, 0.02), new THREE.MeshStandardMaterial({ color: 0xB88E3E, metalness: 0.5, roughness: 0.4 }));
-  g.add(plate);
-  const globe = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), new THREE.MeshBasicMaterial({ color: 0xFFE6B0 }));
-  globe.position.set(0, 0.06, 0.10); g.add(globe);
-  return g;
+function addBox(parent, x, y, z, w, h, d, col, shadow = true, solid = false) {
+  const m = K.box(w, h, d, col && col.isMaterial ? col : K.mat(col), { pos: [x, y, z], cast: shadow, receive: true, solid });
+  parent.add(m);
+  return m;
 }
 
-export function vanityMirrorBulbs(w = 2.4, h = 1.45) {
-  const g = new THREE.Group();
-  const frame = new THREE.Mesh(RBOX(w + 0.18, h + 0.18, 0.10, 0.03), new THREE.MeshStandardMaterial({ color: 0x4A2E20, roughness: 0.6 }));
-  g.add(frame);
-  const mirror = new THREE.Mesh(
-    new THREE.PlaneGeometry(w, h),
-    new THREE.MeshStandardMaterial({ color: 0x3A4154, roughness: 0.14, metalness: 0.55 })
-  );
-  mirror.position.z = 0.056; g.add(mirror);
-  const bGeo = new THREE.SphereGeometry(0.055, 10, 8);
-  const bMat = new THREE.MeshBasicMaterial({ color: 0xFFE6AA });
-  for (let i = 0; i < 7; i++) {
-    const bx = -w * 0.46 + (i / 6) * w * 0.92;
-    for (const by of [h * 0.5 + 0.04, -h * 0.5 - 0.04]) {
-      const b = new THREE.Mesh(bGeo, bMat); b.position.set(bx, by, 0.08); g.add(b);
-    }
-  }
-  for (let i = 1; i < 4; i++) {
-    const by = -h * 0.5 + (i / 4) * h;
-    for (const bx of [-w * 0.5 - 0.04, w * 0.5 + 0.04]) {
-      const b = new THREE.Mesh(bGeo, bMat); b.position.set(bx, by, 0.08); g.add(b);
-    }
-  }
-  return g;
+function addSign(parent, x, y, z, w, h, text, bg = "#2B2118", fg = "#F5E2B2", font = "bold 120px Georgia") {
+  const s = K.signBoard({ pos: [x, y, z], w, h, text, bg, color: fg, font, emissive: 0.28 });
+  parent.add(s);
+  return s;
 }
 
-// ----------------------------------------------------------------------------- Hero Animated Props (Stateless per A4!)
-
-export function glassCandyBowl3D(x = 0, y = 0, z = 0) {
-  const g = new THREE.Group();
-  g.position.set(x, y, z);
-  const bowlPivot = new THREE.Group();
-  g.add(bowlPivot);
-
-  const glass = new THREE.Mesh(
-    new THREE.LatheGeometry([
-      new THREE.Vector2(0.00, 0.00), new THREE.Vector2(0.18, 0.00),
-      new THREE.Vector2(0.28, 0.08), new THREE.Vector2(0.32, 0.22),
-      new THREE.Vector2(0.29, 0.23), new THREE.Vector2(0.25, 0.09),
-      new THREE.Vector2(0.16, 0.02), new THREE.Vector2(0.00, 0.02),
-    ], 20),
-    new THREE.MeshPhysicalMaterial({ color: 0xEEF6FF, transparent: true, opacity: 0.44, roughness: 0.08, side: THREE.DoubleSide })
-  );
-  bowlPivot.add(glass);
-
-  // 70 M&M candies including prominent brown candies!
-  const palette = [0xD92B2B, 0xF5C428, 0x269E4B, 0x2574D9, 0xF27D24, 0x5C331A];
-  const r = seededRng(1980);
-  const candyGeo = new THREE.SphereGeometry(0.036, 10, 8);
-  candyGeo.scale(1.0, 0.54, 1.0);
-  const candies = [];
-  for (let i = 0; i < 70; i++) {
-    const col = i < 14 ? 0x5C331A : palette[i % 5];
-    const m = new THREE.Mesh(candyGeo, new THREE.MeshStandardMaterial({ color: col, roughness: 0.28 }));
-    const rad = Math.sqrt(r()) * 0.21;
-    const ang = r() * Math.PI * 2;
-    const home = new THREE.Vector3(Math.cos(ang) * rad, 0.055 + (i / 70) * 0.145, Math.sin(ang) * rad);
-    const spill = new THREE.Vector3(
-      0.38 + r() * 0.95,
-      0.018,
-      (r() - 0.5) * 0.85
-    );
-    const delay = r() * 0.28;
-    m.position.copy(home);
-    m.rotation.set(r() * 3, r() * 3, r() * 3);
-    g.add(m);
-    candies.push({ m, home, spill, delay, spin: (r() - 0.5) * 8 });
-  }
-
-  // Strictly stateless spill updater (A4): calling updateSpill(0) resets 100%!
-  const updateSpill = (uRaw) => {
-    const u = Math.max(0, Math.min(1, uRaw || 0));
-    const bowlT = Math.min(1, u * 1.9);
-    bowlPivot.rotation.z = -bowlT * 1.48;
-    bowlPivot.position.x = bowlT * 0.14;
-    bowlPivot.position.y = bowlT * 0.06;
-    for (const c of candies) {
-      if (u <= 0.001) {
-        c.m.position.copy(c.home);
-        c.m.rotation.x = 0;
-      } else {
-        const k = Math.max(0, Math.min(1, (u - c.delay) / 0.65));
-        const ease = 1 - Math.pow(1 - k, 2.2);
-        const arc = Math.sin(Math.min(1, k) * Math.PI) * 0.18;
-        c.m.position.lerpVectors(c.home, c.spill, ease);
-        c.m.position.y += arc;
-        c.m.rotation.x = ease * c.spin;
+function makePaperCardTex(key, title, lines, stamp = "", bg = "#F7F1E2", ink = "#221D29", accent = "#962F47") {
+  return K.canvasTexture("card25d:" + key, 768, 960, (c, w, h) => {
+    c.fillStyle = bg; c.fillRect(0, 0, w, h);
+    c.strokeStyle = "#3A2C22"; c.lineWidth = 10; c.strokeRect(24, 24, w - 48, h - 48);
+    c.fillStyle = accent; c.font = "bold 54px Georgia"; c.textAlign = "center";
+    c.fillText(title, w / 2, 118, w - 96);
+    c.fillRect(72, 152, w - 144, 6);
+    c.fillStyle = ink; c.textAlign = "left"; c.font = "bold 44px Georgia";
+    lines.forEach((ln, i) => {
+      if (i === lines.length - 1 && ln.includes("NO BROWN")) {
+        c.fillStyle = "rgba(255,224,96,0.75)";
+        c.fillRect(58, 224 + i * 74 - 42, w - 116, 68);
+        c.strokeStyle = accent; c.lineWidth = 5;
+        c.strokeRect(58, 224 + i * 74 - 42, w - 116, 68);
+        c.fillStyle = accent;
       }
+      c.fillText(ln, 76, 224 + i * 74, w - 152);
+    });
+    if (stamp) {
+      c.save(); c.translate(w - 220, h - 190); c.rotate(-0.22);
+      c.strokeStyle = accent; c.lineWidth = 9;
+      c.strokeRect(-140, -48, 280, 96);
+      c.fillStyle = accent; c.font = "bold 44px Arial"; c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillText(stamp, 0, 2);
+      c.restore();
     }
-  };
-  updateSpill(0);
-  return { group: g, updateSpill };
-}
-
-export function facetedSteamship3D(x = 0, y = 0, z = -1.2) {
-  const g = new THREE.Group();
-  g.position.set(x, y, z);
-  const hull = new THREE.Mesh(
-    new THREE.BoxGeometry(4.6, 0.88, 1.32),
-    new THREE.MeshStandardMaterial({ color: 0x262936, roughness: 0.72, flatShading: true })
-  );
-  hull.position.y = 0.44; hull.castShadow = true; g.add(hull);
-  const redKeel = new THREE.Mesh(
-    new THREE.BoxGeometry(4.56, 0.24, 1.34),
-    new THREE.MeshStandardMaterial({ color: 0x9C2B2B, roughness: 0.68 })
-  );
-  redKeel.position.y = 0.12; g.add(redKeel);
-  const deck = new THREE.Mesh(RBOX(3.4, 0.46, 1.05, 0.04), new THREE.MeshStandardMaterial({ color: 0xD8CCB8, roughness: 0.75 }));
-  deck.position.set(-0.2, 1.10, 0); g.add(deck);
-
-  // Signature Plimsoll Load Line (⊖) decals on hull sides facing camera (clear of center actors!)
-  const plimTex = makeCanvasTex("plimsoll_mark", 256, 256, (ctx, w, h) => {
-    ctx.clearRect(0, 0, w, h);
-    ctx.strokeStyle = "#F5F2EA"; ctx.lineWidth = 18;
-    ctx.beginPath(); ctx.arc(w / 2, h / 2, 62, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(22, h / 2); ctx.lineTo(w - 22, h / 2); ctx.stroke();
-  }, { repeat: [1, 1] });
-  const plimMat = new THREE.MeshBasicMaterial({ map: plimTex, transparent: true });
-  for (const px of [-1.18, 1.18]) {
-    const plim = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.58), plimMat);
-    plim.position.set(px, 0.50, 0.68);
-    g.add(plim);
-  }
-
-  // Two smoky funnels
-  const puffs = [];
-  for (const fx of [-0.65, 0.28]) {
-    const f = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.21, 1.05, 12), new THREE.MeshStandardMaterial({ color: 0xB8462E, roughness: 0.55 }));
-    f.position.set(fx, 1.72, 0); g.add(f);
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.186, 0.188, 0.22, 12), new THREE.MeshStandardMaterial({ color: 0x1D1A22 }));
-    band.position.set(fx, 2.08, 0); g.add(band);
-    for (let i = 0; i < 4; i++) {
-      const p = new THREE.Mesh(new THREE.SphereGeometry(0.18 + i * 0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xD8DCE0, transparent: true, opacity: 0.55 }));
-      g.add(p);
-      puffs.push({ m: p, fx, i });
-    }
-  }
-  const updateWave = (t, storm = 0) => {
-    g.position.y = y + Math.sin(t * 1.45) * (0.06 + storm * 0.14);
-    g.rotation.z = Math.sin(t * 1.05) * (0.025 + storm * 0.06);
-    for (const p of puffs) {
-      const ph = ((t * 0.55 + p.i * 0.25) % 1);
-      p.m.position.set(p.fx - ph * 1.45, 2.28 + ph * 1.15, 0);
-      p.m.scale.setScalar(0.65 + ph * 1.35);
-      p.m.material.opacity = (1 - ph) * 0.52;
-    }
-  };
-  updateWave(0, 0);
-  return { group: g, updateWave };
-}
-
-export function vintageParcelScale(x = 0, y = 0, z = 0) {
-  const g = new THREE.Group();
-  g.position.set(x, y, z);
-  const iron = new THREE.MeshStandardMaterial({ color: 0x3D2B24, roughness: 0.5, metalness: 0.4 });
-  g.add(new THREE.Mesh(RBOX(0.46, 0.12, 0.42, 0.02), iron));
-  const body = new THREE.Mesh(RBOX(0.28, 0.34, 0.24, 0.03), iron);
-  body.position.y = 0.22; g.add(body);
-  const dialTex = makeCanvasTex("scale_dial", 128, 128, (ctx, w, h) => {
-    ctx.fillStyle = "#F5E9CE"; ctx.beginPath(); ctx.arc(w / 2, h / 2, 58, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#291B24"; ctx.lineWidth = 6; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(w / 2, h / 2); ctx.lineTo(w / 2 + 28, h / 2 - 22); ctx.stroke();
-  }, { repeat: [1, 1] });
-  const dial = new THREE.Mesh(new THREE.CircleGeometry(0.11, 20), new THREE.MeshBasicMaterial({ map: dialTex }));
-  dial.position.set(0, 0.24, 0.126); g.add(dial);
-  const tray = new THREE.Mesh(RBOX(0.42, 0.03, 0.38, 0.01), new THREE.MeshStandardMaterial({ color: 0xC8A14B, metalness: 0.55, roughness: 0.35 }));
-  tray.position.y = 0.42; g.add(tray);
-  return g;
-}
-
-export function spokedWagon3D(x = 0, y = 0, z = 0) {
-  const g = new THREE.Group();
-  g.position.set(x, y, z);
-  const wood = new THREE.MeshStandardMaterial({ color: 0x6E482C, roughness: 0.8 });
-  const bed = new THREE.Mesh(RBOX(2.4, 0.48, 1.25, 0.04), wood);
-  bed.position.y = 0.82; bed.castShadow = true; g.add(bed);
-  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x422A19, roughness: 0.78 });
-  for (const wx of [-0.88, 0.88]) {
-    for (const wz of [-0.66, 0.66]) {
-      const w = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.055, 8, 16), wheelMat);
-      w.position.set(wx, 0.46, wz); g.add(w);
-    }
-  }
-  return g;
-}
-
-// ----------------------------------------------------------------------------- 7 Hybrid 2.5D Sets (Angled 14°–20° + Distinct Palettes + Context A2)
-
-function addRoomShell(root, { w = 13, h = 6.2, d = 10, wallTex, floorTex, wainscot = 0x3D2A20, trim = 0x261B16 }) {
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.72 }));
-  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; root.add(floor);
-  const backMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.86 });
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(w, h), backMat);
-  back.position.set(0, h / 2, -d / 2 + 0.05); back.receiveShadow = true; root.add(back);
-  for (const sx of [-1, 1]) {
-    const sw = new THREE.Mesh(new THREE.PlaneGeometry(d, h), backMat);
-    sw.position.set(sx * w / 2, h / 2, 0); sw.rotation.y = -sx * Math.PI / 2;
-    root.add(sw);
-  }
-  const rail = new THREE.Mesh(new THREE.BoxGeometry(w, 1.15, 0.08), new THREE.MeshStandardMaterial({ color: wainscot, roughness: 0.75 }));
-  rail.position.set(0, 0.58, -d / 2 + 0.08); root.add(rail);
-  const cap = new THREE.Mesh(new THREE.BoxGeometry(w, 0.10, 0.14), new THREE.MeshStandardMaterial({ color: trim, roughness: 0.6 }));
-  cap.position.set(0, 1.18, -d / 2 + 0.10); root.add(cap);
-}
-
-// 1. Cartographer's Drafting Office (Agloe / Fake Town)
-export function buildPhongBanDo(root) {
-  addRoomShell(root, {
-    wallTex: wallStripeFleurTex("#565D4E", "#485041", "#7E8468"),
-    floorTex: woodPlanks25DTex("#6E4E34", "#47301E", [4, 3]),
-    wainscot: 0x3D2E22, trim: 0x261B14,
+    // Faux body lines at bottom
+    c.fillStyle = "rgba(40,32,28,0.28)";
+    for (let i = 0; i < 4; i++) c.fillRect(76, 620 + i * 42, i === 3 ? w * 0.45 : w - 152, 12);
   });
-  const wallMap = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 2.5), new THREE.MeshStandardMaterial({ map: roadMap25DTexture("NEW YORK STATE", "AGLOE") }));
-  wallMap.position.set(0, 3.25, -4.85); root.add(wallMap);
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.52), new THREE.MeshBasicMaterial({ map: makeSignTex("AGLOE GENERAL STORE", "#3D2B1F", "#F2D492", 512, 112, 34) }));
-  sign.position.set(-3.4, 3.6, -4.84); root.add(sign);
-
-  // Angled drafting table (16° — Lesson L004!)
-  const desk = new THREE.Group();
-  desk.position.set(0, 0, -1.65); desk.rotation.y = 0.28;
-  const top = new THREE.Mesh(RBOX(3.4, 0.12, 1.55, 0.03), new THREE.MeshStandardMaterial({ map: woodPlanks25DTex("#8E6138", "#613F20", [2, 1]), roughness: 0.62 }));
-  top.position.y = 1.02; top.castShadow = true; top.receiveShadow = true; desk.add(top);
-  const mapSheet = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.15), new THREE.MeshStandardMaterial({ map: roadMap25DTexture("CATSKILLS · 1937", "AGLOE") }));
-  mapSheet.rotation.x = -Math.PI / 2; mapSheet.position.set(-0.2, 1.088, 0.05); desk.add(mapSheet);
-  for (const lx of [-1.45, 1.45]) for (const lz of [-0.6, 0.6]) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.02, 0.12), new THREE.MeshStandardMaterial({ color: 0x3D291C }));
-    leg.position.set(lx, 0.51, lz); desk.add(leg);
-  }
-  desk.add(bankerDeskLamp(1.18, 1.08, -0.35));
-  root.add(desk);
-  return { clock: null, context: "drafting_office", hasSign: true };
 }
 
-// 2. Rock Concert Backstage Dressing Room (Van Halen Brown M&M's!)
+function addRoomLighting(root, { sky = "#FFD8B8", ground = "#5B3B3A", hemi = 1.05, keyPos = [4.5, 6.2, 5.0], keyColor = "#FFF2D6", keyInt = 1.75 } = {}) {
+  root.add(new T.HemisphereLight(sky, ground, hemi));
+  const key = new T.DirectionalLight(keyColor, keyInt);
+  key.position.set(keyPos[0], keyPos[1], keyPos[2]);
+  key.castShadow = false;
+  root.add(key);
+}
+
+// =============================================================================
+// 1. HAU TRUONG — Backstage Dressing Room (ep_004: Van Halen Brown M&M's)
+// =============================================================================
 export function buildHauTruong(root) {
-  addRoomShell(root, {
-    wallTex: wallStripeFleurTex("#422D38", "#35222C", "#6E4A5C"),
-    floorTex: woodPlanks25DTex("#5C3D2E", "#3D261C", [4, 3]),
-    wainscot: 0x2B1D24, trim: 0x1A1116,
-  });
-  const mirror = vanityMirrorBulbs(2.9, 1.55);
-  mirror.position.set(-1.1, 2.72, -4.84); root.add(mirror);
-  const poster = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.0), new THREE.MeshBasicMaterial({ map: makeSignTex("LIVE\n1980\nTOUR", "#8C222A", "#F7D358", 320, 440, 56) }));
-  poster.position.set(2.9, 2.85, -4.84); root.add(poster);
-  root.add(warmWallSconce(-3.6, 2.95, -4.82));
-  root.add(warmWallSconce(4.2, 2.95, -4.82));
+  const s = grp(root, 0, 0, 0, "set_hau_truong");
+  const wTex = K.wallTex("ht_wall_v6", "#563858", "#4B2F4D");
+  wTex.wrapS = wTex.wrapT = T.RepeatWrapping; wTex.repeat.set(3.5, 1.5);
+  s.add(K.roomShell({ w: 9.6, d: 8.6, h: 3.6, center: [0, 0, 1.45], wallTex: wTex, floorColor: "#683445", ceiling: true }));
 
-  // Angled vanity counter (14°) + animated glass M&M bowl (stateless updateSpill!)
-  const counter = new THREE.Group();
-  counter.position.set(0, 0, -1.75); counter.rotation.y = -0.22;
-  const top = new THREE.Mesh(RBOX(3.6, 0.14, 1.15, 0.03), new THREE.MeshStandardMaterial({ color: 0x4A3229, roughness: 0.45 }));
-  top.position.y = 0.96; top.castShadow = true; top.receiveShadow = true; counter.add(top);
-  const base = new THREE.Mesh(RBOX(3.4, 0.92, 0.98, 0.02), new THREE.MeshStandardMaterial({ color: 0x2D1E1A, roughness: 0.65 }));
-  base.position.y = 0.46; counter.add(base);
-  const candyBowl = glassCandyBowl3D(0.25, 1.03, 0.08);
-  counter.add(candyBowl.group);
-  root.add(counter);
-
-  return { clock: null, context: "backstage", hasSign: true, updateSpill: candyBowl.updateSpill };
-}
-
-// 3. Vintage Post Office (Bank of Vernal Parcel Post!)
-export function buildBuuDien(root) {
-  addRoomShell(root, {
-    wallTex: wallStripeFleurTex("#5B4636", "#4D3B2C", "#7F654F"),
-    floorTex: woodPlanks25DTex("#876340", "#5C4026", [4, 3]),
-    wainscot: 0x3D2A1C, trim: 0x261A10,
-  });
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 0.85), new THREE.MeshBasicMaterial({ map: makeSignTex("BANK OF VERNAL · PARCEL POST", "#2B2118", "#F2CE74", 768, 160, 42) }));
-  sign.position.set(0, 4.05, -4.84); root.add(sign);
-  // Mail cubbies
-  for (let gx = -2.2; gx <= 2.2; gx += 1.1) {
-    root.add(new THREE.Mesh(RBOX(0.08, 1.6, 0.35, 0.01), new THREE.MeshStandardMaterial({ color: 0x4A311E })).translateX(gx).translateY(2.2).translateZ(-4.7));
+  // Vanity mirror + 18 glowing tungsten bulbs behind characters (z = -2.35)
+  addBox(s, 0, 1.88, -2.42, 2.95, 2.58, 0.14, "#302337", true, true);
+  addBox(s, 0, 1.88, -2.33, 2.60, 2.24, 0.06, K.mat("#7A8B9E", { roughness: 0.25, metalness: 0.35 }), false);
+  const bulbMat = K.mat("#FFEAAA", { emissive: "#FFBA4F", emissiveIntensity: 1.35, roughness: 0.2 });
+  for (let j = -4; j <= 4; j++) {
+    for (const d of [-1, 1]) {
+      const b = K.mesh(new T.SphereGeometry(0.068, 12, 8), bulbMat, { pos: [d * 1.38, 1.88 + j * 0.265, -2.29], cast: false });
+      s.add(b);
+    }
   }
-  const counter = new THREE.Group();
-  counter.position.set(0, 0, -1.65); counter.rotation.y = 0.24;
-  const top = new THREE.Mesh(RBOX(3.8, 0.14, 1.2, 0.03), new THREE.MeshStandardMaterial({ map: woodPlanks25DTex("#946B43", "#614426", [2, 1]) }));
-  top.position.y = 1.0; top.castShadow = true; counter.add(top);
-  const body = new THREE.Mesh(RBOX(3.6, 0.96, 1.02, 0.02), new THREE.MeshStandardMaterial({ color: 0x573B26, roughness: 0.72 }));
-  body.position.y = 0.48; counter.add(body);
-  counter.add(vintageParcelScale(-0.85, 1.07, 0));
-  const parcel = new THREE.Mesh(RBOX(0.55, 0.42, 0.45, 0.02), new THREE.MeshStandardMaterial({ map: mortarBrick25DTex("#B88E58", "#8A6538", [1, 1]), roughness: 0.88 }));
-  parcel.position.set(0.45, 1.28, 0.05); parcel.castShadow = true; counter.add(parcel);
-  root.add(counter);
-  return { clock: null, context: "post_office", hasSign: true };
-}
+  s.add(K.door({ pos: [-2.45, 0, -2.79] }));
+  const board = addSign(s, 0, 2.38, -2.22, 2.0, 0.44, "VAN HALEN  •  1980", "#652D43", "#FFEAB8");
+  const pinkSpot = new T.PointLight("#FF6D94", 2.8, 5.2, 1.4);
+  pinkSpot.position.set(1.9, 2.45, -1.0);
+  s.add(pinkSpot);
+  const warmFront = new T.PointLight("#FFE1B0", 1.8, 6.0, 1.4);
+  warmFront.position.set(-0.6, 2.35, 1.8);
+  s.add(warmFront);
+  addRoomLighting(s, { sky: "#F2C6DC", ground: "#522E3D", hemi: 0.92, keyPos: [2.2, 4.4, 4.8], keyInt: 1.45 });
 
-// 4. Historic Brick Bank & Western Street
-export function buildNganHangCo(root) {
-  root.add(skyDome25D("#4E6C91", "#8DA6BF", "#F2C894"));
-  root.add(parallaxHillRing(28, 0x6E5B48, 6.2));
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(42, 34), new THREE.MeshStandardMaterial({ map: speckGround25DTex("#A38969", "#6E5840", [6, 5]), roughness: 0.92 }));
-  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; root.add(ground);
+  // Foreground red carpet where the swiped bowl lands upside-down (z = 2.48)
+  s.add(K.box(5.6, 0.02, 2.2, K.mat("#873449"), { pos: [0, 0.01, 2.52], cast: false }));
 
-  const bank = new THREE.Mesh(RBOX(6.4, 4.8, 3.2, 0.05), new THREE.MeshStandardMaterial({ map: mortarBrick25DTex("#8E4230", "#CFC2AE", [4, 3]), roughness: 0.84 }));
-  bank.position.set(-1.2, 2.4, -5.2); bank.castShadow = true; bank.receiveShadow = true; root.add(bank);
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.82), new THREE.MeshBasicMaterial({ map: makeSignTex("BANK OF VERNAL", "#291E18", "#F4D688", 768, 150, 56) }));
-  sign.position.set(-1.2, 4.15, -3.56); root.add(sign);
-  const door = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.35, 0.14), new THREE.MeshStandardMaterial({ color: 0x3D2618 }));
-  door.position.set(-1.2, 1.18, -3.56); root.add(door);
-  root.add(spokedWagon3D(3.6, 0, -2.8));
-  return { clock: null, context: "western_street", hasSign: true };
-}
+  // FOREGROUND TABLE AT z = +1.17 (characters stand BEHIND at z = +0.15!)
+  const tableZ = 1.17;
+  const tbl = grp(s, 0, 0, tableZ, "backstage_table");
+  tbl.add(K.table({ pos: [0, 0, 0], w: 2.28, d: 1.06, h: 0.76, color: "#985C49" }));
 
-// 5. Foggy Victorian Harbour (Plimsoll Line / Coffin Ships!)
-export function buildCangBien(root) {
-  root.add(skyDome25D("#243242", "#4B6278", "#C8B8A2"));
-  root.add(duskSkylineParallax(-18));
-  const water = animatedWaterPlane(52, 34, 0x26485E);
-  water.position.y = -0.35; root.add(water);
-  const pier = new THREE.Mesh(RBOX(14, 0.42, 6.2, 0.04), new THREE.MeshStandardMaterial({ map: woodPlanks25DTex("#614732", "#3A281A", [6, 3]), roughness: 0.82 }));
-  pier.position.set(0, -0.05, 1.6); pier.receiveShadow = true; root.add(pier);
-  // Bollards
-  for (const bx of [-3.6, 3.6]) {
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.62, 10), new THREE.MeshStandardMaterial({ color: 0x2E2A2D, roughness: 0.6, metalness: 0.35 }));
-    b.position.set(bx, 0.45, -1.0); b.castShadow = true; root.add(b);
+  // Glass candy bowl packed with 70 glossy M&Ms (stateless spill physics!)
+  const bowl = grp(s, 0.0, 0.766, tableZ, "candy_bowl");
+  const glassDome = K.mesh(
+    new T.SphereGeometry(0.34, 40, 20, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
+    new T.MeshStandardMaterial({ color: "#A8E0FF", roughness: 0.14, metalness: 0.25, opacity: 0.30, transparent: true, side: T.DoubleSide, depthWrite: false }),
+    { pos: [0, 0.25, 0], cast: false }
+  );
+  bowl.add(glassDome);
+  bowl.add(K.mesh(new T.TorusGeometry(0.338, 0.013, 10, 44), K.mat("#D8ECF6", { roughness: 0.2 }), { pos: [0, 0.25, 0], rot: [Math.PI / 2, 0, 0], cast: false }));
+  bowl.scale.y = 0.76;
+
+  const BROWN = [0, 7, 12, 18];
+  const pieces = [];
+  const r = K.rng("mnm_v6");
+  const cols = ["#E52937", "#009EF0", "#FCCA26", "#33BA58", "#F26C1D"];
+  const candyGeo = new T.SphereGeometry(0.044, 16, 10);
+  const candyMats = cols.map((c) => K.mat(c, { roughness: 0.28 }));
+  const brownMat = K.mat("#612713", { roughness: 0.28 });
+  for (let i = 0; i < 70; i++) {
+    const a = i * 2.39996;
+    const d = i < 44 ? 0.0435 * Math.sqrt(i) : 0.050 * Math.sqrt(i - 43);
+    const x = d * Math.cos(a), z = d * Math.sin(a), y = i < 44 ? 0.258 - 0.046 * d : 0.155;
+    const isBrown = BROWN.includes(i);
+    const m = new T.Mesh(candyGeo, isBrown ? brownMat : candyMats[i % cols.length]);
+    m.scale.y = 0.65;
+    m.position.set(x, y + (isBrown ? 0.028 : 0), z);
+    m.rotation.set(r() * 0.6, r() * 6, r() * 0.6);
+    m.castShadow = true;
+    s.add(m);
+    pieces.push({ m, x, y: m.position.y, z, vx: r() * 1.65 - 0.72, vz: r() * 1.0 + 0.52, h: r() * 0.34 + 0.12, f: r() * 0.14, isBrown });
   }
-  const ship = facetedSteamship3D(0.2, -0.06, -4.1);
-  root.add(ship.group);
+
+  // White saucer for picked brown M&Ms (right side of foreground table)
+  const saucer = grp(s, 0.62, 0.766, tableZ + 0.08, "saucer");
+  saucer.add(K.cyl(0.16, 0.10, 0.024, K.mat("#F5EFE4", { roughness: 0.38 }), { pos: [0, 0.012, 0] }, 28));
+
+  // Tour Rider contract paper sheet (left side) + 16-sheet stack + stand-up plaque
+  const riderTex = makePaperCardTex("tour_rider_v6", "TOUR RIDER", [
+    "ARTICLE 126:",
+    "MUNCHIES — M&M'S",
+    "WARNING: ABSOLUTELY",
+    "NO BROWN ONES!",
+  ], "LOCKED");
+  const rider = K.mesh(new T.PlaneGeometry(0.56, 0.68), new T.MeshStandardMaterial({ map: riderTex, roughness: 0.9 }), {
+    pos: [-0.66, 0.774, tableZ + 0.02], rot: [-Math.PI / 2, 0, -0.06], cast: false, flat: true, name: "tour_rider",
+  });
+  s.add(rider);
+
+  const pile = grp(s, -1.04, 0.76, tableZ - 0.28, "contract_pile");
+  for (let i = 0; i < 10; i++) addBox(pile, 0.008 * Math.sin(i * 2.1), 0.01 + i * 0.018, 0.008 * Math.cos(i * 1.7), 0.32, 0.016, 0.24, i % 2 ? "#F7F0DF" : "#E9DFC8", false);
+  const plaque = grp(s, 0.78, 0.76, tableZ - 0.22, "no_brown_plaque");
+  addBox(plaque, 0, 0.14, -0.02, 0.54, 0.26, 0.025, "#5A3826", false);
+  addSign(plaque, 0, 0.14, 0, 0.50, 0.22, "NO BROWN\nM&M'S", "#FFF2CD", "#8A2A20", "bold 170px Georgia");
+
+  const updateSpill = (uRaw, pickProgress = 0) => {
+    const u = clamp(uRaw || 0, 0, 1);
+    const spilled = u > 0.002;
+    if (spilled) {
+      const fall = Math.min(1, u / 0.74);
+      const bounce = Math.max(0, u - 0.74) / 0.26;
+      const bx = 0.24 * u;
+      const bz = tableZ + 1.18 * u;
+      const by = 0.766 * (1 - fall * fall) + 0.44 * fall * (1 - fall) + 0.21 * (fall * fall) + 0.06 * Math.sin(bounce * Math.PI);
+      bowl.position.set(bx, Math.max(0.21, by), bz);
+      bowl.rotation.set(Math.PI * Math.min(1, u * 1.14), 0, 0.14 * u);
+    } else {
+      bowl.position.set(0, 0.766, tableZ);
+      bowl.rotation.set(0, 0, 0);
+    }
+    pieces.forEach((p, i) => {
+      p.m.visible = true;
+      if (spilled) {
+        const q = smooth((u - p.f) / 0.80);
+        const start = 0.766 + 0.76 * p.y;
+        const tt = Math.min(1, q / 0.72);
+        const bnc = Math.max(0, q - 0.72) / 0.28;
+        p.m.position.set(
+          p.x + p.vx * q,
+          Math.max(0.048, start * (1 - tt * tt) + p.h * 2.5 * tt * (1 - tt) + 0.048 * tt + 0.09 * Math.sin(bnc * Math.PI)),
+          tableZ + p.z + (0.68 + p.vz) * q
+        );
+        p.m.rotation.x = 0.3 * Math.sin(i) + Math.PI * 2 * q;
+      } else {
+        const bi = BROWN.indexOf(i);
+        const q = bi >= 0 ? smooth((pickProgress - bi * 0.25) / 0.28) : 0;
+        p.m.position.set(
+          p.x + (0.57 + 0.04 * (bi % 2) - p.x) * q,
+          0.766 + 0.76 * p.y + (0.04 - 0.76 * p.y) * q + 0.42 * q * (1 - q),
+          tableZ + p.z + (0.08 + 0.03 * Math.floor(bi / 2) - p.z) * q
+        );
+        p.m.rotation.x = 0.3 * Math.sin(i);
+      }
+    });
+  };
+  updateSpill(0, 0);
+
   return {
-    clock: null, context: "harbour", hasSign: false,
-    updateEnv: (t) => { water.userData.updateWater(t, 0.25); ship.updateWave(t, 0.25); },
+    context: "backstage",
+    tableZ,
+    marks: {
+      L: { pos: [-0.66, 0, 0.15], rotY: 0.28 },
+      R: { pos: [0.66, 0, 0.15], rotY: -0.28 },
+      C: { pos: [0.0, 0, 0.15], rotY: 0.0 },
+    },
+    anchors: {
+      establish:    { pos: [0.35, 1.56, 4.95], look: [0.0, 1.12, 0.35], fov: 39 },
+      two_shot:     { pos: [0.28, 1.48, 4.55], look: [0.0, 1.08, 0.42], fov: 38 },
+      left:         { pos: [0.18, 1.46, 3.85], look: [-0.46, 1.10, 0.28], fov: 35 },
+      right:        { pos: [-0.18, 1.46, 3.85], look: [0.46, 1.10, 0.28], fov: 35 },
+      macro_bowl:   { pos: [0.02, 1.56, 1.98], look: [0.0, 0.90, tableZ], fov: 35 },
+      carpet_floor: { pos: [0.30, 1.58, 3.88], look: [0.18, 0.16, 2.28], fov: 40 },
+      rider_page:   { pos: [-0.64, 1.88, 1.54], look: [-0.66, 0.774, tableZ + 0.02], fov: 34 },
+    },
+    propAnchors: {
+      bat_keo: "macro_bowl",
+      hop_dong: "rider_page",
+    },
+    updateSpill,
+    updateState({ u, ev, idx, events, propKey }) {
+      const priorSwiped = Array.isArray(events) && events.slice(0, idx).some(
+        (pe) => pe && pe.location === "hau_truong" && (pe.inferredPose === "swipe_bowl" || /hat bat|gat bat|do keo/i.test(pe.text || ""))
+      );
+      const isSwipeNow = Boolean(ev && (ev.inferredPose === "swipe_bowl" || /hat bat|gat bat|do keo/i.test(ev.text || "")));
+      const isPickBeat = Boolean(ev && /nhat|chon|tach|dau bep|chef/i.test(ev.text || ""));
+      const spillU = isSwipeNow ? clamp((u - 0.14) / 0.56) : (priorSwiped ? 1.0 : 0.0);
+      const pickP = (!isSwipeNow && !priorSwiped && (isPickBeat || propKey === "bat_keo")) ? clamp(u * 1.1) : 0.0;
+      board.position.x = isSwipeNow ? 0.36 : 0;
+      updateSpill(spillU, pickP);
+    },
   };
 }
 
-// 6. Victorian Parliament Chamber
+// =============================================================================
+// 2. PHONG BAN DO — 1937 Drafting Room (ep_001: Agloe Paper Town)
+// =============================================================================
+export function buildPhongBanDo(root) {
+  const s = grp(root, 0, 0, 0, "set_phong_ban_do");
+  const BACK_Z = -2.85;
+  const fTex = K.woodPlanksTex("dr_floor_v6", "#7A4A35", { plank: 64 });
+  fTex.wrapS = fTex.wrapT = T.RepeatWrapping; fTex.repeat.set(5, 5);
+  s.add(K.mesh(new T.PlaneGeometry(10.5, 9.5), K.mat("#FFFFFF", { map: fTex, roughness: 0.85 }), { rot: [-Math.PI / 2, 0, 0], pos: [0, 0, 0.9], cast: false }));
+
+  const wTex = K.wallTex("dr_wall_v6", "#6E5766", "#634C5C");
+  wTex.wrapS = wTex.wrapT = T.RepeatWrapping; wTex.repeat.set(4, 1.4);
+  const wallM = K.mat("#FFFFFF", { map: wTex });
+  const H = 3.45;
+  // Back wall with TRUE cut-out mullioned window (x: 1.05..2.95, y: 1.05..2.70)
+  const wx0 = 1.05, wx1 = 2.95, wy0 = 1.05, wy1 = 2.70;
+  const bw = (x0, x1, y0, y1) => addBox(s, (x0 + x1) / 2, (y0 + y1) / 2, BACK_Z - 0.1, x1 - x0, y1 - y0, 0.2, wallM, true, true);
+  bw(-5.0, wx0, 0, H); bw(wx1, 5.0, 0, H); bw(wx0, wx1, 0, wy0); bw(wx0, wx1, wy1, H);
+  addBox(s, -5.0, H / 2, 1.2, 0.2, H, 9.0, wallM, false, true);
+  addBox(s, 5.0, H / 2, 1.2, 0.2, H, 9.0, wallM, false, true);
+  addBox(s, 0, H + 0.1, 1.2, 10.2, 0.2, 9.0, "#3A2C34", false, true);
+  // Wainscot
+  addBox(s, 0, 0.48, BACK_Z + 0.03, 9.8, 0.96, 0.05, "#523326", false);
+  addBox(s, 0, 0.98, BACK_Z + 0.04, 9.8, 0.06, 0.08, "#4A2E22", false);
+  // Window mullions + curtains + glowing dusk NYC skyline parallax outside
+  const frameM = K.mat("#3A2620", { roughness: 0.6 });
+  addBox(s, (wx0 + wx1) / 2, wy0 - 0.02, BACK_Z + 0.02, wx1 - wx0 + 0.14, 0.08, 0.28, frameM, false);
+  addBox(s, (wx0 + wx1) / 2, (wy0 + wy1) / 2, BACK_Z - 0.08, wx1 - wx0, 0.05, 0.06, frameM, false);
+  addBox(s, (wx0 + wx1) / 2, (wy0 + wy1) / 2, BACK_Z - 0.08, 0.05, wy1 - wy0, 0.06, frameM, false);
+  for (const cx of [wx0 - 0.14, wx1 + 0.14]) addBox(s, cx, 1.92, BACK_Z + 0.12, 0.32, 2.25, 0.08, "#7A2F38", false);
+  const skyTex = K.gradientTex("dr_sky_v6", [[0, "#2B2C5A"], [0.45, "#5A4D86"], [0.75, "#C77B6A"], [1, "#E8A86A"]]);
+  s.add(K.parallaxPlane(skyTex, 14, 7.5, [2.0, 2.2, -9.2], 0, { emissive: 1.0 }));
+  s.add(K.parallaxPlane(K.skylineTexture("dr_sky2_v6", { seed: "far_nyc", color: "#3A3560", lit: 0.10, hMin: 120, hMax: 300 }), 12, 5.5, [2.0, 1.85, -7.2], 0, { emissive: 1.0 }));
+  s.add(K.parallaxPlane(K.skylineTexture("dr_sky1_v6", { seed: "near_nyc", color: "#2A2440", lit: 0.20, hMin: 160, hMax: 420 }), 10, 4.6, [2.0, 1.55, -5.2], 0, { emissive: 1.0 }));
+
+  // Wall maps, clock, globe cabinet, stools, rug
+  [[-3.15, 1.72], [-1.90, 1.72], [-0.65, 1.72]].forEach(([x, y], i) => {
+    const tex = K.roadMapTexture("wall_map_v6_" + i, { seed: "wm" + i, labels: false, cross: [0.3 + i * 0.2, 0.45] }, 512, 362);
+    s.add(K.framedPicture(tex, 1.02, 0.72, { pos: [x, y, BACK_Z + 0.04] }));
+  });
+  const clock = K.wallClock({ pos: [-1.90, 2.74, BACK_Z + 0.04], r: 0.27 });
+  s.add(clock);
+  addBox(s, -3.55, 0.50, -2.38, 1.05, 1.0, 0.65, "#5A3826", true, true);
+  const globeTex = K.canvasTexture("globe_v6", 512, 256, (c) => {
+    c.fillStyle = "#8FB0B8"; c.fillRect(0, 0, 512, 256);
+    const r = K.rng("globe_v6"); c.fillStyle = "#C9B98A";
+    for (let i = 0; i < 9; i++) { c.beginPath(); c.ellipse(r() * 512, 40 + r() * 170, 30 + r() * 60, 20 + r() * 40, r() * 3, 0, Math.PI * 2); c.fill(); }
+  });
+  s.add(K.cyl(0.03, 0.09, 0.14, K.mat("#3A2620"), { pos: [-3.55, 1.07, -2.38] }));
+  s.add(K.mesh(new T.SphereGeometry(0.20, 24, 14), new T.MeshStandardMaterial({ map: globeTex, roughness: 0.5 }), { pos: [-3.55, 1.33, -2.38] }));
+  s.add(K.roundStool({ pos: [-2.45, 0, -2.05], h: 0.46 }));
+  s.add(K.roundStool({ pos: [-1.35, 0, -2.05], h: 0.46 }));
+
+  const rugTex = K.canvasTexture("dr_rug_v6", 512, 256, (c) => {
+    c.fillStyle = "#5A2630"; c.fillRect(0, 0, 512, 256);
+    c.strokeStyle = "#C99A3B"; c.lineWidth = 10; c.strokeRect(20, 20, 472, 216);
+    c.strokeStyle = "#2E3A5A"; c.lineWidth = 6; c.strokeRect(40, 40, 432, 176);
+  });
+  s.add(K.mesh(new T.PlaneGeometry(3.8, 2.4), K.mat("#FFFFFF", { map: rugTex, roughness: 1 }), { rot: [-Math.PI / 2, 0, 0], pos: [0.1, 0.005, 0.0], cast: false }));
+
+  // FOREGROUND TILTED DRAFTING TABLE AT z = +0.20 (cartographers stand BEHIND at z = -0.62!)
+  const tableZ = 0.20;
+  const tableX = 0.08;
+  const yFront = 0.64, yBack = 0.84, tD = 1.36, tW = 2.28;
+  const tilt = Math.atan2(yBack - yFront, tD);
+  const top = grp(s, tableX, (yFront + yBack) / 2, tableZ, "drafting_top");
+  top.rotation.x = tilt;
+  addBox(top, 0, -0.025, 0, tW, 0.05, tD, "#8C5A3C", true, true);
+  addBox(top, 0, 0.015, tD / 2 - 0.02, tW, 0.032, 0.032, "#5A3626", false);
+
+  const mapW = 1.88, mapH = mapW / (2048 / 1448);
+  const mapTex = K.roadMapTexture("catskills_agloe_v6", {
+    title: "CATSKILLS · 1937",
+    subtitle: "GENERAL DRAFTING CO.",
+    seed: "gd1",
+    mark: { uv: [0.60, 0.56], label: "Agloe", size: 54, color: "#2A2226", ring: true },
+  });
+  const mapPlane = K.mesh(new T.PlaneGeometry(mapW, mapH), new T.MeshStandardMaterial({ map: mapTex, roughness: 0.9 }), {
+    rot: [-Math.PI / 2, 0, 0], pos: [0, 0.003, -0.02], cast: false, flat: true, name: "map_sheet",
+  });
+  top.add(mapPlane);
+
+  const [cxL, czL] = K.uvToLocal([0.60, 0.56], mapW, mapH);
+  // Hopping wooden letter blocks: O G L E A → A G L O E
+  const blocks = {};
+  const fromX = { O: -0.44, G: -0.22, L: 0.0, E: 0.44, A: 0.66 };
+  const toX   = { A: -0.44, G: -0.22, L: 0.0, O: 0.22, E: 0.44 };
+  const order = ["O", "G", "L", "E", "A"];
+  for (const ch of order) {
+    const own = "OGL".includes(ch);
+    const bg = new T.Group();
+    addBox(bg, 0, 0.09, 0, 0.17, 0.17, 0.075, own ? "#2F5D7C" : "#C2562E", true);
+    const ft = K.textTex("blk_v6_" + ch, ch, { w: 192, h: 192, bg: "#F6E8C8", color: own ? "#1F4560" : "#96381A", font: "bold 150px Georgia" });
+    bg.add(K.mesh(new T.PlaneGeometry(0.14, 0.14), new T.MeshStandardMaterial({ map: ft, emissiveMap: ft, emissive: "#FFFFFF", emissiveIntensity: 0.2, roughness: 0.8 }), { pos: [0, 0.09, 0.04], cast: false }));
+    bg.rotation.x = -tilt;
+    top.add(bg);
+    blocks[ch] = bg;
+  }
+
+  // Animated 2.5D writing hand + pencil & gliding magnifier
+  const pen = K.pencil();
+  pen.rotation.set(0.15, 0.4, -0.55);
+  top.add(pen);
+  const hand = K.handSprite("#EDE6D6", "otto_v6");
+  top.add(hand);
+  const mag = K.magnifier({ r: 0.115, handle: 0.19 });
+  mag.position.set(cxL + 0.06, 0.014, czL - 0.02);
+  top.add(mag);
+
+  // Table legs
+  const legM = K.mat("#4E301F", { roughness: 0.7 });
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const ly = sz > 0 ? yFront - 0.06 : yBack - 0.08;
+    addBox(s, tableX + sx * (tW / 2 - 0.12), ly / 2, tableZ + sz * (tD / 2 - 0.12), 0.07, ly, 0.07, legM, true, true);
+  }
+  const lamp = K.deskLamp({ base: [tableX - tW / 2 + 0.14, yFront + 0.02, tableZ + 0.46], head: [tableX - 0.72, 1.28, tableZ + 0.24], aim: [tableX + 0.16, 0.74, tableZ - 0.04], intensity: 6.5, color: "#FFD2A0" });
+  s.add(lamp.group);
+
+  addRoomLighting(s, { sky: "#9492C8", ground: "#3A2630", hemi: 1.0, keyPos: [4.2, 5.2, 4.6], keyColor: "#FFD7AE", keyInt: 1.45 });
+
+  return {
+    context: "drafting_office",
+    tableZ,
+    clock: clock.userData,
+    marks: {
+      L: { pos: [-0.46, 0, -0.62], rotY: 0.26 },
+      R: { pos: [0.62, 0, -0.62], rotY: -0.26 },
+      C: { pos: [0.06, 0, -0.62], rotY: 0.0 },
+    },
+    anchors: {
+      establish:     { pos: [0.42, 1.56, 4.35], look: [0.06, 1.08, -0.15], fov: 39 },
+      two_shot:      { pos: [0.32, 1.48, 3.85], look: [0.06, 1.05, -0.22], fov: 38 },
+      left:          { pos: [0.22, 1.46, 3.25], look: [-0.34, 1.08, -0.45], fov: 35 },
+      right:         { pos: [-0.20, 1.46, 3.25], look: [0.48, 1.08, -0.45], fov: 35 },
+      map_write:     { pos: [tableX + 0.22, 2.02, tableZ + 1.08], look: [tableX + 0.08, 0.76, tableZ - 0.06], fov: 36 },
+      map_magnifier: { pos: [tableX + 0.28, 1.72, tableZ + 0.88], look: [tableX + cxL + 0.04, 0.76, tableZ + czL - 0.08], fov: 33 },
+    },
+    propAnchors: {
+      ban_do: "map_write",
+      kinh_lup: "map_magnifier",
+    },
+    updateState({ t, u, propKey }) {
+      const showMag = propKey === "kinh_lup";
+      mag.visible = showMag;
+      const showHand = !showMag;
+      pen.visible = showHand;
+      hand.visible = showHand;
+      const writeU = clamp(u);
+      if (showHand) {
+        pen.position.set(cxL + 0.02 + Math.sin(t * 9.0) * 0.025 + writeU * 0.14, 0.012, czL - 0.03 + Math.cos(t * 7.0) * 0.015);
+        K.grip(hand, pen);
+      }
+      if (showMag) {
+        mag.position.set(cxL + 0.05 + Math.sin(u * Math.PI) * 0.09, 0.018, czL - 0.04 + Math.cos(u * Math.PI * 0.8) * 0.04);
+      }
+      order.forEach((ch, i) => {
+        const e = K.EASE.glide(clamp(u * 1.35 - i * 0.08, 0, 1));
+        const g = blocks[ch];
+        const hop = Math.sin(Math.PI * e);
+        g.position.set(lerp(fromX[ch], toX[ch], e), 0.004 + hop * (fromX[ch] === toX[ch] ? 0 : 0.06), -0.40 + hop * (ch === "A" || ch === "E" ? 0.16 : -0.09));
+        g.rotation.y = 0.4 * hop * (i % 2 ? 1 : -1);
+      });
+    },
+  };
+}
+
+// =============================================================================
+// 3. NGA TU AGLOE — Catskills Crossroads & AGLOE GENERAL STORE (ep_001)
+// =============================================================================
+export function buildNgaTuAgloe(root) {
+  const s = grp(root, 0, 0, 0, "set_nga_tu_agloe");
+  s.add(K.skyDome({ stops: [[0, "#3E4F96"], [0.38, "#7C96CE"], [0.50, "#C9A7C0"], [0.56, "#E8B88A"], [1, "#E8B88A"]], r: 95, key: "agloe_sky_v6" }));
+  s.add(K.parallaxRing({ tex: K.hillTexture("ag_h3_v6", { color: "#8A7FA8", top: 210, amp: 55, trees: false }), R: 58, h: 24, y: 5.5, emissive: 0.78 }));
+  s.add(K.parallaxRing({ tex: K.hillTexture("ag_h2_v6", { color: "#5E7A52", top: 270, amp: 38, trees: true }), R: 38, h: 15, y: 3.2, emissive: 0.72 }));
+
+  s.add(K.groundPlane({ size: 120, tex: K.groundTexture("grass"), repeat: 28 }));
+  s.add(K.road({ from: [0, -50], to: [0, 50], width: 2.8, kind: "dirt", y: 0.01 }));
+  s.add(K.road({ from: [-50, 0], to: [50, 0], width: 2.8, kind: "dirt", y: 0.012 }));
+  s.add(K.fence({ from: [-2.2, 2.4], to: [-2.2, 18] }));
+  s.add(K.fence({ from: [2.2, 2.4], to: [2.2, 18] }));
+  s.add(K.fence({ from: [-2.6, -2.0], to: [-18, -2.0] }));
+
+  [[-5.2, -4.6, 1.25], [-8.0, -1.8, 1.05], [6.4, -4.2, 1.35], [8.5, 4.5, 1.2]].forEach(([x, z, sc], i) => {
+    s.add(K.tree({ pos: [x, 0, z], s: sc, seed: "agtree_" + i }));
+  });
+  s.add(K.pole({ pos: [-3.4, 0, -2.2], h: 4.8 }));
+  s.add(K.pole({ pos: [5.4, 0, -2.2], h: 4.8 }));
+
+  // AGLOE GENERAL STORE — wooden country storefront at crossroads corner!
+  s.add(K.storefront({
+    pos: [0.0, 0, -4.55], w: 5.8, h: 4.1, d: 4.0,
+    color: "#B89A6E", sign: "AGLOE GENERAL STORE", signBg: "#2E3E2E", signColor: "#F6E2AC", awning: "#8C3028", lit: 0.65, name: "agloe_store",
+  }));
+  // Roadside sign & vintage 1930s car
+  s.add(K.signBoard({ pos: [-2.35, 0, -1.15], rotY: 0.25, w: 1.45, h: 0.42, text: "AGLOE, N.Y.", bg: "#F4EEDC", color: "#291B24", font: "bold 110px Georgia", posts: true, postH: 1.15 }));
+  s.add(K.car({ pos: [3.2, 0, -0.55], rotY: 1.05, color: "#8A3236", style: "vintage" }));
+  addRoomLighting(s, { sky: "#D8D6F2", ground: "#6E5A44", hemi: 1.18, keyPos: [7.0, 7.5, 6.0], keyColor: "#FFE2BA", keyInt: 1.75 });
+
+  return {
+    context: "country_crossroads",
+    fog: { color: 0xB79AAE, density: 0.015 },
+    marks: {
+      L: { pos: [-0.74, 0, 0.35], rotY: 0.25 },
+      R: { pos: [0.74, 0, 0.35], rotY: -0.25 },
+      C: { pos: [0.0, 0, 0.35], rotY: 0.0 },
+    },
+    anchors: {
+      establish: { pos: [-0.55, 1.72, 6.35], look: [0.1, 1.38, -2.0], fov: 41 },
+      two_shot:  { pos: [-0.25, 1.48, 4.95], look: [0.0, 1.16, -0.4], fov: 39 },
+      left:      { pos: [0.18, 1.42, 3.85], look: [-0.55, 1.15, 0.2], fov: 35 },
+      right:     { pos: [-0.18, 1.42, 3.85], look: [0.55, 1.15, 0.2], fov: 35 },
+    },
+    propAnchors: {},
+    updateState() {},
+  };
+}
+
+// =============================================================================
+// 4. NGAN HANG CO — 1916 Bank of Vernal Street (ep_002 — ZERO PYRAMIDS!)
+// =============================================================================
+export function buildNganHangCo(root) {
+  const s = grp(root, 0, 0, 0, "set_ngan_hang_co");
+  s.add(K.skyDome({ stops: [[0, "#B27059"], [0.42, "#CD9965"], [0.62, "#E8C8AE"], [1, "#E8C8AE"]], r: 95, key: "vernal_sky_v6" }));
+  s.add(K.parallaxRing({ tex: K.hillTexture("vt_mesa_v6", { color: "#A26B4F", top: 280, amp: 28, trees: false }), R: 52, h: 16, y: 3.4, emissive: 0.78 }));
+
+  s.add(K.groundPlane({ size: 120, tex: K.groundTexture("dirt"), repeat: 26 }));
+  s.add(K.sidewalk({ from: [-10, -2.4], to: [10, -2.4], width: 2.2, h: 0.14, color: "#8A6A4A" }));
+
+  // Flanking DRY GOODS & HOTEL storefronts
+  s.add(K.storefront({ pos: [-5.35, 0, -5.6], w: 4.45, h: 3.9, d: 4.0, sign: "DRY GOODS", color: "#B58261", awning: "#8C3028" }));
+  s.add(K.storefront({ pos: [5.35, 0, -5.6], w: 4.45, h: 3.9, d: 4.0, sign: "HOTEL", color: "#8D9FA0", awning: "#2E5448" }));
+  for (const sx of [-1, 1]) {
+    s.add(K.pole({ pos: [sx * 3.15, 0, -1.95], h: 5.0 }));
+    s.add(K.bush({ pos: [sx * 2.85, 0, -2.25], s: 0.45 }));
+  }
+
+  // Full 2-story Red-Brick BANK OF VERNAL facade with stone cornices & timber scaffolding
+  const brick = K.mat("#FFFFFF", { map: K.brickTex("utah_brick_v6", "#AD5037", "#DBAC83") });
+  const front = grp(s, 0, 0, -3.08, "bank_of_vernal");
+  addBox(front, 0, 2.38, 0, 5.5, 4.76, 0.28, brick, true, true);
+  addBox(front, 0, 2.38, -2.0, 5.4, 4.82, 4.0, "#9A674A", true, true);
+  for (const x of [-1.78, 0, 1.78]) for (const y of [1.05, 3.68]) {
+    if (!x && y < 2) { front.add(K.door({ pos: [0, 0, 0.16] })); continue; }
+    front.add(K.wallWindow({ pos: [x, y, 0.16], w: 1.06, h: 1.24 }));
+  }
+  for (const y of [2.10, 2.95, 4.62, 4.88]) addBox(front, 0, y, 0.14, 5.74, 0.12, 0.32, "#F0CF99", false);
+  addSign(front, 0, 2.52, 0.22, 2.75, 0.50, "BANK OF VERNAL", "#2E2118", "#FCE6B0", "bold 118px Georgia");
+
+  // Timber construction scaffolding
+  const scaf = grp(s, 0, 0, -2.28, "scaffold");
+  for (const x of [-2.62, -1.26, 1.26, 2.62]) addBox(scaf, x, 2.15, 0, 0.10, 4.3, 0.10, "#6F432B", true);
+  for (const y of [1.80, 3.38]) addBox(scaf, 0, y, 0.06, 5.72, 0.12, 0.52, "#B69361", false);
+  addSign(scaf, 0, 1.82, 0.36, 1.85, 0.36, "VERNAL  •  1916", "#794029", "#FFF2CF");
+
+  // Foreground PARCEL POST crate + dropping red brick (tableZ = +0.86)
+  const tableZ = 0.86;
+  const parcel = grp(s, 0.0, 0, tableZ, "parcel_post_box");
+  parcel.add(K.crate({ pos: [0, 0, 0], w: 0.78, h: 0.68, d: 0.58 }));
+  addSign(parcel, 0, 0.50, 0.31, 0.68, 0.20, "PARCEL POST", "#F2D196", "#482522", "bold 115px Georgia");
+  const brickProp = addBox(parcel, 0, 0.78, 0, 0.42, 0.17, 0.26, "#BE5636", true);
+
+  // 10-spoke wooden freight wagon loaded with U.S. MAIL crates!
+  const wagon = grp(s, 2.35, 0, -1.15, "mail_wagon");
+  addBox(wagon, 0, 0.55, 0, 2.35, 0.22, 0.96, "#69432C", true, true);
+  for (const side of [-1, 1]) for (const wx of [-0.78, 0.78]) {
+    const wh = grp(wagon, wx, 0.36, side * 0.52);
+    wh.add(K.mesh(new T.TorusGeometry(0.32, 0.044, 8, 28), K.mat("#412A22")));
+    for (let j = 0; j < 5; j++) {
+      const sp = addBox(wh, 0, 0, 0, 0.60, 0.032, 0.026, "#91653C", false);
+      sp.rotation.z = (j * Math.PI) / 5;
+    }
+  }
+  for (let x = -1; x <= 1; x++) for (let j = 0; j < 2; j++) {
+    wagon.add(K.crate({ pos: [x * 0.64, 0.66 + j * 0.46, 0], w: 0.56, h: 0.45, d: 0.48, label: "U.S. MAIL" }));
+  }
+
+  addRoomLighting(s, { sky: "#FCE3C8", ground: "#8C5D42", hemi: 1.15, keyPos: [6.0, 8.2, 6.2], keyColor: "#FFE4BE", keyInt: 1.85 });
+
+  return {
+    context: "western_street",
+    fog: { color: 0xE8C8AE, density: 0.017 },
+    tableZ,
+    marks: {
+      L: { pos: [-0.82, 0, -0.15], rotY: 0.26 },
+      R: { pos: [0.82, 0, -0.15], rotY: -0.26 },
+      C: { pos: [0.0, 0, -0.18], rotY: 0.0 },
+    },
+    anchors: {
+      establish:    { pos: [0.45, 1.92, 6.95], look: [0.0, 1.48, -1.6], fov: 41 },
+      two_shot:     { pos: [-0.28, 1.48, 4.95], look: [0.0, 1.12, -0.2], fov: 39 },
+      left:         { pos: [0.22, 1.42, 3.85], look: [-0.62, 1.10, -0.1], fov: 36 },
+      right:        { pos: [-0.22, 1.42, 3.85], look: [0.62, 1.10, -0.1], fov: 36 },
+      parcel_close: { pos: [0.05, 1.38, 2.75], look: [0.0, 0.52, tableZ], fov: 36 },
+    },
+    propAnchors: { can_buu_pham: "parcel_close" },
+    updateState({ u }) {
+      const drop = clamp(u * 1.8);
+      brickProp.position.y = 0.78 + 0.52 * (1 - drop * drop);
+      brickProp.rotation.y = u * 0.25;
+    },
+  };
+}
+
+// =============================================================================
+// 5. BUU DIEN — Vernal Post Office w/ 60 Pigeonholes (ep_002)
+// =============================================================================
+export function buildBuuDien(root) {
+  const s = grp(root, 0, 0, 0, "set_buu_dien");
+  s.add(K.roomShell({ w: 9.6, d: 8.2, h: 3.5, center: [0, 0, 1.25], wallColor: "#377074", floorColor: "#855537", ceiling: true }));
+
+  // 15 × 4 = 60 mail pigeonholes stuffed with angled cream envelopes!
+  for (let x = -7; x <= 7; x++) {
+    for (let j = 0; j < 4; j++) {
+      addBox(s, x * 0.41, 1.05 + 0.33 * j, -2.62, 0.39, 0.31, 0.40, "#744931", false);
+      addBox(s, x * 0.41, 1.05 + 0.33 * j, -2.41, 0.33, 0.25, 0.02, "#3A2721", false);
+      if ((x + j + 10) % 3 !== 0) {
+        const env = addBox(s, x * 0.41, 0.99 + 0.33 * j, -2.38, 0.24, 0.095, 0.035, "#F8DFAB", false);
+        env.rotation.z = 0.10 * ((j % 3) - 1);
+      }
+    }
+  }
+  addSign(s, -0.35, 2.62, -2.52, 2.45, 0.40, "VERNAL   •   POST OFFICE", "#192B42", "#F7E4B6");
+
+  // Rear sorting counter & stacked MAIL crates
+  s.add(K.desk({ pos: [0, 0, -1.55], w: 4.2, color: "#5C3A26" }));
+  s.add(K.tableLamp({ pos: [1.45, 0.78, -1.55] }));
+  for (const x of [-2.45, 2.45]) for (let j = 0; j < 3; j++) {
+    s.add(K.crate({ pos: [x, 0.48 * j, -1.15], w: 0.58, h: 0.47, d: 0.48, label: "MAIL", rotY: (j % 2 ? 0.08 : -0.06) }));
+  }
+
+  // FOREGROUND WEIGHING TABLE AT z = +0.28 (clerks stand BEHIND at z = -0.58!)
+  const tableZ = 0.28;
+  s.add(K.table({ pos: [0, 0, tableZ], w: 2.38, d: 0.96, h: 0.76, color: "#8A5638" }));
+
+  const scale = grp(s, -0.06, 0, tableZ, "parcel_scale");
+  addBox(scale, 0, 0.88, 0, 0.64, 0.22, 0.52, "#394A4F", true);
+  scale.add(K.cyl(0.23, 0.23, 0.12, K.mat("#F4E9CD"), { rot: [Math.PI / 2, 0, 0], pos: [0, 0.92, 0.30] }, 28));
+  for (let j = -4; j <= 4; j++) {
+    const tk = addBox(scale, 0.18 * Math.sin(j * 0.35), 0.92 + 0.18 * Math.cos(j * 0.35), 0.365, 0.008, 0.032, 0.008, j > 2 ? "#C2242B" : "#54362D", false);
+    tk.rotation.z = -j * 0.35;
+  }
+  const pointer = addBox(scale, 0, 0.92, 0.375, 0.018, 0.17, 0.015, "#AF2C31", false);
+  const brickCrate = K.crate({ pos: [0, 1.00, 0], w: 0.56, h: 0.28, d: 0.42, label: "BRICKS" });
+  scale.add(brickCrate);
+
+  // 50 LB ½ PRICE rate plaque & gold coin stacks
+  const rate = grp(s, 0.76, 0.76, tableZ + 0.08, "rate_plaque");
+  addBox(rate, 0, 0.02, -0.03, 0.30, 0.04, 0.12, "#5A3826", false);
+  addSign(rate, 0, 0.24, 0, 0.60, 0.40, "50 LB\n½ PRICE", "#F3D492", "#691E27", "bold 190px Georgia");
+  s.add(K.coinStack({ pos: [0.36, 0.76, tableZ + 0.24], n: 8 }));
+  s.add(K.coinStack({ pos: [0.44, 0.76, tableZ + 0.26], n: 5 }));
+
+  addRoomLighting(s, { sky: "#CBE8E6", ground: "#6A4732", hemi: 1.05, keyPos: [3.2, 5.2, 4.8], keyColor: "#FFF0D0", keyInt: 1.65 });
+
+  return {
+    context: "post_office",
+    tableZ,
+    marks: {
+      L: { pos: [-0.90, 0, -0.58], rotY: 0.28 },
+      R: { pos: [0.76, 0, -0.58], rotY: -0.26 },
+      C: { pos: [0.0, 0, -0.58], rotY: 0.0 },
+    },
+    anchors: {
+      establish:   { pos: [0.38, 1.66, 4.75], look: [0.0, 1.22, -0.35], fov: 40 },
+      two_shot:    { pos: [0.26, 1.60, 4.30], look: [0.0, 1.18, -0.22], fov: 39 },
+      left:        { pos: [0.18, 1.56, 3.65], look: [-0.56, 1.18, -0.35], fov: 36 },
+      right:       { pos: [-0.18, 1.56, 3.65], look: [0.48, 1.18, -0.35], fov: 36 },
+      weigh_close: { pos: [0.06, 1.24, 1.98], look: [-0.04, 0.96, tableZ], fov: 35 },
+    },
+    propAnchors: { can_buu_pham: "weigh_close" },
+    updateState({ u }) {
+      const drop = smooth(u / 0.45);
+      brickCrate.position.y = 1.00 + 0.28 * (1 - drop);
+      const ang = 1.22 - 2.15 * drop;
+      pointer.rotation.z = ang;
+      pointer.position.x = -0.085 * Math.sin(ang);
+      pointer.position.y = 0.92 + 0.085 * Math.cos(ang);
+    },
+  };
+}
+
+// =============================================================================
+// 6. CANG BIEN — 1875 British Harbour & Plimsoll Steamship (ep_003)
+// =============================================================================
+export function buildCangBien(root) {
+  const s = grp(root, 0, 0, 0, "set_cang_bien");
+  s.add(K.skyDome({ stops: [[0, "#6E8594"], [0.52, "#9CB5BA"], [0.76, "#CED9D4"], [1, "#CED9D4"]], r: 95, key: "harbour_sky_v6" }));
+  const sea = K.waterPlane({ w: 110, d: 80, pos: [0, -0.17, -6], color: "#246178" });
+  s.add(sea);
+
+  // 7.2m faceted-prow steamship angled -12.5° behind the stone quay dock!
+  const ship = grp(s, 0.0, 0.0, -3.15, "plimsoll_steamship");
+  ship.rotation.y = -0.22;
+  addBox(ship, 0, 0.53, 0, 7.2, 2.08, 1.73, "#202F41", true, true);
+  addBox(ship, 0, -0.08, 0.875, 7.2, 0.94, 0.04, "#AD432F", false);
+  addBox(ship, 0, 1.50, 0.87, 7.3, 0.12, 0.07, "#FCDA9B", false);
+
+  // Knife-edge flared prow
+  const facet = (v, col) => {
+    const geo = new T.BufferGeometry();
+    geo.setAttribute("position", new T.Float32BufferAttribute(v.flat(), 3));
+    geo.setIndex(v.length === 4 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2]);
+    geo.computeVertexNormals();
+    ship.add(K.mesh(geo, K.mat(col, { side: T.DoubleSide, flatShading: true }), { cast: true }));
+  };
+  for (const side of [-1, 1]) {
+    const pt = (y, z = 0) => [z ? 3.594 : 3.81 + 0.44 * (y + 0.51), y, z * side];
+    for (const [lo, hi, c] of [[-0.51, 0.39, "#AD432F"], [0.39, 1.44, "#23374F"], [1.44, 1.56, "#FCDA9B"]]) {
+      facet([pt(lo, 0.868), pt(lo), pt(hi), pt(hi, 0.868)], c);
+    }
+  }
+  facet([[3.59, 1.565, -0.87], [3.59, 1.565, 0.87], [4.73, 1.565, 0]], "#815D43");
+
+  for (let j = -6; j <= 6; j++) {
+    ship.add(K.cyl(0.09, 0.09, 0.04, K.mat("#C9C7A2", { roughness: 0.35 }), { pos: [j * 0.52, 1.25, 0.885], rot: [Math.PI / 2, 0, 0] }, 14));
+  }
+  addBox(ship, -1.84, 1.96, 0, 2.16, 0.80, 1.44, "#F3DEB1", true);
+  addBox(ship, -1.84, 2.38, 0, 2.34, 0.10, 1.62, "#362C33", true);
+  for (let j = 0; j < 4; j++) addBox(ship, -2.57 + j * 0.48, 2.04, 0.73, 0.32, 0.32, 0.025, "#405568", false);
+
+  const funnel = grp(ship, 0.01, 2.30, 0, "ship_funnel");
+  funnel.add(K.cyl(0.39, 0.43, 1.54, K.mat("#C24C29")), K.cyl(0.41, 0.415, 0.27, K.mat("#2C222F"), { pos: [0, 0.72, 0] }));
+  const smokeTex = K.softDotTex("coal_smoke_v6", "75,85,102");
+  const smoke = Array.from({ length: 12 }, () => {
+    const sp = new T.Sprite(new T.SpriteMaterial({ map: smokeTex, transparent: true, depthWrite: false, opacity: 0.45 }));
+    funnel.add(sp);
+    return sp;
+  });
+
+  // Crisp Plimsoll ⊖ mark on hull!
+  const discTex = K.canvasTexture("plimsoll_disc_v6", 1024, 512, (c) => {
+    c.strokeStyle = "#FFFBE9"; c.lineWidth = 28;
+    c.beginPath(); c.arc(512, 256, 178, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = "#FFFBE9"; c.fillRect(112, 242, 800, 28);
+  });
+  const badge = K.mesh(new T.PlaneGeometry(1.22, 0.61), new T.MeshStandardMaterial({ map: discTex, transparent: true, roughness: 0.5 }), { pos: [0, 0.62, 0.916], cast: false });
+  ship.add(badge);
+
+  const cargoItems = [];
+  for (let j = 0; j < 6; j++) {
+    const q = K.crate({ pos: [0.86 + 0.74 * (j % 3), 1.58 + 0.56 * Math.floor(j / 3), 0], w: 0.72, d: 0.80, h: 0.55 });
+    ship.add(q);
+    cargoItems.push({ q, y: 1.58 + 0.56 * Math.floor(j / 3) });
+  }
+
+  // Foreground stone quay dock & timber gantry
+  addBox(s, 0, -0.26, 0.67, 8.6, 0.52, 2.38, "#7F6858", true, true);
+  for (const x of [-2.45, 2.45]) addBox(s, x, 1.88, -0.46, 0.15, 3.76, 0.15, "#604333", true);
+  addBox(s, 0, 3.62, -0.46, 5.15, 0.18, 0.24, "#7B4F32", true);
+  addSign(s, 0, 2.32, -0.55, 2.1, 0.36, "BRITISH PORT  •  1875", "#2B3942", "#F7E6B6");
+  const rod = grp(s, 1.25, 1.0, 0.25);
+  addBox(rod, 0, 0, 0, 0.07, 1.9, 0.07, "#F3DA8A", false);
+  for (let j = 0; j < 14; j++) addBox(rod, 0, j * 0.12 - 0.78, 0.045, 0.075, 0.018, 0.02, "#382524", false);
+
+  addRoomLighting(s, { sky: "#D8E7EC", ground: "#315166", hemi: 1.18, keyPos: [6.0, 7.2, 5.5], keyColor: "#F5F2E4", keyInt: 1.65 });
+
+  return {
+    context: "harbour",
+    fog: { color: 0xA8C0C3, density: 0.016 },
+    marks: {
+      L: { pos: [-0.82, 0, 0.32], rotY: 0.28 },
+      R: { pos: [0.82, 0, 0.32], rotY: -0.28 },
+      C: { pos: [0.0, 0, 0.35], rotY: 0.0 },
+    },
+    anchors: {
+      establish: { pos: [0.85, 1.72, 5.85], look: [0.0, 1.15, -1.2], fov: 41 },
+      two_shot:  { pos: [0.22, 1.56, 4.95], look: [0.0, 1.08, -0.2], fov: 39 },
+      left:      { pos: [0.20, 1.48, 3.85], look: [-0.58, 1.12, 0.15], fov: 36 },
+      right:     { pos: [-0.20, 1.48, 3.85], look: [0.58, 1.12, 0.15], fov: 36 },
+      hull_mark: { pos: [0.15, 0.96, 0.25], look: [-0.18, 0.58, -2.26], fov: 34 },
+    },
+    propAnchors: { vach_tau: "hull_mark" },
+    updateEnv(t) { sea.userData.update(t * 30); },
+    updateState({ t, u, ev }) {
+      const f = t * 30;
+      sea.userData.update(f);
+      const isLoad = Boolean(ev && /hang|chim|qua tai|load/i.test(ev.text || ""));
+      ship.position.y = Math.sin(f * 0.05) * 0.025 - (isLoad ? 0.38 * u : 0);
+      smoke.forEach((o, j) => {
+        const su = (f / 72 + j / smoke.length) % 1;
+        o.position.set(-0.06 - su * 1.9 + 0.05 * Math.sin(9 * su + j), 0.86 + 1.35 * su, 0.03 * Math.cos(j + su * 7));
+        o.scale.setScalar(0.32 + 1.05 * su);
+        o.material.opacity = 0.38 * Math.pow(1 - su, 1.4);
+      });
+      cargoItems.forEach(({ q, y }, j) => {
+        const k = isLoad ? clamp(u * 1.3 - j * 0.09) : 1;
+        q.position.y = y + 0.85 * (1 - k);
+      });
+    },
+  };
+}
+
+// =============================================================================
+// 7. NGHI VIEN — House of Commons (ep_003)
+// =============================================================================
 export function buildNghiVien(root) {
-  addRoomShell(root, {
-    wallTex: wallStripeFleurTex("#3D5144", "#304236", "#5E7866"),
-    floorTex: woodPlanks25DTex("#5C3D26", "#382414", [4, 3]),
-    wainscot: 0x2D1E14, trim: 0xB89342,
-  });
-  const crest = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.9), new THREE.MeshBasicMaterial({ map: makeSignTex("MERCHANT SHIPPING ACT", "#1F2A24", "#EED27B", 768, 180, 44) }));
-  crest.position.set(0, 4.1, -4.84); root.add(crest);
-  // Angled oak dispatch bench (16°)
-  const bench = new THREE.Group();
-  bench.position.set(0, 0, -1.8); bench.rotation.y = 0.28;
-  const body = new THREE.Mesh(RBOX(3.6, 1.05, 0.92, 0.04), new THREE.MeshStandardMaterial({ color: 0x4A2E1B, roughness: 0.55 }));
-  body.position.y = 0.52; body.castShadow = true; bench.add(body);
-  bench.add(bankerDeskLamp(-1.2, 1.05, 0, 0x1F5E3F));
-  root.add(bench);
-  // Green leather gallery seats behind
-  const seatMat = new THREE.MeshStandardMaterial({ color: 0x245C42, roughness: 0.65 });
-  for (const sx of [-2.8, 2.8]) {
-    const s = new THREE.Mesh(RBOX(2.4, 0.9, 0.85, 0.06), seatMat);
-    s.position.set(sx, 0.45, -3.9); root.add(s);
+  const s = grp(root, 0, 0, 0, "set_nghi_vien");
+  s.add(K.roomShell({ w: 9.8, d: 8.6, h: 3.8, center: [0, 0, 1.4], wallColor: "#603F35", floorColor: "#345744", ceiling: true }));
+
+  for (const dir of [-1, 1]) {
+    for (let j = 0; j < 3; j++) {
+      s.add(K.bench({ pos: [dir * (1.58 + 0.56 * j), 0, -0.25], w: 4.4, color: "#285443", rotY: -dir * Math.PI / 2 }));
+    }
+    for (let j = 0; j < 5; j++) addBox(s, dir * (1.0 + 0.52 * j), 1.9, -2.72, 0.14, 3.8, 0.18, "#875738", false);
   }
-  return { clock: null, context: "parliament", hasSign: true };
+  addBox(s, 0, 1.50, -2.28, 1.62, 3.0, 0.38, "#43262F", true, true);
+  addBox(s, 0, 1.54, -2.02, 1.30, 2.36, 0.24, "#244F38", false);
+  for (const x of [-0.78, 0.78]) addBox(s, x, 1.24, -1.86, 0.12, 2.48, 0.13, "#D6B06A", false);
+  addSign(s, 0, 2.66, -1.78, 2.55, 0.42, "HOUSE OF COMMONS", "#22483E", "#F5E2B2");
+
+  // FOREGROUND OAK DISPATCH DESK AT z = +0.85 (MPs stand BEHIND at z = -0.35!)
+  const tableZ = 0.85;
+  s.add(K.desk({ pos: [0, 0, tableZ], w: 2.02, d: 0.98, h: 0.76, color: "#523124" }));
+  for (const x of [-0.82, 0.82]) addBox(s, x, 0.84, tableZ, 0.24, 0.15, 0.38, "#8E302C", true);
+
+  const billTex = makePaperCardTex("commons_bill_v6", "HOUSE OF COMMONS", [
+    "MERCHANT SHIPPING",
+    "BILL — 1875",
+    "SAFETY LOAD LINE",
+    "STATUS: PENDING",
+  ], "1875");
+  const bill = grp(s, 0, 0.80, tableZ, "shipping_bill");
+  addBox(bill, 0, 0, 0, 0.48, 0.03, 0.56, "#F3E6C2", false);
+  bill.add(K.mesh(new T.PlaneGeometry(0.46, 0.54), new T.MeshStandardMaterial({ map: billTex, roughness: 0.9 }), { pos: [0, 0.018, 0], rot: [-Math.PI / 2, 0, 0], cast: false, flat: true }));
+  addBox(bill, 0, 0.022, -0.20, 0.50, 0.012, 0.05, "#8E302C", false);
+
+  addRoomLighting(s, { sky: "#FFE2BF", ground: "#3E2F26", hemi: 1.0, keyPos: [3.2, 5.2, 4.8], keyColor: "#FFE2B6", keyInt: 1.65 });
+
+  return {
+    context: "parliament",
+    tableZ,
+    marks: {
+      L: { pos: [-0.68, 0, -0.35], rotY: 0.30 },
+      R: { pos: [0.68, 0, -0.35], rotY: -0.30 },
+      C: { pos: [0.0, 0, -0.35], rotY: 0.0 },
+    },
+    anchors: {
+      establish:     { pos: [0.22, 1.68, 4.95], look: [0.0, 1.12, -0.15], fov: 40 },
+      two_shot:      { pos: [0.20, 1.52, 4.35], look: [0.0, 1.08, -0.05], fov: 38 },
+      left:          { pos: [0.18, 1.46, 3.65], look: [-0.48, 1.12, -0.25], fov: 35 },
+      right:         { pos: [-0.18, 1.46, 3.65], look: [0.48, 1.12, -0.25], fov: 35 },
+      dispatch_bill: { pos: [0.06, 1.82, 1.62], look: [0.0, 0.82, tableZ], fov: 35 },
+    },
+    propAnchors: { to_bao: "dispatch_bill", hop_dong: "dispatch_bill" },
+    updateState({ u, ev }) {
+      const drop = Boolean(ev && /gạt|bac bo|tu choi|drop/i.test(ev.text || ""));
+      bill.position.set(0.04, 0.80 - (drop ? 0.16 * u : 0), tableZ + (drop ? 0.25 * u : 0));
+      bill.rotation.set(drop ? 0.25 * u : 0, 0.08, 0);
+    },
+  };
 }
 
-// 7. Moody Cell / Prison Investigation Room (A2 separate context!)
+// =============================================================================
+// 8. NHA TU — Stone Prison Cell w/ Bars IN FRONT of Prisoner (ep_003)
+// =============================================================================
 export function buildNhaTu(root) {
-  addRoomShell(root, {
-    wallTex: mortarBrick25DTex("#5E5A58", "#3D3A39", [4, 3]),
-    floorTex: speckGround25DTex("#4F4E52", "#2D2C30", [4, 4]),
-    wainscot: 0x2D2C30, trim: 0x1C1B1E,
+  const s = grp(root, 0, 0, 0, "set_nha_tu");
+  const r = K.rng("cell-stone-v6");
+  const stoneTex = K.canvasTexture("gaol_masonry_v6", 1024, 768, (c, w, h) => {
+    c.fillStyle = "#242E3D"; c.fillRect(0, 0, w, h);
+    for (let j = 0; j < 8; j++) for (let i = -1; i <= 5; i++) {
+      const x = i * 205 + (j % 2) * 102, y = j * 96, z = 62 + Math.floor(34 * r());
+      c.fillStyle = `rgb(${z},${z + 6},${z + 14})`;
+      c.beginPath(); c.roundRect(x + 3, y + 3, 198, 90, 5); c.fill();
+      c.fillStyle = "rgba(209,222,236,0.18)"; c.fillRect(x + 10, y + 4, 178, 4);
+    }
   });
-  const barMat = new THREE.MeshStandardMaterial({ color: 0x26262C, roughness: 0.4, metalness: 0.65 });
-  for (let x = -2.2; x <= 2.2; x += 0.55) {
-    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 4.4, 8), barMat);
-    bar.position.set(x, 2.2, -3.2); bar.castShadow = true; root.add(bar);
+  const wallM = K.mat("#E4E9F0", { map: stoneTex });
+  addBox(s, 0, 1.75, -1.68, 5.8, 3.5, 0.22, wallM, true, true);
+  for (const side of [-1, 1]) addBox(s, side * 1.92, 1.75, -0.35, 0.18, 3.5, 2.75, wallM, true, true);
+  for (let i = -4; i <= 4; i++) for (let j = -2; j <= 4; j++) {
+    addBox(s, i * 0.78, -0.06, j * 0.64, 0.77, 0.12, 0.63, ["#465467", "#3D4C5B", "#3D4856"][Math.floor(r() * 3)], false);
   }
-  const rail = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.09, 0.09), barMat);
-  rail.position.set(0, 2.6, -3.2); root.add(rail);
-  root.add(warmWallSconce(-3.8, 3.2, -4.82));
-  return { clock: null, context: "prison", hasSign: false };
+  // High barred skylight + blue moonlight spotlight
+  addBox(s, -0.26, 2.52, -1.54, 1.12, 0.58, 0.14, "#19202C", false);
+  addBox(s, -0.26, 2.52, -1.46, 0.98, 0.44, 0.02, K.mat("#97BAD4", { emissive: "#739EC9", emissiveIntensity: 1.35 }), false);
+  for (let k = -2; k <= 2; k++) addBox(s, -0.26 + 0.18 * k, 2.52, -1.42, 0.04, 0.46, 0.07, "#1C2736", false);
+
+  // FOREGROUND IRON CELL GATE BARS AT z = +0.52 (prisoner stands INSIDE at z = -0.34!)
+  const tableZ = 0.52;
+  for (let k = -3; k <= 3; k++) {
+    if (k === 0) continue; // Keep center face clear!
+    addBox(s, k * 0.52, 1.40, tableZ, 0.055, 2.8, 0.055, "#20283B", true);
+  }
+  for (const y of [0.22, 1.98]) addBox(s, 0, y, tableZ, 3.8, 0.078, 0.075, "#222A39", false);
+  addSign(s, 0, 1.98, tableZ + 0.05, 1.25, 0.22, "DESERTION  •  GUILTY", "#2B3846", "#ECEDF0", "bold 92px Georgia");
+
+  s.add(new T.HemisphereLight("#AFCBE5", "#354464", 1.25));
+  const moon = new T.SpotLight("#9ED7FF", 16, 8, 0.65, 0.4);
+  moon.position.set(-0.34, 2.55, -1.15);
+  moon.target.position.set(0.06, 0.0, 0.30);
+  s.add(moon, moon.target);
+  const fill = new T.DirectionalLight("#BCD5FA", 1.15);
+  fill.position.set(2.4, 3.2, 3.5);
+  s.add(fill);
+
+  return {
+    context: "prison",
+    tableZ,
+    marks: {
+      C: { pos: [0.0, 0, -0.34], rotY: 0.0 },
+      L: { pos: [-0.46, 0, -0.38], rotY: 0.22 },
+      R: { pos: [0.46, 0, -0.38], rotY: -0.22 },
+    },
+    anchors: {
+      establish: { pos: [0.16, 1.38, 4.15], look: [0.0, 1.05, -0.2], fov: 40 },
+      two_shot:  { pos: [0.14, 1.34, 3.85], look: [0.0, 1.04, -0.2], fov: 38 },
+      left:      { pos: [0.10, 1.32, 3.35], look: [-0.28, 1.06, -0.3], fov: 36 },
+      right:     { pos: [-0.10, 1.32, 3.35], look: [0.28, 1.06, -0.3], fov: 36 },
+    },
+    propAnchors: {},
+    updateState({ t }) { moon.intensity = 15 + 1.2 * Math.cos(t * 2.4); },
+  };
 }
 
-// ----------------------------------------------------------------------------- Tabletop 3D Prop Insert Shot
+// =============================================================================
+// 9. SIEU THI DIEN MAY — 1992 Hoover Appliance Store (ep_005)
+// =============================================================================
+export function buildSieuThiDienMay(root) {
+  const s = grp(root, 0, 0, 0, "set_sieu_thi_dien_may");
+  const tileTex = K.canvasTexture("hoover_floor_v6", 512, 512, (c, w, h) => {
+    const step = w / 8;
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+      c.fillStyle = (x + y) % 2 === 0 ? "#F4F0E4" : "#8FC3BE";
+      c.fillRect(x * step, y * step, step, step);
+    }
+  });
+  s.add(K.roomShell({ w: 12.0, d: 9.2, h: 4.2, center: [0, 0, 1.4], wallColor: "#E7B65C", floorTex: tileTex, ceiling: true }));
+  addBox(s, 0, 3.25, -3.12, 11.8, 0.48, 0.06, "#C64B3C", false);
+  addSign(s, -1.65, 2.58, -3.05, 2.3, 0.42, "APPLIANCES", "#C64B3C", "#FFF6E0");
+  addSign(s, 1.55, 2.52, -2.55, 2.2, 0.56, "HOOVER HOLIDAY\nPROMOTION 1992", "#23415F", "#FFE9B0", "bold 110px Arial");
+
+  // Steel shelf rack stacked with Hoover boxes
+  const rack = grp(s, -1.85, 0, -2.15, "hoover_rack");
+  const steel = K.mat("#5E7680", { roughness: 0.5 });
+  for (const y of [0.35, 1.28]) addBox(rack, 0, y, 0, 2.9, 0.06, 0.62, steel, true);
+  for (const x of [-1.42, 0, 1.42]) for (const z of [-0.28, 0.28]) addBox(rack, x, 1.1, z, 0.07, 2.2, 0.07, steel, false);
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) {
+    rack.add(K.crate({ pos: [-0.92 + i * 0.92, 0.38 + j * 0.93, 0], w: 0.56, h: 0.34, d: 0.44, color: "#D4CFC4", label: "VAC" }));
+  }
+
+  // Display pod: red vacuum + £100 tag + 2 FREE FLIGHTS globe/plane
+  const tableZ = 0.72;
+  const pod = grp(s, 0.95, 0, tableZ, "flights_pod");
+  addBox(pod, 0, 0.34, 0, 1.28, 0.68, 0.76, "#2F5D73", true, true);
+  addBox(pod, 0, 0.70, 0, 1.38, 0.06, 0.86, "#F1E3BF", true);
+  // Display riser posts holding 2 FREE FLIGHTS clearly above the 0.69–0.72 H caption band (L002)
+  for (const px of [-0.42, 0.42]) addBox(pod, px, 0.94, -0.18, 0.06, 0.48, 0.06, "#5E7680", false);
+  addSign(pod, 0, 1.28, -0.18, 1.08, 0.30, "2 FREE FLIGHTS", "#8E1F2B", "#FFE9B0", "bold 105px Arial");
+  // Mini Eiffel cone + Statue cylinder + orbiting plane
+  pod.add(K.cyl(0.02, 0.14, 0.62, K.mat("#8A7552", { metalness: 0.4, roughness: 0.45 }), { pos: [0.16, 1.04, 0] }, 4));
+  pod.add(K.cyl(0.05, 0.08, 0.58, K.mat("#5C9E8F"), { pos: [-0.22, 1.02, 0] }, 8));
+  const jet = grp(pod, 0, 1.48, 0, "promo_plane");
+  addBox(jet, 0, 0, 0, 0.10, 0.08, 0.38, "#F8F6F0", false);
+  addBox(jet, 0, 0, 0.02, 0.46, 0.025, 0.10, "#C64B3C", false);
+
+  // Red upright vacuum on display plinth + £100 tag clearly above bottom caption band (L002)
+  addBox(s, -0.38, 0.20, tableZ + 0.02, 0.52, 0.40, 0.44, "#2F5D73", true, true);
+  const vac = grp(s, -0.38, 0.40, tableZ + 0.02, "red_vacuum");
+  addBox(vac, 0, 0.08, 0.08, 0.32, 0.14, 0.24, "#C6382E", true);
+  addBox(vac, 0, 0.46, -0.02, 0.14, 0.68, 0.14, "#D64336", true);
+  addSign(vac, 0.04, 0.64, 0.14, 0.46, 0.24, "£100", "#FFE28A", "#5E1B22", "bold 170px Arial");
+
+  addRoomLighting(s, { sky: "#FFF2D6", ground: "#8C6F48", hemi: 1.25, keyPos: [-3.5, 6.2, 6.0], keyColor: "#FFF5DF", keyInt: 1.65 });
+
+  return {
+    context: "appliance_store",
+    tableZ,
+    marks: {
+      L: { pos: [-0.72, 0, -0.18], rotY: 0.28 },
+      R: { pos: [0.68, 0, -0.18], rotY: -0.28 },
+      C: { pos: [0.0, 0, -0.18], rotY: 0.0 },
+    },
+    anchors: {
+      establish: { pos: [-0.35, 1.66, 5.45], look: [0.0, 1.06, -0.12], fov: 41 },
+      two_shot:  { pos: [-0.24, 1.62, 5.10], look: [0.0, 1.06, -0.08], fov: 40 },
+      left:      { pos: [0.18, 1.56, 4.35], look: [-0.52, 1.08, -0.15], fov: 37 },
+      right:     { pos: [-0.18, 1.56, 4.35], look: [0.52, 1.08, -0.15], fov: 37 },
+    },
+    propAnchors: {},
+    updateState({ t }) {
+      const a = t * 1.45;
+      jet.position.set(Math.cos(a) * 0.46, 1.44 + Math.sin(a * 2) * 0.08, Math.sin(a) * 0.30);
+      jet.rotation.y = -a;
+    },
+  };
+}
+
+// =============================================================================
+// FALLBACK: Tabletop 3D Macro Insert Shot (only used inside legacy non-kit rooms)
+// =============================================================================
+export const TABLETOP_PROPS_25D = new Set([
+  "ban_do", "kinh_lup", "bat_keo", "to_bao", "hop_dong", "can_buu_pham", "vach_tau",
+]);
 
 export function buildTabletopPropInsert3D(propKey, labelText = "") {
-  const g = new THREE.Group();
-  g.name = "tabletop_insert:" + propKey;
-  const table = new THREE.Mesh(
-    new THREE.PlaneGeometry(6.0, 4.5),
-    new THREE.MeshStandardMaterial({ map: woodPlanks25DTex("#69462B", "#422916", [2, 2]), roughness: 0.56 })
-  );
-  table.rotation.x = -Math.PI / 2; table.receiveShadow = true; g.add(table);
-  g.add(bankerDeskLamp(-1.15, 0, -0.78));
-
-  const k = String(propKey || "").toLowerCase();
-  let updateFn = null;
-  if (k === "bat_keo") {
-    const bowl = glassCandyBowl3D(0, 0.01, 0);
-    bowl.group.scale.setScalar(1.45);
-    g.add(bowl.group);
-    updateFn = (u) => bowl.updateSpill(u);
-  } else if (k === "ban_do" || k === "kinh_lup") {
-    const sheet = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 1.65), new THREE.MeshStandardMaterial({ map: roadMap25DTexture("NEW YORK · 1937", labelText || "AGLOE") }));
-    sheet.rotation.x = -Math.PI / 2; sheet.position.set(0, 0.015, 0); sheet.rotation.z = -0.08; g.add(sheet);
-    const lens = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.035, 10, 24), new THREE.MeshStandardMaterial({ color: 0xC9A14A, metalness: 0.7, roughness: 0.25 }));
-    lens.rotation.x = Math.PI / 2; lens.position.set(0.22, 0.08, 0.14); g.add(lens);
-  } else if (k === "to_bao") {
-    const paper = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.55), new THREE.MeshStandardMaterial({ map: newspaper25DTexture(labelText || "COFFIN SHIPS EXPOSED!") }));
-    paper.rotation.x = -Math.PI / 2; paper.position.set(0, 0.016, 0); paper.rotation.z = 0.06; g.add(paper);
-  } else if (k === "hop_dong") {
-    const doc = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 1.9), new THREE.MeshStandardMaterial({ map: contract25DTexture("RIDER · ARTICLE 126", labelText || "NO BROWN M&M'S") }));
-    doc.rotation.x = -Math.PI / 2; doc.position.set(0, 0.016, 0); doc.rotation.z = -0.07; g.add(doc);
-  } else if (k === "can_buu_pham") {
-    const scale = vintageParcelScale(0, 0, 0); scale.scale.setScalar(1.85); g.add(scale);
-  } else if (k === "vach_tau") {
-    const plate = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.4), new THREE.MeshStandardMaterial({ color: 0x262936, roughness: 0.7 }));
-    plate.rotation.x = -Math.PI / 2; plate.position.set(0, 0.012, 0); g.add(plate);
-    const pTex = makeCanvasTex("plimsoll_insert", 512, 512, (ctx, w, h) => {
-      ctx.clearRect(0, 0, w, h);
-      ctx.strokeStyle = "#FAF5EB"; ctx.lineWidth = 28;
-      ctx.beginPath(); ctx.arc(w / 2, h / 2, 128, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(42, h / 2); ctx.lineTo(w - 42, h / 2); ctx.stroke();
-    }, { repeat: [1, 1] });
-    const pl = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), new THREE.MeshBasicMaterial({ map: pTex, transparent: true }));
-    pl.rotation.x = -Math.PI / 2; pl.position.set(0, 0.02, 0); g.add(pl);
+  const g = new T.Group();
+  const tableTex = K.woodPlanksTex("insert_desk_v6", "#6E4A2E", { plank: 64 });
+  g.add(K.mesh(new T.PlaneGeometry(4.2, 3.0), K.mat("#FFFFFF", { map: tableTex, roughness: 0.78 }), { rot: [-Math.PI / 2, 0, 0], cast: false }));
+  const light = new T.PointLight("#FFE6BA", 2.2, 5.5);
+  light.position.set(-0.6, 1.6, 0.5);
+  g.add(light);
+  if (propKey === "ban_do" || propKey === "kinh_lup") {
+    const tex = K.roadMapTexture("insert_map_v6", { title: "CATSKILLS · 1937", mark: { uv: [0.6, 0.56], label: labelText || "AGLOE", size: 54, ring: true } });
+    g.add(K.mesh(new T.PlaneGeometry(2.0, 1.42), K.mat("#FFFFFF", { map: tex, roughness: 0.9 }), { rot: [-Math.PI / 2, 0, 0], pos: [0, 0.01, 0], cast: false }));
+    if (propKey === "kinh_lup") g.add(K.magnifier({ r: 0.24, handle: 0.42 }));
+  } else {
+    const tex = makePaperCardTex("insert_doc_v6_" + propKey, labelText || propKey.toUpperCase(), ["VERIFIED EXHIBIT", "DATE: 1937–1992", "NO BROWN M&M'S"], "DOC");
+    g.add(K.mesh(new T.PlaneGeometry(1.15, 1.44), K.mat("#FFFFFF", { map: tex, roughness: 0.9 }), { rot: [-Math.PI / 2, 0, -0.05], pos: [0, 0.01, 0], cast: false }));
   }
-  return { group: g, updateFn };
+  return { group: g, updateFn: null };
 }

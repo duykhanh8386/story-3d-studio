@@ -19,7 +19,9 @@ function slugKey(raw) {
 export function normalizeLocationInfo(raw) {
   const s = stripNorm(raw);
   if (!s) return { key: "lop_hoc", matched: true, custom: false };
-  // Native v5.0.0 hybrid 2.5D sets take priority over dynamic custom extensions
+  // Native v6.0.0 authentic @engine/kit 2.5D sets take priority over dynamic custom extensions
+  if (s.includes("nga tu agloe") || s.includes("cua hang agloe") || s.includes("agloe general") || s.includes("tram xang agloe") || s.includes("crossroads")) return { key: "nga_tu_agloe", matched: true, custom: false, context: "country_crossroads" };
+  if (s.includes("sieu thi dien may") || s.includes("cua hang dien may") || s.includes("may hut bui") || s.includes("hoover") || s.includes("appliance store")) return { key: "sieu_thi_dien_may", matched: true, custom: false, context: "appliance_store" };
   if (s.includes("phong ban do") || s.includes("ban ve") || s.includes("drafting") || s.includes("agloe")) return { key: "phong_ban_do", matched: true, custom: false, context: "drafting_office" };
   if (s.includes("hau truong") || s.includes("backstage") || s.includes("dressing room") || s.includes("phong hoa trang")) return { key: "hau_truong", matched: true, custom: false, context: "backstage" };
   if (s.includes("buu dien") || s.includes("post office") || s.includes("parcel post")) return { key: "buu_dien", matched: true, custom: false, context: "post_office" };
@@ -153,6 +155,10 @@ export function normalizeActionInfo(raw) {
   const extKey = Studio3DExtensions.matchAction2D(s);
   if (extKey) return { key: extKey, matched: true, custom: true };
   if (s.includes("hat bat keo") || s.includes("gat bat keo") || s.includes("do bat keo") || s.includes("swipe_bowl") || s.includes("sweep bowl")) return { key: "swipe_bowl", matched: true, custom: false };
+  if (s.includes("nhat keo") || s.includes("chon keo") || s.includes("tach keo") || s.includes("pick_candy")) return { key: "pick_candy", matched: true, custom: false };
+  if (s.includes("soi bat keo") || s.includes("nhin bat keo") || s.includes("peer_bowl")) return { key: "peer_bowl", matched: true, custom: false };
+  if (s.includes("viet ten") || s.includes("cham but") || s.includes("write_map")) return { key: "write_map", matched: true, custom: false };
+  if (s.includes("can gach") || s.includes("can kien hang") || s.includes("weigh_parcel")) return { key: "weigh_parcel", matched: true, custom: false };
   if (s.includes("soi ban do") || s.includes("inspect_map") || s.includes("xem ban do")) return { key: "inspect_map", matched: true, custom: false };
   if (s.includes("chi ban do") || s.includes("point_at_map")) return { key: "point_at_map", matched: true, custom: false };
   if (s.includes("cam thu") || s.includes("cam hop dong") || s.includes("hold_letter")) return { key: "hold_letter", matched: true, custom: false };
@@ -655,6 +661,19 @@ export function parseScript(scriptText) {
 
     // Close-up 3D prop directive: CẬN: cục tẩy
     if ((m = line.match(/^CẬN\s*:\s*(.+)$/i))) {
+      // Flush previous pendingProp so consecutive CẬN: lines each get their own macro beat!
+      if (pendingProp) {
+        pushBeat({
+          type: "silent",
+          speaker: "Người kể",
+          emotion: "binh_thuong",
+          rawText: "",
+          text: "",
+          spans: [],
+          silentDur: 2.2,
+          impact: false,
+        });
+      }
       const propInfo = normalizePropInfo(m[1].trim());
       if (!propInfo.matched && propInfo.key && !missingPropsMap.has(propInfo.key)) {
         missingPropsMap.set(propInfo.key, { key: propInfo.key, raw: m[1].trim() });

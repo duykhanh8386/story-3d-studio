@@ -767,7 +767,10 @@ export class Studio3DEngine {
     applyFreestyleToonEdges(this.envGroup, this._isToiMode());
     this.currentEnvKey = key;
     this.scene.background = new THREE.Color(this.envMeta.skyColor);
-    if (location === "hanh_tinh") {
+    const kitFog = this.envMeta.fog;
+    if (kitFog && kitFog.color != null) {
+      this.scene.fog = new THREE.FogExp2(kitFog.color, kitFog.density || 0.016);
+    } else if (location === "hanh_tinh") {
       this.scene.fog = null;
       this.hemiLight.intensity = 0.55;
       this.dirLight.intensity = 1.65;
@@ -1306,6 +1309,105 @@ export class Studio3DEngine {
         if (ev.type === "thought" && ev.speaker === name) thoughtAnchorName = name;
       });
 
+      // Dedicated @engine/kit spatial 2.5D staging when set exposes `marks` (v6.0.0!)
+      const kitMarks = this.styleMode === "ricks_25d" && this.envMeta && this.envMeta.marks;
+      if (kitMarks) {
+        const markOrder = n === 1
+          ? [kitMarks.C || kitMarks.L]
+          : n === 2
+            ? [kitMarks.L, kitMarks.R]
+            : [kitMarks.L, kitMarks.C, kitMarks.R];
+        cast.forEach((name, idx) => {
+          const mk = markOrder[idx] || { pos: [lerp(-0.85, 0.85, idx / Math.max(1, n - 1)), 0, -0.25], rotY: 0 };
+          const [mx, my, mz] = mk.pos;
+          const isActor = name === actor;
+          const isTarget = name === target;
+          const charAct = Array.isArray(ev.actions) ? ev.actions.find((a) => a.who === name) : null;
+          let pose = (charAct && charAct.action) || (isActor ? basePose : "idle");
+          let emo = (charAct && charAct.emotion) || (isActor || ev.speaker === name ? (ev.emotion || "binh_thuong") : "binh_thuong");
+          let motionMode = pose;
+          let lookY = 0;
+          const lookX = n === 1 ? 0 : (mx < 0 ? 0.36 : -0.36);
+
+          const chObj = this.characters.get(name);
+          const arch = chObj?.spec?.id || "";
+          const sceneEvsAll = (this.timeline && this.timeline.events) || [];
+          const priorSwiped = loc === "hau_truong" && sceneEvsAll.some(
+            (se) => se.sceneIndex === ev.sceneIndex && se.id < ev.id && (se.inferredPose === "swipe_bowl" || /hat bat|gat bat|do keo/i.test(se.text || ""))
+          );
+
+          // Never freeze listeners in static `surprised_back` zombie claws!
+          if (pose === "surprised_back" || pose === "flinch_back" || (!isActor && isTarget && (ev.targetReactionPose === "surprised_back" || ev.targetReactionPose === "flinch_back"))) {
+            motionMode = "startle_pulse";
+            pose = "idle";
+            if (emo === "binh_thuong") emo = "ngac_nhien";
+          }
+          if (loc === "hau_truong") {
+            if (arch === "chef_toque" && !priorSwiped && pose === "idle" && ev.speaker !== name) {
+              motionMode = "pick_candy"; pose = "pick_candy"; lookY = 0.62;
+            } else if (pose === "swipe_bowl" || (isActor && /hat bat|gat bat|do keo/i.test(ev.text || ""))) {
+              motionMode = "swipe_bowl"; pose = "swipe_bowl"; emo = "gian"; lookY = 0.52;
+            } else if (/bat keo|m&m|keo nau|soi/i.test(ev.text || "") && isActor && !priorSwiped && pose !== "point") {
+              motionMode = "peer_bowl"; pose = "peer_bowl"; lookY = 0.68;
+            } else if (pose === "hold_letter" || (isActor && /hop dong|dieu khoan|rider/i.test(ev.text || ""))) {
+              motionMode = "hold_letter"; pose = "hold_letter"; lookY = 0.24;
+            }
+          } else if (loc === "phong_ban_do" && isActor) {
+            if (pose === "inspect_map") { motionMode = "inspect_map"; lookY = 0.60; }
+            else if (pose === "write_map" || pose === "pencil_in_hand" || pose === "idle") { motionMode = "write_map"; pose = "write_map"; lookY = 0.58; }
+          } else if (loc === "buu_dien" && isActor) {
+            motionMode = "weigh_parcel"; pose = "weigh_parcel"; lookY = 0.54;
+          }
+          if (ev.type === "dialogue" && ev.speaker === name && (motionMode === "idle" || motionMode === "default")) {
+            motionMode = "talk";
+          }
+          const talkLip = ev.type === "dialogue" && ev.speaker === name ? lip : { open: 0, viseme: "closed" };
+          addChar(name, mx, my || 0, mz, mk.rotY || 0, {
+            pose, motionMode, emotion: emo,
+            mouthOpen: talkLip.open, mouthWidth: talkLip.width ?? 1.0, viseme: talkLip.viseme,
+            frozen: false, lookX, lookY, sunglassesOff: motionMode === "swipe_bowl" || emo === "gian" || emo === "ngac_nhien",
+          });
+          if (ev.type === "thought" && ev.speaker === name) thoughtAnchorName = name;
+        });
+
+        const anchors = this.envMeta.anchors || {};
+        const propKey2 = (ev.prop && typeof ev.prop === "object") ? (ev.prop.key || "") : "";
+        const priorSwiped2 = loc === "hau_truong" && ((this.timeline && this.timeline.events) || []).some(
+          (se) => se.sceneIndex === ev.sceneIndex && se.id < ev.id && (se.inferredPose === "swipe_bowl" || /hat bat|gat bat|do keo/i.test(se.text || ""))
+        );
+        const isSwipeNow2 = loc === "hau_truong" && (ev.inferredPose === "swipe_bowl" || /hat bat|gat bat|do keo/i.test(ev.text || ""));
+        let anchorKey = "";
+        if (isSwipeNow2) {
+          // Always show David swinging & sweeping the bowl off the table first, THEN cut to carpet spill!
+          anchorKey = u >= 0.68 && anchors.carpet_floor ? "carpet_floor" : (anchors.two_shot ? "two_shot" : "establish");
+        } else if (propKey2 && this.envMeta.propAnchors && this.envMeta.propAnchors[propKey2]) {
+          anchorKey = this.envMeta.propAnchors[propKey2];
+          if (loc === "hau_truong" && propKey2 === "bat_keo" && priorSwiped2) {
+            anchorKey = "carpet_floor";
+          }
+        } else if (ev.cameraHint === "wide" || ev.cameraHint === "establish_crane") {
+          anchorKey = "establish";
+        } else if (n === 1) {
+          anchorKey = anchors.two_shot ? "two_shot" : "establish";
+        } else if (ev.speaker && ev.speaker === cast[0] && anchors.left) {
+          anchorKey = "left";
+        } else if (ev.speaker && ev.speaker === cast[1] && anchors.right) {
+          anchorKey = "right";
+        } else {
+          anchorKey = anchors.two_shot ? "two_shot" : "establish";
+        }
+        const anc = anchors[anchorKey] || anchors.establish || anchors.two_shot;
+        if (anc) {
+          const isPortrait = this.height > this.width;
+          const distScale = isPortrait ? 1.24 : 1.0;
+          camPos.set(anc.pos[0], anc.pos[1], anc.pos[2] * (anchorKey === "macro_bowl" || anchorKey === "rider_page" || anchorKey === "map_write" || anchorKey === "map_magnifier" || anchorKey === "weigh_close" || anchorKey === "hull_mark" || anchorKey === "dispatch_bill" ? 1.0 : distScale));
+          camLook.set(anc.look[0], anc.look[1], anc.look[2]);
+          camFov = anc.fov || 38;
+          camTag = anchorKey;
+        }
+        return { camPos, camLook, camRoll, camFov, camTag, chars, props, thoughtAnchorName, showGlass, bombClock, particleProg, debrisProg, showSpeedLines: false };
+      }
+
       // Run hot-loaded Antigravity multi-agent choreography (`choreos2d`) if matched or pinned to this beat!
       const titleNorm = String(this.parsed?.title || "").toLowerCase();
       const customChoreo = Studio3DExtensions.findChoreoForBeat(ev, titleNorm);
@@ -1613,9 +1715,10 @@ export class Studio3DEngine {
       clock.hourHand.rotation.z = -phase / 12;
     }
 
-    // Ambient warm sunlit dust motes
+    // Ambient warm sunlit dust motes (hidden in ricks_25d — zero floating white polka-dot spheres!)
+    const isRicksEnv = this.styleMode === "ricks_25d";
     this.dustMotes.forEach((m) => {
-      m.visible = ev.location !== "hanh_tinh";
+      m.visible = !isRicksEnv && ev.location !== "hanh_tinh";
       const d = m.userData;
       const mt = isFrozen ? 1.0 : this.curTime;
       m.position.set(
@@ -1655,23 +1758,35 @@ export class Studio3DEngine {
       this.envMeta.updateWallCounter(cntTxt.includes("$") ? cntTxt : `${cntTxt} $`);
     }
 
-    // Stateless animated props & water/ship environment updates (A4!)
+    // Stateless @engine/kit environment & animated prop updates (A4!)
     const evPropKey = (ev.prop && typeof ev.prop === "object") ? (ev.prop.key || "") : (typeof ev.prop === "string" ? ev.prop : "");
     const evPropRaw = (ev.prop && typeof ev.prop === "object") ? (ev.prop.raw || "") : (ev.propRaw || "");
-    if (this.envMeta && this.envMeta.updateEnv) {
-      this.envMeta.updateEnv(isFrozen ? 1.0 : this.curTime);
-    }
-    if (this.envMeta && this.envMeta.updateSpill) {
-      const isSpillBeat = ev.inferredPose === "swipe_bowl"
-        || evPropKey === "bat_keo"
-        || /bat keo|hat bat|do keo|brown m&m|m&m nau|gat bat/i.test(`${ev.text || ""} ${evPropRaw}`);
-      this.envMeta.updateSpill(isSpillBeat ? clamp((u - 0.14) / 0.55) : 0);
+    if (this.envMeta && typeof this.envMeta.updateState === "function") {
+      this.envMeta.updateState({
+        t: isFrozen ? 1.0 : this.curTime,
+        u,
+        ev,
+        idx,
+        events: this.timeline.events,
+        propKey: evPropKey,
+        isFrozen,
+      });
+    } else {
+      if (this.envMeta && this.envMeta.updateEnv) {
+        this.envMeta.updateEnv(isFrozen ? 1.0 : this.curTime);
+      }
+      if (this.envMeta && this.envMeta.updateSpill) {
+        const isSpillBeat = ev.inferredPose === "swipe_bowl"
+          || evPropKey === "bat_keo"
+          || /bat keo|hat bat|do keo|brown m&m|m&m nau|gat bat/i.test(`${ev.text || ""} ${evPropRaw}`);
+        this.envMeta.updateSpill(isSpillBeat ? clamp((u - 0.14) / 0.55) : 0);
+      }
     }
 
-    // Optional Tabletop 3D Prop Insert Shot for macro close-ups in 2.5D modes!
-    // If beat combines swipe_bowl + bat_keo: 0..62% shows room swipe, 62..100% cuts to macro tabletop bowl insert!
+    // In-set 3D macro anchors replace disconnected tabletop slabs whenever envMeta provides propAnchors!
+    const hasInSetMacro = Boolean(this.envMeta && this.envMeta.propAnchors && evPropKey && this.envMeta.propAnchors[evPropKey]);
     const isSwipeAndProp = ev.inferredPose === "swipe_bowl" && evPropKey === "bat_keo";
-    const wantTabletop = this._isToiMode() && Boolean(evPropKey && TABLETOP_PROPS_25D.has(evPropKey)) && (!isSwipeAndProp || u >= 0.62);
+    const wantTabletop = !hasInSetMacro && this._isToiMode() && Boolean(evPropKey && TABLETOP_PROPS_25D.has(evPropKey)) && (!isSwipeAndProp || u >= 0.62);
     if (wantTabletop) {
       const insertKey = `${evPropKey}|${evPropRaw}`;
       if (!this._tabletopInsert || this._tabletopInsertKey !== insertKey) {
@@ -2102,10 +2217,11 @@ export class Studio3DEngine {
         lx.drawImage(this.glCanvas, 0, 0, 640, 360);
       }
 
-      if (curState.showSpeedLines && !isFrozen) this._drawSpeedLines(ctx, this.curTime);
+      if (curState.showSpeedLines && !isFrozen && !isRicks) this._drawSpeedLines(ctx, this.curTime);
 
       const lip = this._sampleLipSync(ev, u);
-      const smRes = this.stickman25d.renderOverlay(ctx, {
+      // In ricks_25d, NEVER invoke stickman25d.renderOverlay — zero 2D HUD circles, speed arcs, or fake 2D tables over 3D!
+      const smRes = isRicks ? { thoughtPos: null } : this.stickman25d.renderOverlay(ctx, {
         ev, u, t: this.curTime, width: this.width, height: this.height,
         roles: this.parsed?.roles || {}, charsMap: curState.chars,
         lip, camera: this.camera, isFrozen, isRewind, camTag: curState.camTag,

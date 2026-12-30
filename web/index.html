@@ -372,7 +372,7 @@
   <div class="brand">
     <span class="brand-logo">🎬</span>
     <span>3D Story Video Studio</span>
-    <span class="pill" id="verBadge" title="Phiên bản &amp; commit hiện tại">v5.0.0</span>
+    <span class="pill" id="verBadge" title="Phiên bản &amp; commit hiện tại">v6.0.0</span>
     <span class="pill dim" id="scultaBadge">Sculta WASM…</span>
     <span class="pill ok" id="ffBadge">FFmpeg OK</span>
   </div>
@@ -2035,6 +2035,8 @@ CẢNH: phòng bản đồ, tối | Al
 [Al: soi bản đồ]
 KỂ: Còn trên tấm bản đồ cổ năm 1937, người ta cố tình vẽ thêm một thị trấn không hề tồn tại tên là Agloe để bẫy kẻ chép trộm.
 CẬN: bản đồ
+
+CẢNH: cửa hàng Agloe, chiều | Al
 KỂ: Nhưng vài năm sau, một cửa hàng tạp hóa thật sự mở cửa ngay đúng ngã tư ấy... và biến thị trấn giả thành sự thật.
 CHỮ BÌA: WHY THEY BANNED | BROWN M&M'S`;
   await applyPreview();
@@ -2953,7 +2955,7 @@ async function refreshUpdateStatus(silent = true) {
     const l = d.local || {};
     const rem = d.remote || {};
     if (l.short_sha && l.short_sha !== "unknown") {
-      badge.textContent = `v${l.version || "5.0.0"} · ${l.short_sha}`;
+      badge.textContent = `v${l.version || "6.0.0"} · ${l.short_sha}`;
       badge.title = `${l.mode === "git" ? "Git" : "Bundle EXE"} • ${l.message || l.sha}`;
     }
     if (!d.ok) {
@@ -3093,7 +3095,7 @@ async function boot() {
   $("ffBadge").textContent = info.ffmpeg ? "FFmpeg OK" : "Thiếu FFmpeg";
   if (info.version_info && info.version_info.short_sha) {
     bootShortSha = info.version_info.short_sha;
-    $("verBadge").textContent = `v${info.version_info.version || "5.0.0"} · ${bootShortSha}`;
+    $("verBadge").textContent = `v${info.version_info.version || "6.0.0"} · ${bootShortSha}`;
   }
   $("voicePreset").innerHTML = renderVoiceOptions();
 

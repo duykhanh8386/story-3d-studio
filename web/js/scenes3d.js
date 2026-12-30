@@ -6,14 +6,17 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { createCharacter3D, poseCharacter } from "./characters3d.js";
 import { Studio3DExtensions } from "./custom_extensions.js";
+import { KIT25D } from "./kit25d.js";
 import {
   buildPhongBanDo,
+  buildNgaTuAgloe,
   buildHauTruong,
   buildBuuDien,
   buildNganHangCo,
   buildCangBien,
   buildNghiVien,
   buildNhaTu,
+  buildSieuThiDienMay,
 } from "./sets25d_kit.js";
 
 const SCENE_LABELS = {
@@ -2113,6 +2116,7 @@ function buildBoongTau(root) {
 }
 
 export const SCENE_HELPERS = {
+  K: KIT25D,
   makeBox,
   makeRoundedBox,
   makeWoodTexture,
@@ -2174,28 +2178,16 @@ export function buildEnvironment3D(locationKey, timeOfDay = "sang", lang = "vi")
   let extra = { clock: null };
   let customSky = null;
 
-  if (Studio3DExtensions.hasScene(locationKey)) {
-    const res = Studio3DExtensions.buildScene(locationKey, root, THREE, SCENE_HELPERS, timeOfDay, labels);
-    if (res) {
-      extra = res.extra || { clock: null };
-      customSky = res.skyColor;
-    }
-    // Defensive guard: unwrap `{ map, bumpMap }` if a custom scene passed texture bundles directly as `material.map`
-    root.traverse((obj) => {
-      if (obj.isMesh && obj.material && obj.material.map && !obj.material.map.isTexture && obj.material.map.map) {
-        const bundle = obj.material.map;
-        obj.material.map = bundle.map;
-        if (bundle.bumpMap && !obj.material.bumpMap) obj.material.bumpMap = bundle.bumpMap;
-        obj.material.needsUpdate = true;
-      }
-    });
-  } else if (locationKey === "phong_ban_do") extra = buildPhongBanDo(root);
+  // Built-in @engine/kit 2.5D & cinema rooms ALWAYS take priority over dynamic custom extensions!
+  if (locationKey === "phong_ban_do") extra = buildPhongBanDo(root);
+  else if (locationKey === "nga_tu_agloe") extra = buildNgaTuAgloe(root);
   else if (locationKey === "hau_truong") extra = buildHauTruong(root);
   else if (locationKey === "buu_dien") extra = buildBuuDien(root);
   else if (locationKey === "ngan_hang_co") extra = buildNganHangCo(root);
   else if (locationKey === "cang_bien") extra = buildCangBien(root);
   else if (locationKey === "nghi_vien") extra = buildNghiVien(root);
   else if (locationKey === "nha_tu") extra = buildNhaTu(root);
+  else if (locationKey === "sieu_thi_dien_may") extra = buildSieuThiDienMay(root);
   else if (locationKey === "hien_nha") extra = buildHienNha(root);
   else if (locationKey === "phong_gym") extra = buildPhongGym(root);
   else if (locationKey === "toa_thap") extra = buildToaThap(root);
@@ -2214,7 +2206,22 @@ export function buildEnvironment3D(locationKey, timeOfDay = "sang", lang = "vi")
   else if (locationKey === "van_phong") extra = buildVanPhong(root, labels);
   else if (locationKey === "quan_ca_phe") extra = buildQuanCaPhe(root);
   else if (locationKey === "cong_vien") extra = buildCongVien(root);
-  else if (String(locationKey || "").startsWith("custom_")) {
+  else if (Studio3DExtensions.hasScene(locationKey)) {
+    const res = Studio3DExtensions.buildScene(locationKey, root, THREE, SCENE_HELPERS, timeOfDay, labels);
+    if (res) {
+      extra = res.extra || { clock: null };
+      customSky = res.skyColor;
+    }
+    // Defensive guard: unwrap `{ map, bumpMap }` if a custom scene passed texture bundles directly as `material.map`
+    root.traverse((obj) => {
+      if (obj.isMesh && obj.material && obj.material.map && !obj.material.map.isTexture && obj.material.map.map) {
+        const bundle = obj.material.map;
+        obj.material.map = bundle.map;
+        if (bundle.bumpMap && !obj.material.bumpMap) obj.material.bumpMap = bundle.bumpMap;
+        obj.material.needsUpdate = true;
+      }
+    });
+  } else if (String(locationKey || "").startsWith("custom_")) {
     const isOutdoor = /(san|duong|rung|bien|nui|cong_vien|bai|cau|cho|ngoai|vuon|dao|thung_lung)/.test(locationKey);
     extra = isOutdoor ? buildDuongPho(root) : buildPhongKhach(root);
   } else extra = buildLopHoc(root, labels);

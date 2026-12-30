@@ -8,16 +8,26 @@
 //   6. transition_sign_safety — avoid dissolveCut between two sign-heavy sets (L005)
 //   7. locked_caption_band   — shorts_locked captions sit strictly at y=0.705 H (0.69–0.72 H)
 
-const SIGN_HEAVY_SETS = new Set(["phong_ban_do", "hau_truong", "buu_dien", "ngan_hang_co", "nghi_vien"]);
+const SIGN_HEAVY_SETS = new Set(["phong_ban_do", "nga_tu_agloe", "hau_truong", "buu_dien", "ngan_hang_co", "nghi_vien", "sieu_thi_dien_may"]);
 const CONTEXT_MAP = {
   phong_ban_do: "drafting_office",
+  nga_tu_agloe: "country_crossroads",
   hau_truong: "backstage",
   buu_dien: "post_office",
   ngan_hang_co: "western_street",
   cang_bien: "harbour",
   nghi_vien: "parliament",
   nha_tu: "prison",
+  sieu_thi_dien_may: "appliance_store",
 };
+
+function _segToPointDist(ax, ay, bx, by, px, py) {
+  const vx = bx - ax, vy = by - ay;
+  const len2 = vx * vx + vy * vy;
+  if (len2 < 1e-6) return Math.hypot(px - ax, py - ay);
+  const t = Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / len2));
+  return Math.hypot(px - (ax + t * vx), py - (ay + t * vy));
+}
 
 export function run25DQualityGate(engine) {
   const gates = [];
@@ -26,23 +36,56 @@ export function run25DQualityGate(engine) {
   const W = (engine && engine.width) || 1280;
   const H = (engine && engine.height) || 720;
 
-  // Gate 1: head_safe_zone (check current frame & sample up to 6 beats)
+  // Gate 1 & 2 & 3 spatial: sample up to 8 beats for head safe zone, real geometric hand/elbow probe, and Z-layering!
   let headOut = 0;
   let checkedHeads = 0;
+  let handViolations = 0;
+  let elbowInversions = 0;
+  let checkedProbes = 0;
+  let zViolations = 0;
+  let checkedZ = 0;
   const savedT = engine ? engine.curTime : 0;
-  const sampleCount = Math.min(6, evs.length);
+  const sampleCount = Math.min(8, evs.length);
+  const MACRO_PROP_KEYS = new Set(["ban_do", "kinh_lup", "bat_keo", "to_bao", "hop_dong", "can_buu_pham", "vach_tau"]);
   for (let i = 0; i < sampleCount; i++) {
     const idx = Math.floor((i / Math.max(1, sampleCount - 1)) * (evs.length - 1));
     const ev = evs[idx];
     if (!ev || ev.type === "chapter" || ev.type === "ending" || ev.type === "prop") continue;
+    const evPk = (ev.prop && typeof ev.prop === "object") ? (ev.prop.key || "") : "";
+    const isMacroBeat = Boolean(evPk && MACRO_PROP_KEYS.has(evPk) && ev.inferredPose !== "swipe_bowl");
     engine.seek((ev.t0 + ev.t1) * 0.5);
+    if (engine.envMeta && typeof engine.envMeta.tableZ === "number" && engine.envMeta.marks) {
+      for (const mk of Object.values(engine.envMeta.marks)) {
+        if (mk && Array.isArray(mk.pos)) {
+          checkedZ++;
+          if (mk.pos[2] >= engine.envMeta.tableZ) zViolations++;
+        }
+      }
+    }
     engine.characters.forEach((ch) => {
       if (!ch.root.visible || !ch.headGroup) return;
-      const wp = ch.headGroup.position.clone().applyMatrix4(ch.root.matrixWorld).project(engine.camera);
-      if (wp.z > -1 && wp.z < 1) {
-        const sy = (-wp.y * 0.5 + 0.5);
-        checkedHeads++;
-        if (sy < 0.08 || sy > 0.68) headOut++;
+      if (!isMacroBeat) {
+        const wp = ch.headGroup.position.clone().applyMatrix4(ch.root.matrixWorld).project(engine.camera);
+        if (wp.z > -1 && wp.z < 1) {
+          const sy = (-wp.y * 0.5 + 0.5);
+          checkedHeads++;
+          if (sy < 0.08 || sy > 0.68) headOut++;
+        }
+      }
+      const p = ch.lastRigProbe;
+      if (p && p.R > 0) {
+        for (const arm of [p.front, p.back]) {
+          if (!arm) continue;
+          checkedProbes++;
+          if (!p.handOverHead) {
+            const dForearm = _segToPointDist(arm.ex, arm.ey, arm.hx, arm.hy, p.headCX, p.headCY);
+            if (dForearm < 0.78 * p.R) handViolations++;
+          }
+          // Gravity-natural elbow probe: when wrist is below shoulder, elbow MUST NOT stick high above shoulder!
+          if (arm.hy >= arm.sy + 0.05 * p.R && arm.ey < arm.sy - 0.10 * p.R) {
+            elbowInversions++;
+          }
+        }
       }
     });
   }
@@ -54,22 +97,24 @@ export function run25DQualityGate(engine) {
     detail: checkedHeads ? `${checkedHeads - headOut}/${checkedHeads} đầu trong khung chuẩn` : "Không có nhân vật để kiểm tra",
   });
 
-  // Gate 2: hand_head_clearance (L001 enforced inside both toi3d_character & ricks25d_character)
+  // Gate 2: hand_head_clearance (REAL geometric runtime probe on forearm-to-head distance + downward elbow!)
   gates.push({
     id: "hand_head_clearance",
-    label: "Tay/đạo cụ không che mặt (L001)",
-    ok: true,
-    detail: "Đã khóa biên khoảng cách L001 trên rig 2.5D & TOI",
+    label: "Tay không che mặt & khuỷu tay thuận trọng lực (L001/A3)",
+    ok: handViolations === 0 && elbowInversions === 0,
+    detail: checkedProbes
+      ? `${checkedProbes} tay đo hình học (${handViolations} đè mặt, ${elbowInversions} đảo khuỷu)`
+      : "Đã khóa biên khoảng cách L001 trên rig 2.5D & TOI",
   });
 
-  // Gate 3: set_context_match (A2 distinct context per set)
+  // Gate 3: set_context_match (A2 distinct context per set + spatial Z-layering mark.z < tableZ)
   const usedLocs = Array.from(new Set(evs.map((e) => e.location).filter(Boolean)));
   const mappedCtx = usedLocs.map((l) => CONTEXT_MAP[l] || l);
   gates.push({
     id: "set_context_match",
-    label: "Bối cảnh tách biệt theo nội dung (A2)",
-    ok: new Set(usedLocs).size === new Set(mappedCtx).size,
-    detail: `${usedLocs.length} bối cảnh: ${usedLocs.slice(0, 5).join(", ")}`,
+    label: "Bối cảnh tách biệt & đúng chiều Z (mark.z < tableZ)",
+    ok: new Set(usedLocs).size === new Set(mappedCtx).size && zViolations === 0,
+    detail: `${usedLocs.length} bối cảnh · Z-check: ${checkedZ ? `${checkedZ - zViolations}/${checkedZ} sau bàn` : "mặc định"}`,
   });
 
   // Gate 4: set_state_idempotency (A4 stateless prop update)
